@@ -1,208 +1,349 @@
 package com.sidra.mobile;
 
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.webkit.*;
-import android.net.Uri;
-import java.net.*;
-import java.io.*;
-import java.util.concurrent.*;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import com.sidra.mobile.app.AppController;
+import com.sidra.mobile.core.network.TvApiClient;
+import com.sidra.mobile.core.storage.SidraPrefs;
+import com.sidra.mobile.designsystem.SidraBackgroundView;
+import com.sidra.mobile.designsystem.SidraToast;
+import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.icons.SidraIcons;
+import com.sidra.mobile.designsystem.motion.SidraMotion;
+import com.sidra.mobile.designsystem.navigation.SidraGlassDock;
+import com.sidra.mobile.designsystem.theme.SidraTheme;
+import com.sidra.mobile.designsystem.tokens.SidraTokens;
+import com.sidra.mobile.features.addons.AddonsScreen;
+import com.sidra.mobile.features.home.HomeConfigScreen;
+import com.sidra.mobile.features.home.HomeScreen;
+import com.sidra.mobile.features.library.LibraryScreen;
+import com.sidra.mobile.features.maintenance.MaintenanceScreens;
+import com.sidra.mobile.features.onboarding.OnboardingView;
+import com.sidra.mobile.features.prayer.PrayerScreen;
+import com.sidra.mobile.features.remote.RemoteScreen;
+import com.sidra.mobile.features.scenes.ScenesScreen;
+import com.sidra.mobile.features.screensaver.SaverScreen;
+import com.sidra.mobile.features.settings.SettingsScreen;
+import com.sidra.mobile.features.studio.CardStudioView;
+import java.util.HashMap;
+import java.util.Map;
 import org.json.JSONObject;
 
-public final class MainActivity extends Activity {
-    private WebView ui;
-    private final ExecutorService queue = Executors.newSingleThreadExecutor();
-    private final String origin = "https://appassets.androidplatform.net/";
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(0xff08191e);
-        getWindow().setNavigationBarColor(0xff08191e);
-        ui = new WebView(this);
-        ui.setBackgroundColor(0xff08191e);
-        ui.getSettings().setAllowFileAccess(false);
-        ui.getSettings().setAllowContentAccess(false);
-        // Only the bundled resources explicitly served below are accessible to WebView.
-        ui.getSettings().setJavaScriptEnabled(true);
-        ui.getSettings().setDomStorageEnabled(true);
-        ui.setWebChromeClient(new WebChromeClient());
-        ui.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r){return true;}
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r){
-                String url=r.getUrl().toString();
-                if(url.startsWith(origin)){
-                    String name=url.substring(origin.length());
-                    String type=name.equals("index.html")?"text/html":(name.equals("control.js")||name.equals("app_ui.js")||name.equals("icons.js"))?"application/javascript":name.equals("ui.css")?"text/css":name.equals("scene.jpg")?"image/jpeg":name.equals("logo.png")?"image/png":
-                        (name.equals("SidraPro-Regular.ttf")||name.equals("SidraPro-Bold.ttf")||name.equals("SidraPro-SemiBold.ttf"))?"font/ttf":null;
-                    if(type!=null) try{return new WebResourceResponse(type,"UTF-8",getAssets().open(name));}
-                    catch(IOException ignored){}
-                }
-                return new WebResourceResponse("text/plain","UTF-8",null);
-            }
-        });
-        ui.addJavascriptInterface(new Phone(),"Phone");
-        setContentView(ui);
-        ui.loadUrl(origin+"index.html");
-    }
-    private Discovery discovery;
-    private TvInstall job;
-    private static boolean valid(String ip){
-        if(!ip.matches("(10|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))(\\.(0|[1-9][0-9]{0,2})){2,3}")||ip.split("\\.").length!=4)return false;
-        for(String p:ip.split("\\."))if(Integer.parseInt(p)>255)return false;
-        return true;
-    }
-    private void stopDiscovery(){if(discovery!=null){discovery.stop();discovery=null;}}
-    private void discover(){
-        stopDiscovery();
-        Discovery[] ref=new Discovery[1];
-        discovery=ref[0]=new Discovery(getSystemService(android.net.nsd.NsdManager.class),(ip,name)->runOnUiThread(()->{
-            if(discovery==ref[0]&&valid(ip)&&!isDestroyed())
-                ui.evaluateJavascript("found("+JSONObject.quote(ip)+","+JSONObject.quote(name)+")",null);
-        }));
-        discovery.start();
-        ui.postDelayed(()->{if(discovery==ref[0])stopDiscovery();},18000);
-    }
-    private void cancel(){
-        if(job!=null){job.close();job=null;}
-        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    }
-    private void begin(String ip){
-        if(isDestroyed()||job!=null)return;
-        if(!valid(ip)){ui.evaluateJavascript("failed()",null);return;}
-        stopDiscovery();
-        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        TvInstall[] ref=new TvInstall[1];
-        job=ref[0]=new TvInstall((phase,pct)->runOnUiThread(()->{
-            if(job==ref[0])ui.evaluateJavascript("progress("+phase+","+pct+")",null);
-        }));
-        queue.execute(()->{
-            boolean success=false;
-            try(TvInstall tv=ref[0];android.content.res.AssetFileDescriptor file=getAssets().openFd("tv.bin");
-                    InputStream stream=file.createInputStream()){
-                tv.install(ip,stream,file.getLength());
-                success=true;
-            }catch(Exception failure){android.util.Log.w("SidraInstall","Install failed",failure);}
-            boolean done=success;
-            runOnUiThread(()->{
-                if(job!=ref[0])return;
-                cancel();
-                if(done)getPreferences(0).edit().putString("tv",ip).apply();
-                if(!done)ui.evaluateJavascript("failed()",null);
-            });
-        });
-    }
-    public final class Phone {
-        @JavascriptInterface public void discoverTV(){runOnUiThread(()->{if(!isDestroyed())discover();});}
-        @JavascriptInterface public void stopTV(){runOnUiThread(()->{stopDiscovery();cancel();});}
-        @JavascriptInterface public void installTV(String ip){runOnUiThread(()->begin(ip));}
+public final class MainActivity extends Activity implements AppController {
+    private SidraPrefs prefs;
+    private SidraTheme theme;
+    private TvApiClient api;
+    private SidraBackgroundView rootBg;
+    private FrameLayout fullOverlay;
+    private LinearLayout shellColumn;
+    private FrameLayout topBarSlot;
+    private ScrollView mainScroll;
+    private FrameLayout mainContent;
+    private FrameLayout dockSlot;
+    private SidraGlassDock dock;
+    private SidraToast toastHelper;
 
-        @JavascriptInterface public void setThemeColor(String hex){
-            if(hex!=null&&hex.matches("#[0-9a-fA-F]{6}")){
-                int col=android.graphics.Color.parseColor(hex);
-                runOnUiThread(()->{
-                    if(!isDestroyed()){
-                        getWindow().setStatusBarColor(col);
-                        getWindow().setNavigationBarColor(col);
-                        ui.setBackgroundColor(col);
-                    }
-                });
-            }
-        }
-        @JavascriptInterface public String saved(){return getPreferences(0).getString("tv","");}
-        @JavascriptInterface public void guide(){
-            runOnUiThread(()->{
-                try{startActivity(new android.content.Intent("android.intent.action.VIEW",Uri.parse("https://diagoo1.github.io/Sidra-TV/#install")));}
-                catch(android.content.ActivityNotFoundException ignored){}
-            });
-        }
-        @JavascriptInterface public void request(int id,String ip,String op,String arg){
-            queue.execute(()->{
-                String result;
-                try{result=call(ip,op,arg).toString();}
-                catch(Exception e){result="{\"offline\":true}";}
-                String script="reply("+id+","+result+")";
-                runOnUiThread(()->{if(!isDestroyed())ui.evaluateJavascript(script,null);});
-            });
+    private String activeIp = "";
+    private boolean previewMode = false;
+    private int currentTab = 0;
+    private String currentSub = null;
+    private final Map<String, JSONObject> domainCache = new HashMap<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(SidraTokens.BG_BASE);
+        getWindow().setNavigationBarColor(SidraTokens.BG_BASE);
+
+        prefs = new SidraPrefs(this);
+        theme = new SidraTheme(this, prefs);
+        api = new TvApiClient(prefs);
+
+        rootBg = new SidraBackgroundView(this);
+        toastHelper = new SidraToast(rootBg, theme);
+
+        shellColumn = new LinearLayout(this);
+        shellColumn.setOrientation(LinearLayout.VERTICAL);
+
+        topBarSlot = new FrameLayout(this);
+        shellColumn.addView(topBarSlot, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        mainScroll = new ScrollView(this);
+        mainScroll.setVerticalScrollBarEnabled(false);
+        mainScroll.setClipToPadding(false);
+        mainContent = new FrameLayout(this);
+        int hp = SidraTokens.dp(this, 16);
+        mainContent.setPadding(hp, SidraTokens.dp(this, 14), hp, SidraTokens.dp(this, 118));
+        mainScroll.addView(mainContent, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        shellColumn.addView(mainScroll, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        rootBg.addView(shellColumn, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        dockSlot = new FrameLayout(this);
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        int dm = SidraTokens.dp(this, 16);
+        dlp.setMargins(dm, 0, dm, SidraTokens.dp(this, 14));
+        rootBg.addView(dockSlot, dlp);
+
+        fullOverlay = new FrameLayout(this);
+        fullOverlay.setVisibility(View.GONE);
+        rootBg.addView(fullOverlay, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        setContentView(rootBg);
+        rebuildChrome();
+
+        // Start on Onboarding welcome screen (matching original flow), ready to connect to last TV or discover
+        openOnboarding(false);
+    }
+
+    private void rebuildChrome() {
+        int dir = theme.isArabic() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
+        rootBg.setLayoutDirection(dir);
+        shellColumn.setLayoutDirection(dir);
+
+        // Top Header Bar
+        topBarSlot.removeAllViews();
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        int hp = SidraTokens.dp(this, 16), vp = SidraTokens.dp(this, 12);
+        top.setPaddingRelative(hp, vp, hp, vp);
+        top.setBackgroundColor(0x9408191E);
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.HORIZONTAL);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout logoBox = new FrameLayout(this);
+        logoBox.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.INTERACTIVE, theme.accent(), 11));
+        ImageView logoIv = new ImageView(this);
+        int lSz = SidraTokens.dp(this, 18);
+        logoIv.setImageDrawable(SidraIcons.get(this, "sidra_logo", theme.accent()));
+        logoBox.addView(logoIv, new FrameLayout.LayoutParams(lSz, lSz, Gravity.CENTER));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(SidraTokens.dp(this, 34), SidraTokens.dp(this, 34));
+        llp.setMarginEnd(SidraTokens.dp(this, 12));
+        brand.addView(logoBox, llp);
+
+        TextView tvBrand = new TextView(this);
+        tvBrand.setText(theme.t("سِدرة", "Sidra"));
+        tvBrand.setTextColor(SidraTokens.INK);
+        tvBrand.setTextSize(19f);
+        tvBrand.setTypeface(theme.bold());
+        brand.addView(tvBrand);
+        top.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Connection status pill
+        LinearLayout chip = new LinearLayout(this);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(SidraTokens.dp(this, 13), SidraTokens.dp(this, 6), SidraTokens.dp(this, 13), SidraTokens.dp(this, 6));
+        chip.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+        View dot = new View(this);
+        int dSz = SidraTokens.dp(this, 7);
+        GradientDrawable dg = new GradientDrawable();
+        dg.setShape(GradientDrawable.OVAL);
+        dg.setColor(isConnected() ? SidraTokens.SEM_OK : SidraTokens.SEM_ERR);
+        dot.setBackground(dg);
+        LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(dSz, dSz);
+        dtlp.setMarginEnd(SidraTokens.dp(this, 8));
+        chip.addView(dot, dtlp);
+        TextView cTxt = new TextView(this);
+        cTxt.setText(isConnected() ? theme.t("متصل", "Connected") : theme.t("معاينة", "Preview"));
+        cTxt.setTextColor(SidraTokens.INK_2);
+        cTxt.setTextSize(12.5f);
+        cTxt.setTypeface(theme.semibold());
+        chip.addView(cTxt);
+        top.addView(chip);
+        topBarSlot.addView(top);
+
+        // Floating Liquid Glass Bottom Dock
+        dockSlot.removeAllViews();
+        dock = new SidraGlassDock(this, theme, idx -> {
+            currentTab = idx;
+            currentSub = null;
+            renderCurrentScreen();
+        });
+        dock.setActive(currentTab, false);
+        dockSlot.addView(dock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 68)));
+    }
+
+    private void renderCurrentScreen() {
+        mainContent.removeAllViews();
+        mainScroll.scrollTo(0, 0);
+        View screen;
+        if ("home_cfg".equals(currentSub)) screen = HomeConfigScreen.create(this, this);
+        else if ("scenes_cfg".equals(currentSub)) screen = ScenesScreen.create(this, this);
+        else if ("saver_cfg".equals(currentSub)) screen = SaverScreen.create(this, this);
+        else if ("prayer_cfg".equals(currentSub)) screen = PrayerScreen.create(this, this);
+        else if ("set_accent".equals(currentSub)) screen = SettingsScreen.createAccent(this, this);
+        else if ("set_lang".equals(currentSub)) screen = SettingsScreen.createLanguage(this, this);
+        else if ("set_addons".equals(currentSub)) screen = AddonsScreen.create(this, this);
+        else if ("set_a11y".equals(currentSub)) screen = MaintenanceScreens.createAccessibility(this, this);
+        else if ("set_device".equals(currentSub)) screen = MaintenanceScreens.createDevice(this, this);
+        else if (currentTab == 1) screen = RemoteScreen.create(this, this);
+        else if (currentTab == 2) screen = LibraryScreen.create(this, this);
+        else if (currentTab == 3) screen = SettingsScreen.create(this, this);
+        else screen = HomeScreen.create(this, this);
+
+        mainContent.addView(screen, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        SidraMotion.fadeIn(screen, theme);
+        if (dock != null) dock.setActive(currentTab, true);
+    }
+
+    @Override public Context context() { return this; }
+    @Override public SidraTheme theme() { return theme; }
+    @Override public SidraPrefs prefs() { return prefs; }
+    @Override public TvApiClient api() { return api; }
+    @Override public String currentIp() { return activeIp; }
+    @Override public boolean isConnected() { return !activeIp.isEmpty() && !previewMode; }
+    @Override public boolean isPreviewMode() { return previewMode; }
+    @Override public void toast(String msg) { toastHelper.show(msg); }
+
+    @Override
+    public void openTab(int tabIndex) {
+        fullOverlay.setVisibility(View.GONE);
+        fullOverlay.removeAllViews();
+        currentTab = Math.max(0, Math.min(3, tabIndex));
+        currentSub = null;
+        renderCurrentScreen();
+    }
+
+    @Override
+    public void openSub(String subId) {
+        currentSub = subId;
+        renderCurrentScreen();
+    }
+
+    @Override
+    public void closeSub() {
+        currentSub = null;
+        renderCurrentScreen();
+    }
+
+    @Override
+    public void openOnboarding(boolean jumpToPin) {
+        fullOverlay.removeAllViews();
+        fullOverlay.addView(new OnboardingView(this, this, jumpToPin),
+            new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fullOverlay.setVisibility(View.VISIBLE);
+        fullOverlay.setBackgroundColor(SidraTokens.BG_BASE);
+    }
+
+    @Override
+    public void openStudio() {
+        fullOverlay.removeAllViews();
+        CardStudioView studio = new CardStudioView(this, this, () -> {
+            fullOverlay.setVisibility(View.GONE);
+            fullOverlay.removeAllViews();
+        });
+        fullOverlay.addView(studio, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fullOverlay.setVisibility(View.VISIBLE);
+        fullOverlay.setBackgroundColor(SidraTokens.BG_BASE);
+        SidraMotion.fadeIn(studio, theme);
+    }
+
+    @Override
+    public void onTvConnected(String ip, boolean preview) {
+        this.activeIp = ip == null ? "" : ip;
+        this.previewMode = preview;
+        domainCache.clear();
+        fullOverlay.setVisibility(View.GONE);
+        fullOverlay.removeAllViews();
+        currentTab = 0;
+        currentSub = null;
+        rebuildChrome();
+        renderCurrentScreen();
+    }
+
+    @Override
+    public void refreshAllChrome() {
+        rebuildChrome();
+        if (fullOverlay.getVisibility() != View.VISIBLE) {
+            renderCurrentScreen();
         }
     }
-    private JSONObject call(String ip,String op,String arg)throws Exception{
-        if(!valid(ip))throw new IOException();
-        String path;
-        boolean design=op.equals("design"),layout=design||op.equals("layout");
-        boolean ctrl=op.startsWith("control:");
-        boolean list=ctrl||op.equals("apps")||op.equals("stations")||op.equals("addons")||op.equals("prayer")||op.equals("device")||op.equals("mushaf");
-        boolean postText=op.equals("send")||op.equals("message")||op.equals("photo")||op.equals("restore");
-        boolean save=((layout||ctrl)&&!arg.isEmpty())||postText;
-        byte[] postBody=null;
-        if(save&&!op.equals("photo")&&!op.equals("restore")&&arg.getBytes("UTF-8").length>32768)throw new IOException();
-        if(op.equals("pair")&&arg.matches("[0-9]{4}"))path="pair?code="+arg;
-        else {
-            String token=getPreferences(0).getString("auth."+ip,"");
-            if(op.equals("sound")&&arg.isEmpty())path="sound?read=1";
-            else if(design)path="design?mobile=1";
-            else if(layout)path="layout?mobile=1";
-            else if(ctrl)path="control?domain="+Uri.encode(op.substring(8));
-            else if(op.equals("apps"))path="apps?mobile=1";
-            else if(op.equals("addons"))path="addons?mobile=1";
-            else if(op.equals("addon_toggle")&&!arg.isEmpty())path="addon?id="+Uri.encode(arg);
-            else if(op.equals("addon_open")&&!arg.isEmpty())path="addon?open=1&id="+Uri.encode(arg);
-            else if(op.equals("mushaf"))path=arg.isEmpty()?"mushaf?read=1":"mushaf?"+arg;
-            else if(op.equals("prayer"))path=arg.isEmpty()?"prayer?read=1":"prayer?"+arg;
-            else if(op.equals("device"))path=arg.isEmpty()?"device?read=1":"device?"+arg;
-            else if(op.equals("stations"))path="stations?mobile=1";
-            else if(op.equals("launch")&&!arg.isEmpty())path="launch?pkg="+Uri.encode(arg);
-            else if(op.equals("radio")&&arg.matches("[0-9]+"))path="radio?i="+arg;
-            else if(op.equals("stop"))path="stop?mobile=1";
-            else if(op.equals("send")&&!arg.isEmpty()){path="send?mobile=1";postBody=arg.getBytes("UTF-8");}
-            else if(op.equals("photo")&&!arg.isEmpty()){path="photo?mobile=1";postBody=android.util.Base64.decode(arg,android.util.Base64.DEFAULT);}
-            else if(op.equals("restore")&&!arg.isEmpty()){path="restore?mobile=1";postBody=android.util.Base64.decode(arg,android.util.Base64.DEFAULT);}
-            else if(op.equals("backup"))path="admin?probe=1";
-            else if(op.equals("message")&&!arg.isEmpty()){
-                JSONObject mj=new JSONObject(arg);
-                path="message?d="+mj.optInt("d",0)+"&n="+Uri.encode(mj.optString("n",""));
-                postBody=mj.optString("m","").getBytes("UTF-8");
-            }
-            else if(op.equals("key")&&arg.equals("none"))path="admin?probe=1";
-            else if(op.equals("key")&&arg.matches("left|right|up|down|ok|back|home|menu"))path="key?k="+arg;
-            else if(op.equals("vol")&&arg.matches("up|down|mute"))path="vol?d="+arg;
-            else throw new IOException();
-            path+="&t="+Uri.encode(token);
+
+    @Override
+    public void fetchDomain(String domain, TvApiClient.Callback cb) {
+        if (!isConnected()) {
+            JSONObject off = new JSONObject();
+            try { off.put("offline", true); } catch (Exception ignored) {}
+            cb.onResult(off);
+            return;
         }
-        HttpURLConnection c=(HttpURLConnection)new URL("http://"+ip+":8765/api/"+path).openConnection(Proxy.NO_PROXY);
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(3500);
-        c.setReadTimeout(3500);
-        c.setUseCaches(false);
-        try{
-        if(save){
-            byte[] body=postBody!=null?postBody:arg.getBytes("UTF-8");
-            c.setRequestMethod("POST");c.setDoOutput(true);c.setFixedLengthStreamingMode(body.length);
-            c.setRequestProperty("Content-Type",postBody!=null?"text/plain; charset=utf-8":"application/json");
-            try(OutputStream out=c.getOutputStream()){out.write(body);}
+        JSONObject cached = domainCache.get(domain);
+        if (cached != null) {
+            cb.onResult(cached);
+            // Stale-while-revalidate background refresh
+            api.controlGet(activeIp, domain, fresh -> {
+                if (fresh != null && fresh.optBoolean("ok")) domainCache.put(domain, fresh);
+            });
+            return;
         }
-        try(InputStream in=c.getInputStream()){
-            byte[] bytes=new byte[(layout||list)?262144:4096];
-            int n=0,r;
-            while(n<bytes.length&&(r=in.read(bytes,n,bytes.length-n))>0)n+=r;
-            JSONObject j=new JSONObject(new String(bytes,0,n,"UTF-8"));
-            if(design||list||postText)return j;
-            if(layout)return new JSONObject().put("ok",j.optBoolean("ok")).put("auth",j.optBoolean("auth"))
-                .put("locked",j.optBoolean("locked")).put("items",j.optJSONArray("items"));
-            boolean ok=j.optBoolean("ok") || (op.equals("key") && arg.equals("none") && j.optBoolean("admin"));
-            if(ok&&op.equals("pair")){
-                String token=j.getString("token");
-                if(token.isEmpty())throw new IOException();
-                getPreferences(0).edit().putString("auth."+ip,token).putString("tv",ip).apply();
-            }
-            return new JSONObject().put("ok",ok).put("auth",j.optBoolean("auth")).put("wait",j.optBoolean("wait"))
-                .put("unavailable",j.optBoolean("unavailable")).put("fixed",j.optBoolean("fixed"))
-                .put("level",j.optInt("level",-1)).put("muted",j.optBoolean("muted"));
-        }
-        }finally{c.disconnect();}
+        api.controlGet(activeIp, domain, fresh -> {
+            if (fresh != null && fresh.optBoolean("ok")) domainCache.put(domain, fresh);
+            cb.onResult(fresh);
+        });
     }
-    @Override public void onBackPressed(){ui.evaluateJavascript("back()",v->{if(!"true".equals(v))finish();});}
-    @Override protected void onDestroy(){stopDiscovery();cancel();queue.shutdownNow();ui.destroy();super.onDestroy();}
+
+    @Override
+    public void saveDomain(String domain, JSONObject payload, String okMsg, Runnable afterSave) {
+        if (!isConnected()) {
+            toast(theme.t("التلفزيون غير متصل", "TV is offline"));
+            return;
+        }
+        api.controlPost(activeIp, domain, payload, r -> {
+            if (r == null || r.optBoolean("offline")) {
+                toast(theme.t("التلفزيون غير متصل", "TV is offline"));
+                return;
+            }
+            if (r.optBoolean("locked")) {
+                toast(theme.t("افتح الصلاحية من التلفزيون أولًا", "Allow editing on TV first"));
+                return;
+            }
+            if (r.optBoolean("ok")) {
+                domainCache.put(domain, r);
+                toast(okMsg != null ? okMsg : theme.t("تم الحفظ", "Saved"));
+                if (afterSave != null) afterSave.run();
+                else renderCurrentScreen();
+            }
+        });
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (fullOverlay.getVisibility() == View.VISIBLE && (isConnected() || previewMode)) {
+            fullOverlay.setVisibility(View.GONE);
+            fullOverlay.removeAllViews();
+            return;
+        }
+        if (currentSub != null) {
+            closeSub();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        api.shutdown();
+        super.onDestroy();
+    }
 }
-
-
-
-

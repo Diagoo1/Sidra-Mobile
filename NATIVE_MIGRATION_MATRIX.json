@@ -1,0 +1,82 @@
+{
+  "migration_version": "1.0-native",
+  "branch": "feat/java-native-migration",
+  "baseline_tag": "v0.11-webview-baseline",
+  "webview_removed": true,
+  "js_bridge_removed": true,
+  "web_assets_in_apk": 0,
+  "modules": [
+    {
+      "id": "onboarding_discovery_install",
+      "legacy": "index.html (welcome, scan, manual IP, PIN, TvInstall JS bridge)",
+      "native": "features/onboarding/OnboardingView.java + core/discovery/TvDiscovery.java + core/installer/TvInstaller.java",
+      "functional_test": "PASS (Connected live to saved TV1 192.168.80.150)",
+      "visual_test": "PASS (nat_00_welcome.png — Native Canvas TV+Phone illustration)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "design_system_liquid_glass",
+      "legacy": "ui.css + icons.js (43 Phosphor SVGs)",
+      "native": "designsystem/{tokens,theme,glass,icons,motion,buttons,cards,controls,navigation,dialogs} + 46 res/drawable VectorDrawables + 3 res/font SidraPro TTFs",
+      "functional_test": "PASS (Live accent & RTL/LTR switching, 0 WebView)",
+      "visual_test": "PASS (nat_01_home.png..nat_08_accent.png)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "home_and_home_config",
+      "legacy": "app_ui.js (renderHomeTab, renderHomeCfg)",
+      "native": "features/home/HomeScreen.java + features/home/HomeConfigScreen.java",
+      "functional_test": "PASS (Live TV1 connection status & /api/control?domain=home)",
+      "visual_test": "PASS (nat_01_home.png — Hero CTA + 2x2 Bento + Floating Dock)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "visual_card_studio",
+      "legacy": "index.html design.open() HTML/CSS preview",
+      "native": "features/studio/CardStudioView.java (Interactive 16:9 Native Canvas TV Preview + /api/design & /api/layout sync)",
+      "functional_test": "PASS (Card selection, reorder, span resize, Normal/Depth, Clock, Dock capacity)",
+      "visual_test": "PASS (nat_02_studio.png + sidra_native_studio.mp4)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "remote_and_custom_shortcuts",
+      "legacy": "app_ui.js (renderRemoteTab, openCustomManager, openMessageModal)",
+      "native": "features/remote/SidraRemotePad.java + features/remote/RemoteScreen.java",
+      "functional_test": "PASS (Live D-Pad, live /api/sound 4% bar, Apps/Radio/Message sheets, Custom Shortcuts reorder & add)",
+      "visual_test": "PASS (nat_03_remote.png + sidra_native_remote.mp4)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "library_mushaf_audio_khatma",
+      "legacy": "app_ui.js (renderLibraryTab)",
+      "native": "features/library/LibraryScreen.java + data/models/SurahCatalog.java",
+      "functional_test": "PASS (Live TV1 Surah An-Nisa p.103, Edition, 3x2 Themes, Tafsir, Audio Player, Khatma)",
+      "visual_test": "PASS (nat_04_library.png)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "scenes_saver_mixer",
+      "legacy": "app_ui.js (renderScenesCfg, renderSaverCfg)",
+      "native": "features/scenes/ScenesScreen.java + features/screensaver/SaverScreen.java",
+      "functional_test": "PASS (Cinema, Living Atmosphere, Moods, Depth catalog, Saver preview/sleep, 6-channel Mixer)",
+      "visual_test": "PASS (Native Design System rows, chips & sliders)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "prayer_adhkar_offsets",
+      "legacy": "app_ui.js (renderPrayerCfg)",
+      "native": "features/prayer/PrayerScreen.java",
+      "functional_test": "PASS (City, Alerts, Iqama, Dhikr, Suhoor, Muezzin, Calculation method, 5 Offsets)",
+      "visual_test": "PASS (Native Design System hero, toggles, chips & sliders)",
+      "status": "COMPLETE"
+    },
+    {
+      "id": "settings_addons_device_maintenance",
+      "legacy": "app_ui.js (renderSettingsTab, renderSetAddons, renderSetA11y, renderSetDevice)",
+      "native": "features/settings/SettingsScreen.java + features/addons/AddonsScreen.java + features/maintenance/MaintenanceScreens.java",
+      "functional_test": "PASS (Live TV1 13 Add-ons, Storage bar, Backup, HDMI, TV Language & A11y, Mobile Accent/Lang)",
+      "visual_test": "PASS (nat_05_settings.png, nat_06_addons.png, nat_07_device.png, nat_08_accent.png)",
+      "status": "COMPLETE"
+    }
+  ]
+}

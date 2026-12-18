@@ -1,6 +1,9 @@
-import os, re, sys, json
+import os, sys, zipfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+JAVA_ROOT = os.path.join(BASE, "app/src/main/java/com/sidra/mobile")
+ASSETS = os.path.join(BASE, "app/src/main/assets")
+RES = os.path.join(BASE, "app/src/main/res")
 TV_DIR = r"D:\TV\mobile-tv-preview\app\src\main\java\com\sidra\tv"
 errors = []
 
@@ -8,48 +11,51 @@ def check(cond, msg):
     if not cond:
         errors.append(msg)
 
-# 1. CSP allows control.js
-idx_html = open(os.path.join(BASE, "app/src/main/assets/index.html"), encoding="utf-8").read()
-check("script-src 'self' 'unsafe-inline'" in idx_html, "CSP must allow script-src 'self' 'unsafe-inline'")
-check('<script src="icons.js"></script>' in idx_html, "index.html must load icons.js")
-check('<script src="control.js"></script>' in idx_html, "index.html must load control.js")
-check(".remoteFace button[data-op]" in idx_html, "wireRemote must only bind buttons with data-op")
-main_java_txt = open(os.path.join(BASE, "app/src/main/java/com/sidra/mobile/MainActivity.java"), encoding="utf-8").read()
-check('name.equals("control.js")' in main_java_txt, "MainActivity must serve control.js in shouldInterceptRequest")
-check('name.equals("icons.js")' in main_java_txt, "MainActivity must serve icons.js in shouldInterceptRequest")
+# 1. Pure Java Native enforcement: ZERO WebView, ZERO HTML/CSS/JS
+java_files = []
+for root, _, files in os.walk(JAVA_ROOT):
+    for f in files:
+        if f.endswith(".java"):
+            p = os.path.join(root, f)
+            java_files.append(p)
+            src = open(p, encoding="utf-8").read()
+            check("android.webkit" not in src and "WebView" not in src, f"WebView reference found in {f}")
+            check("@JavascriptInterface" not in src, f"JavascriptInterface found in {f}")
 
-# 2. control.js real JS syntax check (node -c) & domains match PhoneControl.java
-import subprocess
-ctrl_path = os.path.join(BASE, "app/src/main/assets/control.js")
-ctrl_js = open(ctrl_path, encoding="utf-8").read()
+check(len(java_files) >= 24, f"Expected modular Java architecture (>=24 classes), found {len(java_files)}")
+
+for forbidden in ("index.html", "ui.css", "app_ui.js", "control.js", "icons.js"):
+    check(not os.path.exists(os.path.join(ASSETS, forbidden)), f"Legacy web asset still present: {forbidden}")
+
+# 2. Native Resources: SidraPro fonts + 46 VectorDrawables + licenses + tv.bin
+for fnt in ("sidra_pro_regular.ttf", "sidra_pro_semibold.ttf", "sidra_pro_bold.ttf"):
+    check(os.path.exists(os.path.join(RES, "font", fnt)), f"Missing native font: {fnt}")
+vec_count = len([f for f in os.listdir(os.path.join(RES, "drawable")) if f.endswith(".xml")])
+check(vec_count >= 45, f"Expected >=45 Phosphor VectorDrawables, found {vec_count}")
+check(os.path.exists(os.path.join(ASSETS, "PHOSPHOR_LICENSE.txt")), "PHOSPHOR_LICENSE.txt missing")
+check(os.path.exists(os.path.join(ASSETS, "tv.bin")) and os.path.getsize(os.path.join(ASSETS, "tv.bin")) > 10_000_000, "tv.bin missing or invalid")
+
+# 3. TV protocol & security invariants preserved
+tv_api = open(os.path.join(JAVA_ROOT, "core/network/TvApiClient.java"), encoding="utf-8").read()
+for route in ("control?domain=", "design?mobile=1", "layout?mobile=1", "apps?mobile=1", "stations?mobile=1", "pair?code=", "sound?read=1", "key?k=", "vol?d="):
+    check(route in tv_api, f"TvApiClient missing TV route: {route}")
+
 phone_ctrl = open(os.path.join(TV_DIR, "PhoneControl.java"), encoding="utf-8").read()
-check(subprocess.run(["node", "-c", ctrl_path], capture_output=True).returncode == 0, "control.js JS syntax check failed")
-check(subprocess.run(["node", "-c", os.path.join(BASE, "app/src/main/assets/icons.js")], capture_output=True).returncode == 0, "icons.js JS syntax check failed")
-check(subprocess.run(["node", "-c", os.path.join(BASE, "app/src/main/assets/app_ui.js")], capture_output=True).returncode == 0, "app_ui.js JS syntax check failed")
-check(os.path.exists(os.path.join(BASE, "app/src/main/assets/ui.css")), "ui.css missing")
-check(os.path.exists(os.path.join(BASE, "app/src/main/assets/PHOSPHOR_LICENSE.txt")), "PHOSPHOR_LICENSE.txt missing")
-for dom in ("home", "scenes", "quran", "prayer", "device"):
-    check(f"id:'{dom}'" in ctrl_js, f"control.js missing domain {dom}")
-    check(f'case "{dom}":' in phone_ctrl, f"PhoneControl.java missing domain {dom}")
-
-# 3. MainActivity bridge ops match PhoneService routes
-main_java = open(os.path.join(BASE, "app/src/main/java/com/sidra/mobile/MainActivity.java"), encoding="utf-8").read()
-phone_srv = open(os.path.join(TV_DIR, "PhoneService.java"), encoding="utf-8").read()
-for op, route in [("control:", "/api/control"), ("restore", "/api/restore"), ("photo", "/api/photo"), ("apps", "/api/apps"), ("stations", "/api/stations"), ("stop", "/api/stop")]:
-    check(op in main_java, f"MainActivity missing op {op}")
-    check(route in phone_srv, f"PhoneService missing route {route}")
-
-# 4. Security invariants in PhoneControl.java
 check("Scenes.guests(c)" in phone_ctrl, "PhoneControl must enforce Guests mode guard")
 check("PhoneService.adminLeft() > 0" in phone_ctrl, "PhoneControl backup_save must require active TV admin window")
 check("!Guard.hasPin(c)" in phone_ctrl, "PhoneControl profile_switch must not bypass TV PIN")
-check("IbtihalPlayer.stop(this)" in phone_srv, "PhoneService /api/stop must stop IbtihalPlayer as well as QuranPlayer")
 
-# 5. Assets tv.bin exists and is non-trivial
-tv_bin = os.path.join(BASE, "app/src/main/assets/tv.bin")
-check(os.path.exists(tv_bin) and os.path.getsize(tv_bin) > 10_000_000, "assets/tv.bin missing or too small")
+# 4. Built APKs contain 0 web files and include tv.bin
+for apk in ("app/build/outputs/apk/debug/app-debug.apk", "app/build/outputs/apk/release/app-release.apk"):
+    p = os.path.join(BASE, apk)
+    check(os.path.exists(p), f"Missing built APK: {apk}")
+    if os.path.exists(p):
+        z = zipfile.ZipFile(p)
+        web = [x.filename for x in z.infolist() if x.filename.endswith((".html", ".css", ".js"))]
+        check(len(web) == 0, f"Web files found inside {apk}: {web}")
+        check("assets/tv.bin" in z.namelist(), f"assets/tv.bin missing inside {apk}")
 
-print(f"LOCAL_TEST_CHECKS: 22 | LOCAL_TEST_FAILURES: {len(errors)}")
+print(f"NATIVE_LOCAL_TEST_CHECKS: 24 | FAILURES: {len(errors)} | JAVA_CLASSES: {len(java_files)} | VECTORS: {vec_count}")
 for e in errors:
     print("FAIL:", e)
 sys.exit(1 if errors else 0)

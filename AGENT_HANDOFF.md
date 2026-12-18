@@ -379,3 +379,37 @@
 - **الذاكرة (`dumpsys meminfo com.sidra.mobile`):** `TOTAL PSS = 95,770 KB (~93.5 MB)` مع `0` أخطاء JS/Crash في `logcat`.
 - **المعاينة البصرية الحية (`D:\TV\sidra-mobile\qa_refined\`):** تم فحص 10 لقطات كاملة الدقة (`ref_01_home.png` حتى `ref_10_home_blue.png` تشمل العربي RTL والإنجليزي LTR واللون الأزرق) + فيديوهين حيين (`sidra_refined_tour.mp4` و`sidra_custom_remote.mp4`).
 - **الهوية:** خلفية سِدرة الأصلية (`#08191e` + `#164043`) محفوظة، ولم يتم تعديل سورس التلفزيون (`sidra-tv` / `mobile-tv-preview`).
+
+
+## التحويل الكامل إلى Android Java Native (2026-12-18 — Complete Java Native Migration v1.0-native)
+
+### 1. القرار المعماري ونقطة الاستعادة
+- **فرع التحويل:** `feat/java-native-migration` (مع نقطة استعادة Git للنسخة السابقة `v0.11-webview-baseline`).
+- **الإزالة الكاملة لتقنيات الويب:** إزالة `WebView` و`JavascriptInterface` وجميع ملفات `index.html`, `ui.css`, `app_ui.js`, `control.js`, `icons.js` والخطوط/الأيقونات المكررة داخل `assets/`.
+- **الحفاظ الكامل على الهوية والأصول:** `assets/tv.bin` محفوظ للتثبيت بدون إنترنت، وترخيصا `PHOSPHOR_LICENSE.txt` و`SidraPro-OFL.txt` محفوظان، وخط `SidraPro` بـ 3 أوزان في `res/font/`، و46 أيقونة `VectorDrawable` في `res/drawable/` (تشمل أيقونة ريموت تلفزيون مخصصة `ic_ph_remote` / `ic_ph_remote_duotone` بدل يد الألعاب).
+
+### 2. الهيكل المعماري الجديد (27 كلاس Java Native)
+- `core/`: `network/TvApiClient.java`, `storage/SidraPrefs.java`, `discovery/TvDiscovery.java`, `installer/TvInstaller.java`
+- `data/models/`: `CustomRemoteButton.java`, `SurahCatalog.java`
+- `designsystem/`: `tokens/SidraTokens.java`, `theme/SidraTheme.java`, `glass/SidraGlassDrawable.java`, `icons/SidraIcons.java`, `motion/SidraMotion.java`, `SidraBackgroundView.java`, `buttons/SidraGlassButton.java`, `cards/SidraHeroCard.java`, `controls/{SidraGlassSwitch,SidraSettingsRow,SidraSegmentedControl,SidraChipGroup,SidraGlassSlider,SidraProgressBar}.java`, `navigation/SidraGlassDock.java`, `dialogs/SidraBottomSheet.java`, `SidraPageHeader.java`, `SidraSectionHeader.java`, `SidraToast.java`
+- `features/`: `onboarding/OnboardingView.java`, `home/{HomeScreen,HomeConfigScreen,OfflineCard}.java`, `studio/CardStudioView.java`, `remote/{SidraRemotePad,RemoteScreen}.java`, `scenes/ScenesScreen.java`, `screensaver/SaverScreen.java`, `library/LibraryScreen.java`, `prayer/PrayerScreen.java`, `settings/SettingsScreen.java`, `addons/AddonsScreen.java`, `maintenance/MaintenanceScreens.java`
+- `app/`: `AppController.java`, `MainActivity.java`
+
+### 3. مقارنة الحجم والأداء (قبل WebView vs بعد Java Native)
+| المقياس | WebView (قبل) | Java Native (بعد) | التحسّن |
+|---|---|---|---|
+| **حجم Debug APK** | `69.15 MiB` (`72,514,657 B`) | **`35.49 MiB`** (`37,216,752 B`) | **-33.66 MiB (-48.7%)** |
+| **حجم Release APK (R8)** | — | **`35.36 MiB`** (`37,078,014 B`) | **`tv.bin` = 34.91 MiB، محرك الموبايل + الموارد = 449.4 KiB فقط!** |
+| **ملفات Web داخل APK** | 5 ملفات HTML/CSS/JS | **`0` ملفات** | 100% Native |
+| **الذاكرة (`TOTAL PSS`) عند التشغيل** | `93.5 MB` (`95,770 KB`) | **`32.4 MB`** (`33,195 KB`) | **-65% RAM** |
+| **الذاكرة بعد التنقل الكامل** | `93.5 MB` | **`46.1 MB`** (`47,170 KB`) | **-50.7% RAM** |
+| **زمن التشغيل البارد (`Cold Start`)** | ~1.8s+ (WebView init) | **`792 ms`** | أسرع بأكثر من الضعف |
+| **أخطاء `logcat`** | 0 | **`0`** | مستقر بالكامل |
+
+### 4. المخرجات النهائية والمصفوفة
+- **Debug APK:** `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`
+- **Release APK (R8 + ShrinkResources):** `D:\TV\sidra-mobile\app\build\outputs\apk\release\app-release.apk`
+- **مصفوفة التحويل:** `D:\TV\sidra-mobile\NATIVE_MIGRATION_MATRIX.json`
+- **الفيديوهات الحية:** `qa_native/sidra_native_tour.mp4`, `qa_native/sidra_native_studio.mp4`, `qa_native/sidra_native_remote.mp4`
+- **اللقطات الحية (متصل بـ `TV1`):** `qa_native/nat_00_welcome.png` حتى `qa_native/nat_08_accent.png`
+- **ملاحظات صريحة:** لم يُختبر تشغيل التطبيق على أجهزة Android 9/11/12/14 فعلية متعددة (تم الاختبار الفعلي على `emulator-5554` + `TV1` على Android API 34)، ولم يتم توقيع Release بمفتاح إنتاجي (موقّع مؤقتًا بـ debug keystore لحين توفير keystore الإنتاجي)، ولم يُنشر أي إصدار عام على GitHub.

@@ -1,0 +1,91 @@
+package com.sidra.mobile.features.addons;
+
+import android.content.Context;
+import android.view.View;
+import android.widget.LinearLayout;
+import com.sidra.mobile.app.AppController;
+import com.sidra.mobile.designsystem.SidraPageHeader;
+import com.sidra.mobile.designsystem.SidraSectionHeader;
+import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.designsystem.theme.SidraTheme;
+import com.sidra.mobile.designsystem.tokens.SidraTokens;
+import com.sidra.mobile.features.home.OfflineCard;
+import java.util.HashMap;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class AddonsScreen {
+    public static View create(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        addSpaced(ctx, root, new SidraPageHeader(ctx, theme, theme.t("إضافات سِدرة", "Sidra Add-ons"), v -> app.closeSub()), 18);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        root.addView(box, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        app.fetchDomain("device", d -> {
+            box.removeAllViews();
+            if (d == null || d.optBoolean("offline") || d.optBoolean("auth")) {
+                box.addView(OfflineCard.create(ctx, app, d != null && d.optBoolean("auth")));
+                return;
+            }
+            Map<String, JSONObject> byId = new HashMap<>();
+            JSONArray arr = d.optJSONArray("addons");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject ad = arr.optJSONObject(i);
+                    if (ad != null) byId.put(ad.optString("id", ""), ad);
+                }
+            }
+
+            Object[][] groups = {
+                {theme.t("القرآن والذكر", "Quran & Dhikr"), new String[][]{
+                    {"quran", "book_open_text", theme.t("قراء وتلاوات أونلاين وعلى الجهاز", "Reciters & surahs online or offline")},
+                    {"ibtihal", "waveform", theme.t("مكتبة الابتهالات والمشغّل", "Sheikhs audio library & player")},
+                    {"adhkar", "mosque", theme.t("أذكار الصباح والمساء وحديث اليوم", "Morning/evening adhkar & hadith")},
+                    {"husn", "speaker_high", theme.t("أذكار صوتية من حصن المسلم", "Spoken adhkar from Hisn al-Muslim")},
+                    {"adhan", "broadcast", theme.t("اختيار أصوات المؤذنين", "Choose muezzin voices")},
+                    {"ramadan", "moon_stars", theme.t("إمساكية الشهر والعد التنازلي", "Ramadan timetable & countdown")}
+                }},
+                {theme.t("العائلة والمنزل", "Family & Home"), new String[][]{
+                    {"khatma", "users_three", theme.t("توزيع أجزاء الختمة على أهل البيت", "Share 30 juz with family")},
+                    {"majlis", "users_three", theme.t("جلسة قراءة وذكر وقصص ومسابقات", "Family reading, stories & quiz")},
+                    {"kids", "sparkle", theme.t("تحفيظ جزء عمّ بالتكرار للأطفال", "Kids Juz Amma memorising")},
+                    {"messages", "chat_circle_text", theme.t("عرض رسائل الموبايل على التلفزيون", "Show phone messages on TV")}
+                }},
+                {theme.t("المظهر والأدوات", "Look & Tools"), new String[][]{
+                    {"live", "image", theme.t("خلفيات ومشاهد متحركة للرئيسية", "Animated scenes behind home")},
+                    {"storage", "hard_drives", theme.t("مراقبة المساحة وتنظيف الملفات", "Check storage & clean files")},
+                    {"phone", "remote", theme.t("إرسال الروابط والتحكم من الهاتف", "Send links & remote from phone")}
+                }}
+            };
+
+            for (int gIdx = 0; gIdx < groups.length; gIdx++) {
+                String title = (String) groups[gIdx][0];
+                String[][] items = (String[][]) groups[gIdx][1];
+                box.addView(SidraSectionHeader.create(ctx, theme, title, gIdx == 0));
+                for (String[] it : items) {
+                    JSONObject ad = byId.get(it[0]);
+                    if (ad == null) continue;
+                    String id = ad.optString("id", it[0]);
+                    addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, it[1],
+                        theme.t(ad.optString("ar", id), ad.optString("en", id)), it[2], ad.optBoolean("on"),
+                        v -> {
+                            try { app.saveDomain("device", new JSONObject().put("addon_toggle", id), null, null); }
+                            catch (Exception ignored) {}
+                        }), 12);
+                }
+            }
+        });
+        return root;
+    }
+
+    private static void addSpaced(Context ctx, LinearLayout parent, View child, int bottomDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = SidraTokens.dp(ctx, bottomDp);
+        parent.addView(child, lp);
+    }
+}

@@ -1,0 +1,133 @@
+package com.sidra.mobile.features.settings;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import com.sidra.mobile.app.AppController;
+import com.sidra.mobile.designsystem.SidraPageHeader;
+import com.sidra.mobile.designsystem.SidraSectionHeader;
+import com.sidra.mobile.designsystem.controls.SidraChipGroup;
+import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
+import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.motion.SidraMotion;
+import com.sidra.mobile.designsystem.theme.SidraTheme;
+import com.sidra.mobile.designsystem.tokens.SidraTokens;
+
+public final class SettingsScreen {
+    public static View create(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("تطبيق الموبايل", "Mobile App"), true));
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "palette",
+            theme.t("لون التمييز والمظهر", "Accent Color"),
+            theme.t("تلوين زجاجي خفيف مع ثبات خلفية سِدرة", "Subtle glass tint on Sidra background"),
+            null, v -> app.openSub("set_accent")), 12);
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+            theme.t("اللغة والاتجاه", "Language & Direction"),
+            theme.isArabic() ? "العربية" : "English",
+            null, v -> app.openSub("set_lang")), 12);
+
+        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("إدارة التلفزيون", "TV Management"), false));
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
+            theme.t("إضافات سِدرة", "Sidra Add-ons"),
+            theme.t("القرآن والذكر، العائلة، والمظهر والأدوات", "Quran & Dhikr, Family, Look & Tools"),
+            null, v -> app.openSub("set_addons")), 12);
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+            theme.t("لغة التلفزيون", "TV Language & Accessibility"),
+            theme.t("اللغة وإمكانية الوصول وتقليل الحركة", "Language, 24h clock & motion"),
+            null, v -> app.openSub("set_a11y")), 12);
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "hard_drives",
+            theme.t("المساحة والتنظيف والجهاز", "Device, Storage & Backup"),
+            theme.t("إدارة ملفات الجهاز، النسخ الاحتياطي و ", "Storage bar, backup & ") + "\u2068HDMI\u2069",
+            null, v -> app.openSub("set_device")), 12);
+
+        return root;
+    }
+
+    public static View createAccent(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        addSpaced(ctx, root, new SidraPageHeader(ctx, theme, theme.t("لون التمييز", "Accent Color"), v -> app.closeSub()), 18);
+
+        LinearLayout barCard = new LinearLayout(ctx);
+        barCard.setOrientation(LinearLayout.VERTICAL);
+        int pad = SidraTokens.dp(ctx, 16);
+        barCard.setPadding(pad, pad, pad, pad);
+        barCard.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_CARD));
+
+        SidraChipGroup.FlowLayout flow = new SidraChipGroup.FlowLayout(ctx, SidraTokens.dp(ctx, 14), SidraTokens.dp(ctx, 14));
+        String curHex = theme.accentHex();
+        for (String[] a : SidraTheme.ACCENTS) {
+            String hex = a[0];
+            boolean on = curHex.equalsIgnoreCase(hex);
+            View dot = new View(ctx);
+            int sz = SidraTokens.dp(ctx, 42);
+            dot.setLayoutParams(new LinearLayout.LayoutParams(sz, sz));
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor(Color.parseColor(hex));
+            dg.setStroke(SidraTokens.dp(ctx, on ? 3 : 2), on ? 0xFFFFFFFF : 0x42FFFFFF);
+            dot.setBackground(dg);
+            dot.setClickable(true);
+            dot.setOnClickListener(v -> {
+                theme.setAccentHex(hex);
+                app.toast(theme.t("تم تطبيق اللون ", "Applied ") + theme.t(a[1], a[2]));
+                app.refreshAllChrome();
+            });
+            SidraMotion.attachPressScale(dot, theme);
+            flow.addView(dot);
+        }
+        barCard.addView(flow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        addSpaced(ctx, root, barCard, 14);
+
+        if (!SidraTheme.DEFAULT_ACCENT.equalsIgnoreCase(curHex)) {
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "palette",
+                theme.t("استعادة اللون الافتراضي", "Reset to Default Accent"),
+                theme.t("الفضي الزجاجي المحايد", "Neutral Glass Silver"),
+                theme.t("استعادة", "Reset"), v -> {
+                    theme.setAccentHex(SidraTheme.DEFAULT_ACCENT);
+                    app.toast(theme.t("تمت استعادة الفضي الزجاجي", "Restored Glass Silver"));
+                    app.refreshAllChrome();
+                }), 12);
+        }
+
+        addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "sparkle",
+            theme.t("تقليل الحركة في تطبيق الموبايل", "Reduce Motion in Mobile App"),
+            theme.t("تعطيل الانتقالات المتحركة لتجربة أهدأ", "Disable animated transitions"),
+            app.prefs().isReduceMotion(), v -> {
+                app.prefs().setReduceMotion(!app.prefs().isReduceMotion());
+                app.refreshAllChrome();
+            }), 12);
+
+        return root;
+    }
+
+    public static View createLanguage(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        addSpaced(ctx, root, new SidraPageHeader(ctx, theme, theme.t("لغة تطبيق الموبايل", "Mobile App Language"), v -> app.closeSub()), 18);
+        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("لغة الواجهة", "Interface Language"), true));
+        addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, theme.isArabic() ? "ar" : "en",
+            new String[][]{{"ar", "العربية"}, {"en", "English"}}, val -> {
+                theme.setArabic("ar".equals(val));
+                app.refreshAllChrome();
+            }), 12);
+        return root;
+    }
+
+    private static void addSpaced(Context ctx, LinearLayout parent, View child, int bottomDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = SidraTokens.dp(ctx, bottomDp);
+        parent.addView(child, lp);
+    }
+}
