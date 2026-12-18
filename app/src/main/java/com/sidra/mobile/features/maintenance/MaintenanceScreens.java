@@ -3,6 +3,7 @@ package com.sidra.mobile.features.maintenance;
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import com.sidra.mobile.BuildConfig;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.core.installer.EditionPackageProvider;
@@ -13,12 +14,20 @@ import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import com.sidra.mobile.designsystem.controls.SidraProgressBar;
 import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.designsystem.dialogs.SidraBottomSheet;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 import com.sidra.mobile.features.home.OfflineCard;
+import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+/**
+ * TV Accessibility, Direct Device Storage/RAM Cleanup, Backup, Profiles & Edition Manager V4:
+ * - Unified MB units across Used / Free / Total storage, RAM, Sidra footprint, and Edition cache
+ * - Direct mobile cleanup actions (clean_temp via Storage.cleanTemporary, clean_ram via DeviceStatus.clean)
+ * - Direct TV downloads breakdown sheet without forcing TV Activity navigation
+ */
 public final class MaintenanceScreens {
     public static View createAccessibility(Context ctx, AppController app) {
         SidraTheme theme = app.theme();
@@ -73,7 +82,8 @@ public final class MaintenanceScreens {
         box.setOrientation(LinearLayout.VERTICAL);
         root.addView(box, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        app.fetchDomain("device", d -> {
+        final Runnable[] reload = {null};
+        reload[0] = () -> app.fetchDomain("device", d -> {
             box.removeAllViews();
             if (d == null || d.optBoolean("offline") || d.optBoolean("auth")) {
                 box.addView(OfflineCard.create(ctx, app, d != null && d.optBoolean("auth")));
@@ -82,23 +92,69 @@ public final class MaintenanceScreens {
             }
             int total = Math.max(1, d.optInt("total_mb", 0));
             int free = Math.max(0, d.optInt("free_mb", 0));
-            int usedPct = Math.min(100, Math.max(4, Math.round(((total - free) * 100f) / total)));
+            int used = Math.max(0, d.optInt("used_mb", total - free));
+            int usedPct = Math.min(100, Math.max(4, Math.round((used * 100f) / total)));
+            int ramU = d.optInt("ram_used_mb", 0), ramT = d.optInt("ram_total_mb", 0);
+            int tempKb = d.optInt("temp_kb", 0);
+            int sidraMb = d.optInt("sidra_mb", 0);
+
+            String storageBreakdown = theme.t("المستخدم: ", "Used: ") + "\u2068" + used + " MB\u2069 · "
+                + theme.t("المتاح: ", "Free: ") + "\u2068" + free + " MB\u2069 · "
+                + theme.t("الإجمالي: ", "Total: ") + "\u2068" + total + " MB\u2069";
 
             addSpaced(ctx, box, new SidraProgressBar(ctx, theme,
                 theme.t("مساحة التخزين على التلفزيون", "TV Storage Usage"),
-                free + " / " + total + " MB",
-                theme.t("المساحة الحرة المتاحة للتنزيلات والمصحف والمشاهد", "Free space available for Mushaf & scenes"),
-                usedPct), 14);
+                "\u2068" + usedPct + "%\u2069",
+                storageBreakdown,
+                usedPct), 12);
 
+            if (ramT > 0) {
+                int ramPct = Math.min(100, Math.max(4, Math.round((ramU * 100f) / ramT)));
+                addSpaced(ctx, box, new SidraProgressBar(ctx, theme,
+                    theme.t("الذاكرة العشوائية (RAM)", "TV Memory (RAM)"),
+                    "\u2068" + ramU + " / " + ramT + " MB\u2069",
+                    theme.t("حجم ملفات سِدرة: ", "SIDRA data: ") + "\u2068" + sidraMb + " MB\u2069",
+                    ramPct), 14);
+            }
+
+            // Direct Mobile Cleanup & File Breakdown (No need to open TV Activity)
+            box.addView(SidraSectionHeader.create(ctx, theme, theme.t("التنظيف المباشر وإدارة الملفات", "Direct Cleanup & Files"), false));
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sparkle",
+                theme.t("تنظيف الملفات المؤقتة والكاش", "Clean Temporary Cache"),
+                theme.t("الملفات المؤقتة الحالية: ", "Current temp files: ") + "\u2068" + formatKbToMb(tempKb) + "\u2069",
+                theme.t("تنظيف الآن", "Clean"), v -> {
+                    try {
+                        app.saveDomain("device", new JSONObject().put("action", "clean_temp"),
+                            theme.t("تم تنظيف الملفات المؤقتة على التلفزيون", "TV temp cache cleaned"), () -> reload[0].run());
+                    } catch (Exception ignored) {}
+                }), 10);
+
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "waveform",
+                theme.t("تحرير ذاكرة التلفزيون (RAM)", "Free TV Memory (RAM)"),
+                theme.t("إغلاق العمليات الخلفية غير المستخدمة", "Close idle background processes"),
+                theme.t("تحرير", "Boost"), v -> {
+                    try {
+                        app.saveDomain("device", new JSONObject().put("action", "clean_ram"),
+                            theme.t("تم تحرير الذاكرة على التلفزيون", "TV RAM freed"), () -> reload[0].run());
+                    } catch (Exception ignored) {}
+                }), 10);
+
+            JSONArray dls = d.optJSONArray("downloads");
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "hard_drives",
+                theme.t("ملفات وتنزيلات سِدرة", "SIDRA Downloads & Files"),
+                (dls != null ? dls.length() : 0) + " " + theme.t("حزم محفوظة على التلفزيون", "downloaded packs on TV"),
+                theme.t("عرض", "Inspect"), v -> openDownloadsSheet(ctx, app, dls)), 14);
+
+            // TV Info, Profiles, Backup, Inputs
+            box.addView(SidraSectionHeader.create(ctx, theme, theme.t("الجهاز والنسخ الاحتياطي", "Device, Profiles & Backup"), false));
             String tvVer = d.optString("tv_version_name", "");
             String info = d.optString("model", "Android TV") + " · API " + d.optInt("sdk", 0)
                 + (tvVer.isEmpty() ? "" : (" · Sidra " + tvVer))
                 + (app.currentIp().isEmpty() ? "" : (" · " + app.currentIp()));
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "television",
                 theme.t("معلومات التلفزيون والتشخيص", "TV Information & Diagnostics"), "\u2068" + info + "\u2069", null,
-                v -> saveKV(app, "action", "open_fix")), 12);
+                v -> saveKV(app, "action", "open_fix")), 10);
 
-            // Profiles Switcher (respecting TV PIN security boundary)
             JSONArray profs = d.optJSONArray("profiles");
             if (profs != null && profs.length() > 1) {
                 boolean hasPin = d.optBoolean("has_pin");
@@ -114,20 +170,15 @@ public final class MaintenanceScreens {
                     String.valueOf(curProf), pOpts, val -> {
                         if (hasPin) app.toast(theme.t("تبديل البروفايل محمي برمز PIN على التلفزيون", "Profile switch requires TV PIN"));
                         else saveKV(app, "profile_switch", Integer.parseInt(val));
-                    }), 12);
+                    }), 10);
             }
 
-            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "hard_drives",
-                theme.t("إدارة ملفات الجهاز والتنظيف", "Manage Storage & Cleanup"),
-                theme.t("فتح شاشة التنظيف على التلفزيون", "Open cleanup screen on TV"), null,
-                v -> saveKV(app, "action", "open_storage")), 12);
-
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
-                theme.t("حفظ نسخة احتياطية الآن", "Save backup on TV"),
+                theme.t("حفظ نسخة احتياطية الآن", "Save Backup on TV"),
                 d.optInt("admin_left", 0) > 0
-                    ? theme.t("صلاحية النسخ مفتوحة", "Backup window open")
-                    : theme.t("افتح صلاحية النسخ من التلفزيون", "Allow backup on TV settings"),
-                null, v -> saveKV(app, "action", "backup_save")), 12);
+                    ? theme.t("صلاحية النسخ مفتوحة وجاهزة", "Backup window open")
+                    : theme.t("افتح صلاحية النسخ من إعدادات التلفزيون", "Allow backup in TV settings"),
+                theme.t("نسخ", "Backup"), v -> saveKV(app, "action", "backup_save")), 10);
 
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
                 theme.t("مصادر الإدخال ", "TV Inputs ") + "\u2068HDMI\u2069",
@@ -136,30 +187,64 @@ public final class MaintenanceScreens {
 
             addEditionCard(ctx, app, theme, box);
         });
+        reload[0].run();
         return root;
+    }
+
+    private static void openDownloadsSheet(Context ctx, AppController app, JSONArray dls) {
+        SidraTheme theme = app.theme();
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        if (dls == null || dls.length() == 0) {
+            TextView tv = new TextView(ctx);
+            tv.setText(theme.t("لا توجد حزم إضافية منزّلة حاليًا على التلفزيون.", "No downloaded packs on TV currently."));
+            tv.setTextColor(SidraTokens.INK_2);
+            tv.setTextSize(14f);
+            tv.setTypeface(theme.regular());
+            addSpaced(ctx, box, tv, 12);
+        } else {
+            for (int i = 0; i < dls.length(); i++) {
+                JSONObject it = dls.optJSONObject(i);
+                if (it == null) continue;
+                addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "hard_drives",
+                    it.optString("name", ""), it.optString("note", "") + " · \u2068" + formatKbToMb(it.optInt("kb", 0)) + "\u2069",
+                    null, v -> {}), 8);
+            }
+        }
+        addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
+            theme.t("فتح مدير التخزين الكامل على التلفزيون", "Open Full TV Storage Manager"),
+            theme.t("لإزالة التطبيقات أو ملفات النظام التي تتطلب صلاحية التلفزيون", "For OS-level app/file removal on TV"),
+            theme.t("فتح", "Open"), v -> saveKV(app, "action", "open_storage")), 8);
+        SidraBottomSheet.show(ctx, theme, theme.t("ملفات وتنزيلات سِدرة", "SIDRA Downloads & Files"), box);
+    }
+
+    private static String formatKbToMb(int kb) {
+        if (kb < 1024) return kb + " KB";
+        return String.format(Locale.US, "%.1f MB", kb / 1024.0);
     }
 
     private static void addEditionCard(Context ctx, AppController app, SidraTheme theme, LinearLayout box) {
         TvPackageProvider prov = new EditionPackageProvider();
         box.addView(SidraSectionHeader.create(ctx, theme, theme.t("إصدار تطبيق الموبايل وحزمة التلفزيون", "Mobile Edition & TV Package"), false));
         long cached = prov.cachedBytes(ctx);
-        String mb = String.format(java.util.Locale.US, "%.1f MB", cached / 1048576.0);
+        String mb = String.format(Locale.US, "%.1f MB", cached / 1048576.0);
         String sub = prov.isOfflineReady()
             ? theme.t("النسخة المتكاملة — حزمة التلفزيون مدمجة وموثّقة دون إنترنت (", "Full Edition — verified offline TV package bundled (") + mb + ")"
             : (cached > 0
                 ? theme.t("النسخة الخفيفة — نسخة تلفزيون موثّقة محفوظة محليًا (", "Lite Edition — verified cached TV package (") + mb + ")"
-                : theme.t("النسخة الخفيفة — تنزيل حزمة التلفزيون عند الحاجة فقط", "Lite Edition — downloads TV package only on demand"));
+                : theme.t("النسخة الخفيفة — خفيفة الحجم (تُنزّل حزمة التلفزيون عند الحاجة فقط)", "Lite Edition — ultra-light (downloads TV package on demand)"));
+        String actionTxt = (!prov.isOfflineReady() && cached > 0) ? theme.t("مسح الكاش", "Clear Cache") : null;
         addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
-            "SIDRA Mobile " + prov.editionTitle(theme.isArabic()) + " (" + prov.editionBadge() + ") · v" + BuildConfig.VERSION_NAME,
-            sub,
-            (!prov.isOfflineReady() && cached > 0) ? theme.t("مسح الكاش", "Clear") : null,
-            v -> {
+            theme.t("سِدرة موبايل ", "SIDRA Mobile ")
+                + (BuildConfig.IS_FULL_EDITION ? theme.t("النسخة المتكاملة", "Full") : theme.t("النسخة الخفيفة", "Lite"))
+                + " (" + prov.editionBadge() + ") · v" + BuildConfig.VERSION_NAME,
+            sub, actionTxt, v -> {
                 if (!prov.isOfflineReady() && cached > 0) {
                     prov.clearCache(ctx);
-                    app.toast(theme.t("تم مسح ملف حزمة التلفزيون المؤقت", "Cleared cached TV package"));
+                    app.toast(theme.t("تم مسح حزمة التلفزيون المؤقتة", "Cached TV package cleared"));
                     app.openSub("set_device");
                 }
-            }), 12);
+            }), 16);
     }
 
     private static void saveKV(AppController app, String k, Object v) {

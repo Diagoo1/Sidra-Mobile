@@ -93,7 +93,7 @@ public final class MainActivity extends Activity implements AppController {
         mainScroll.setClipToPadding(false);
         mainContent = new FrameLayout(this);
         int hp = SidraTokens.dp(this, 16);
-        mainContent.setPadding(hp, SidraTokens.dp(this, 14), hp, SidraTokens.dp(this, 140));
+        mainContent.setPadding(hp, SidraTokens.dp(this, 14), hp, SidraTokens.dp(this, 176));
         mainScroll.addView(mainContent, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         shellColumn.addView(mainScroll, new LinearLayout.LayoutParams(

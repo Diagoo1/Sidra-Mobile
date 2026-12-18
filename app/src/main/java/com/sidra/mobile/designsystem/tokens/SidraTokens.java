@@ -8,9 +8,9 @@ public final class SidraTokens {
     public static final int BG_BASE = 0xFF08191E;
     public static final int BG_GLOW = 0xFF164043;
     public static final int BG_GLOW_MID = 0x6B123438;
-    public static final int INK = 0xFFF4F8F7;
-    public static final int INK_2 = 0xFFA6BFC2;
-    public static final int INK_3 = 0x80F4F8F7;
+    public static final int INK = 0xFFF5F9F9;
+    public static final int INK_2 = 0xFFBCD2D5;
+    public static final int INK_3 = 0x9CF4F8F7;
 
     // Semantic Colors (Independent of Accent)
     public static final int SEM_OK = 0xFF4ADE80;

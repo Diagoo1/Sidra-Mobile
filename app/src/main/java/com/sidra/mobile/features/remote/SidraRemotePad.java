@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -16,10 +17,11 @@ import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 
 /**
- * Native Canvas Circular D-Pad V2:
- * - Independent directional press highlight & OK elevation glow
- * - Long-press auto-repeat (380ms initial delay, 160ms repeat interval for arrows)
- * - Optional haptic feedback
+ * Native Canvas Circular D-Pad V3 (Pro Remote):
+ * - Independent directional wedge illumination (arc highlight) per zone (up/down/left/right) + OK glow
+ * - Immediate haptic response on touch + reliable long-press auto-repeat (360ms delay, 150ms interval)
+ * - Strictly cancels repeat on ACTION_UP, ACTION_CANCEL, or finger sliding off the pressed zone
+ * - Zero allocations in onDraw()
  */
 public final class SidraRemotePad extends View {
     public interface OnKey { void onKey(String key); }
@@ -30,10 +32,13 @@ public final class SidraRemotePad extends View {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Paint outerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint okPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint okBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint wedgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint activeOkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF ringArcRect = new RectF();
     private final Drawable icUp, icDown, icLeft, icRight;
     private String pressedZone = null;
     private boolean repeated = false;
@@ -43,7 +48,7 @@ public final class SidraRemotePad extends View {
             if (pressedZone != null && !"ok".equals(pressedZone)) {
                 repeated = true;
                 fireKey(pressedZone);
-                handler.postDelayed(this, 160);
+                handler.postDelayed(this, 150);
             }
         }
     };
@@ -55,13 +60,21 @@ public final class SidraRemotePad extends View {
         this.listener = listener;
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(SidraTokens.dpf(ctx, 1.3f));
-        borderPaint.setColor(0x32FFFFFF);
+        borderPaint.setColor(0x38FFFFFF);
+
+        dividerPaint.setStyle(Paint.Style.STROKE);
+        dividerPaint.setStrokeWidth(SidraTokens.dpf(ctx, 1f));
+        dividerPaint.setColor(0x14FFFFFF);
 
         okBorder.setStyle(Paint.Style.STROKE);
         okBorder.setStrokeWidth(SidraTokens.dpf(ctx, 1.5f));
-        okBorder.setColor(SidraTheme.withAlpha(theme.accent(), 0.48f));
+        okBorder.setColor(SidraTheme.withAlpha(theme.accent(), 0.56f));
 
-        activePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.30f));
+        wedgePaint.setStyle(Paint.Style.STROKE);
+        wedgePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.38f));
+
+        activeOkPaint.setStyle(Paint.Style.FILL);
+        activeOkPaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.44f));
 
         textPaint.setColor(SidraTokens.INK);
         textPaint.setTypeface(theme.bold());
@@ -81,17 +94,20 @@ public final class SidraRemotePad extends View {
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
-        int size = SidraTokens.dp(getContext(), 224);
+        int size = SidraTokens.dp(getContext(), 228);
         setMeasuredDimension(size, size);
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        float cx = w * 0.5f, cy = h * 0.5f, r = Math.min(w, h) * 0.5f;
-        outerPaint.setShader(new RadialGradient(cx, cy * 0.52f, r * 1.18f,
-            0x2CFFFFFF, 0xE6091C22, Shader.TileMode.CLAMP));
-        okPaint.setShader(new RadialGradient(cx, cy * 0.85f, r * 0.42f,
-            SidraTheme.withAlpha(theme.accent(), 0.30f), 0x26FFFFFF, Shader.TileMode.CLAMP));
+        float cx = w * 0.5f, cy = h * 0.5f, r = Math.min(w, h) * 0.5f - SidraTokens.dpf(getContext(), 2);
+        outerPaint.setShader(new RadialGradient(cx, cy * 0.48f, r * 1.2f,
+            0x72163D44, 0xCC07181D, Shader.TileMode.CLAMP));
+        okPaint.setShader(new RadialGradient(cx, cy * 0.85f, r * 0.44f,
+            SidraTheme.withAlpha(theme.accent(), 0.34f), 0x620E2A31, Shader.TileMode.CLAMP));
+        float midR = r * 0.68f;
+        wedgePaint.setStrokeWidth(r * 0.58f);
+        ringArcRect.set(cx - midR, cy - midR, cx + midR, cy + midR);
     }
 
     private String hitTest(float x, float y) {
@@ -105,18 +121,38 @@ public final class SidraRemotePad extends View {
         return dy > 0 ? "down" : "up";
     }
 
+    private void cancelPress() {
+        handler.removeCallbacks(repeatTask);
+        if (pressedZone != null) {
+            pressedZone = null;
+            invalidate();
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
         int a = ev.getActionMasked();
         if (a == MotionEvent.ACTION_DOWN) {
-            pressedZone = hitTest(ev.getX(), ev.getY());
+            String z = hitTest(ev.getX(), ev.getY());
+            if (z == null) return false;
+            pressedZone = z;
             repeated = false;
+            if (haptics) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             handler.removeCallbacks(repeatTask);
-            if (pressedZone != null && !"ok".equals(pressedZone)) {
-                handler.postDelayed(repeatTask, 380);
+            if (!"ok".equals(pressedZone)) {
+                handler.postDelayed(repeatTask, 360);
             }
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             invalidate();
-            return pressedZone != null;
+            return true;
+        } else if (a == MotionEvent.ACTION_MOVE) {
+            if (pressedZone != null) {
+                String nowZ = hitTest(ev.getX(), ev.getY());
+                if (!pressedZone.equals(nowZ)) {
+                    cancelPress();
+                }
+            }
+            return true;
         } else if (a == MotionEvent.ACTION_UP) {
             handler.removeCallbacks(repeatTask);
             String z = hitTest(ev.getX(), ev.getY());
@@ -124,12 +160,12 @@ public final class SidraRemotePad extends View {
                 fireKey(z);
             }
             pressedZone = null;
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
             invalidate();
             return true;
         } else if (a == MotionEvent.ACTION_CANCEL) {
-            handler.removeCallbacks(repeatTask);
-            pressedZone = null;
-            invalidate();
+            cancelPress();
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
             return true;
         }
         return super.onTouchEvent(ev);
@@ -146,34 +182,48 @@ public final class SidraRemotePad extends View {
         float cx = getWidth() * 0.5f, cy = getHeight() * 0.5f;
         float r = Math.min(cx, cy) - SidraTokens.dpf(getContext(), 2);
 
+        // Base glass pad
         c.drawCircle(cx, cy, r, outerPaint);
-        c.drawCircle(cx, cy, r, borderPaint);
 
+        // Subtle diagonal sector hairlines separating 4 directions
+        float dIn = r * 0.39f, dOut = r * 0.94f;
+        float k = 0.7071f;
+        c.drawLine(cx - dIn * k, cy - dIn * k, cx - dOut * k, cy - dOut * k, dividerPaint);
+        c.drawLine(cx + dIn * k, cy - dIn * k, cx + dOut * k, cy - dOut * k, dividerPaint);
+        c.drawLine(cx - dIn * k, cy + dIn * k, cx - dOut * k, cy + dOut * k, dividerPaint);
+        c.drawLine(cx + dIn * k, cy + dIn * k, cx + dOut * k, cy + dOut * k, dividerPaint);
+
+        // Independent illuminated directional wedge when pressed
         if (pressedZone != null && !"ok".equals(pressedZone)) {
-            float hx = cx, hy = cy;
-            if ("up".equals(pressedZone)) hy -= r * 0.66f;
-            else if ("down".equals(pressedZone)) hy += r * 0.66f;
-            else if ("left".equals(pressedZone)) hx -= r * 0.66f;
-            else if ("right".equals(pressedZone)) hx += r * 0.66f;
-            c.drawCircle(hx, hy, r * 0.25f, activePaint);
+            float startDeg = 0f;
+            if ("right".equals(pressedZone)) startDeg = -43f;
+            else if ("down".equals(pressedZone)) startDeg = 47f;
+            else if ("left".equals(pressedZone)) startDeg = 137f;
+            else if ("up".equals(pressedZone)) startDeg = 227f;
+            c.drawArc(ringArcRect, startDeg, 86f, false, wedgePaint);
         }
 
-        float okR = r * 0.34f;
-        c.drawCircle(cx, cy, okR, "ok".equals(pressedZone) ? activePaint : okPaint);
+        c.drawCircle(cx, cy, r, borderPaint);
+
+        // Center OK button
+        float okR = r * 0.35f;
+        c.drawCircle(cx, cy, okR, "ok".equals(pressedZone) ? activeOkPaint : okPaint);
         c.drawCircle(cx, cy, okR, okBorder);
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         c.drawText("OK", cx, cy - (fm.ascent + fm.descent) * 0.5f, textPaint);
 
         int sz = SidraTokens.dp(getContext(), 22);
-        drawIcon(c, icUp, cx, cy - r * 0.68f, sz);
-        drawIcon(c, icDown, cx, cy + r * 0.68f, sz);
-        drawIcon(c, icLeft, cx - r * 0.68f, cy, sz);
-        drawIcon(c, icRight, cx + r * 0.68f, cy, sz);
+        drawIcon(c, icUp, cx, cy - r * 0.68f, sz, "up".equals(pressedZone));
+        drawIcon(c, icDown, cx, cy + r * 0.68f, sz, "down".equals(pressedZone));
+        drawIcon(c, icLeft, cx - r * 0.68f, cy, sz, "left".equals(pressedZone));
+        drawIcon(c, icRight, cx + r * 0.68f, cy, sz, "right".equals(pressedZone));
     }
 
-    private static void drawIcon(Canvas c, Drawable d, float cx, float cy, int sz) {
+    private void drawIcon(Canvas c, Drawable d, float cx, float cy, int sz, boolean active) {
         if (d == null) return;
-        int half = sz / 2;
+        int s = active ? Math.round(sz * 1.12f) : sz;
+        int half = s / 2;
+        d.setAlpha(active ? 255 : 225);
         d.setBounds(Math.round(cx - half), Math.round(cy - half), Math.round(cx + half), Math.round(cy + half));
         d.draw(c);
     }

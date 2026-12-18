@@ -76,6 +76,14 @@ public final class TvAssetLoader {
         fetchAsync(key, "http://" + ip + ":8765/api/photo_thumb?name=" + Uri.encode(name) + "&t=" + Uri.encode(token), true, 131072, cb);
     }
 
+    public void loadSceneThumb(String ip, String id, BitmapCallback cb) {
+        if (!TvApiClient.validIp(ip) || id == null || id.isEmpty()) return;
+        String key = "scene:" + ip + ":" + id;
+        if (deliverCached(key, cb)) return;
+        String token = prefs.getAuthToken(ip);
+        fetchAsync(key, "http://" + ip + ":8765/api/scene_thumb?id=" + Uri.encode(id) + "&t=" + Uri.encode(token), true, 163840, cb);
+    }
+
     public void loadReciterPortrait(String urlStr, BitmapCallback cb) {
         if (urlStr == null || !urlStr.startsWith("https://")) return;
         String key = "reciter:" + urlStr;

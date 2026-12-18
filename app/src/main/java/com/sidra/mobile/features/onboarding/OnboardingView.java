@@ -136,11 +136,11 @@ public final class OnboardingView extends LinearLayout {
         body.removeAllViews();
         Context ctx = getContext();
 
-        // Native Canvas TV + Phone Hero Illustration
+        // Native Canvas miniature SIDRA TV + animated Phone connection Hero
         TvPhoneArtwork art = new TvPhoneArtwork(ctx, theme);
-        LayoutParams alp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 230));
-        alp.topMargin = SidraTokens.dp(ctx, 16);
-        alp.bottomMargin = SidraTokens.dp(ctx, 22);
+        LayoutParams alp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 252));
+        alp.topMargin = SidraTokens.dp(ctx, 10);
+        alp.bottomMargin = SidraTokens.dp(ctx, 18);
         body.addView(art, alp);
 
         TextView title = new TextView(ctx);
@@ -483,17 +483,66 @@ public final class OnboardingView extends LinearLayout {
         stopJobs();
     }
 
-    /* Native Canvas TV + Phone Hero Illustration (Preserves Original SIDRA Visual Identity) */
+    /* Native Canvas Miniature SIDRA TV UI + Animated Phone-to-TV Connection Pulse (Zero onDraw allocations) */
     private static final class TvPhoneArtwork extends View {
         private final SidraTheme theme;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint pulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint subTxt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF tvRect = new RectF();
+        private final RectF card1 = new RectF();
+        private final RectF card2 = new RectF();
+        private final RectF dockRect = new RectF();
+        private final RectF phoneRect = new RectF();
+        private final RectF tmpRect = new RectF();
+        private android.animation.ValueAnimator pulseAnim;
+        private float phase = 0f;
 
         TvPhoneArtwork(Context ctx, SidraTheme theme) {
             super(ctx);
             this.theme = theme;
+            strokePaint.setStyle(Paint.Style.STROKE);
+            pulsePaint.setStyle(Paint.Style.STROKE);
+            pulsePaint.setStrokeCap(Paint.Cap.ROUND);
             txt.setTypeface(theme.bold());
             txt.setTextAlign(Paint.Align.CENTER);
+            subTxt.setTypeface(theme.semibold());
+            subTxt.setTextAlign(Paint.Align.CENTER);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (!theme.reduceMotion() && pulseAnim == null) {
+                pulseAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+                pulseAnim.setDuration(2400);
+                pulseAnim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                pulseAnim.addUpdateListener(a -> {
+                    phase = (float) a.getAnimatedValue();
+                    invalidate();
+                });
+                pulseAnim.start();
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (pulseAnim != null) { pulseAnim.cancel(); pulseAnim = null; }
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            float tvL = w * 0.05f, tvT = h * 0.05f, tvR = w * 0.80f, tvB = h * 0.78f;
+            tvRect.set(tvL, tvT, tvR, tvB);
+            fillPaint.setShader(new LinearGradient(tvL, tvT, tvR, tvB,
+                new int[]{0xFF1A464C, 0xFF0E292E, 0xFF07171B},
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            cardPaint.setShader(new LinearGradient(tvL, tvT, tvR, tvB,
+                0x36FFFFFF, 0x10FFFFFF, Shader.TileMode.CLAMP));
         }
 
         @Override
@@ -501,61 +550,109 @@ public final class OnboardingView extends LinearLayout {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
 
-            // TV frame
-            float tvL = w * 0.08f, tvT = h * 0.08f, tvR = w * 0.78f, tvB = h * 0.80f;
-            float tvRad = SidraTokens.dpf(getContext(), 16);
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(tvL, tvT, tvR, tvB, 0xFF1A464B, 0xFF0C2227, Shader.TileMode.CLAMP));
-            c.drawRoundRect(new RectF(tvL, tvT, tvR, tvB), tvRad, tvRad, p);
-            p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(SidraTokens.dpf(getContext(), 2));
-            p.setColor(0x45FFFFFF);
-            c.drawRoundRect(new RectF(tvL, tvT, tvR, tvB), tvRad, tvRad, p);
+            float tvL = tvRect.left, tvT = tvRect.top, tvR = tvRect.right, tvB = tvRect.bottom;
+            float tvW = tvR - tvL, tvH = tvB - tvT;
+            float rad = SidraTokens.dpf(getContext(), 16);
 
-            // Soft golden sun inside TV
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFFF6D28B);
-            c.drawCircle(tvR - (tvR - tvL) * 0.16f, tvT + (tvB - tvT) * 0.24f, (tvB - tvT) * 0.10f, p);
+            // 1. Miniature SIDRA TV 16:9 Shell
+            c.drawRoundRect(tvRect, rad, rad, fillPaint);
+            strokePaint.setStrokeWidth(SidraTokens.dpf(getContext(), 1.5f));
+            strokePaint.setColor(0x45FFFFFF);
+            c.drawRoundRect(tvRect, rad, rad, strokePaint);
 
-            // Clock 07:24 on TV
-            txt.setColor(0xFFF4F8F7);
-            txt.setTextSize((tvB - tvT) * 0.24f);
-            c.drawText("07:24", (tvL + tvR) * 0.45f, tvT + (tvB - tvT) * 0.46f, txt);
+            // TV Header Clock & Greeting (Top-right in Arabic / Top-left in English style)
+            txt.setColor(0xFFF5F9F9);
+            txt.setTextSize(tvH * 0.19f);
+            c.drawText(theme.isArabic() ? "١٢:٣٠" : "12:30", tvR - tvW * 0.18f, tvT + tvH * 0.28f, txt);
+            subTxt.setColor(0xB8C7DCDE);
+            subTxt.setTextSize(tvH * 0.075f);
+            c.drawText(theme.t("سِدرة للتلفزيون", "SIDRA TV"), tvR - tvW * 0.18f, tvT + tvH * 0.39f, subTxt);
 
-            // 5 mini colorful TV dock tiles
-            int[] tileCols = {0xFFF2BE7A, 0xFF83D9C5, 0xFF9EB6F7, 0xFFC0A6F5, 0xFF9AE3D2};
-            float tw = (tvR - tvL) * 0.12f, th = tw * 0.72f, gap = tw * 0.22f;
-            float startX = tvL + (tvR - tvL) * 0.10f;
-            float tileY = tvB - th - (tvB - tvT) * 0.13f;
+            // Miniature Glass Prayer Card (Top-left)
+            card1.set(tvL + tvW * 0.06f, tvT + tvH * 0.14f, tvL + tvW * 0.58f, tvT + tvH * 0.44f);
+            c.drawRoundRect(card1, 10f, 10f, cardPaint);
+            strokePaint.setStrokeWidth(1f);
+            strokePaint.setColor(0x28FFFFFF);
+            c.drawRoundRect(card1, 10f, 10f, strokePaint);
+            // 5 mini prayer columns inside Prayer card
+            float pw = (card1.width() - 24f) / 5f;
             for (int i = 0; i < 5; i++) {
-                p.setColor(tileCols[i]);
-                float x = startX + i * (tw + gap);
-                c.drawRoundRect(new RectF(x, tileY, x + tw, tileY + th), 8f, 8f, p);
+                float px = card1.left + 12f + i * pw;
+                tmpRect.set(px + 3f, card1.top + card1.height() * 0.25f, px + pw - 3f, card1.bottom - card1.height() * 0.22f);
+                strokePaint.setStyle(Paint.Style.FILL);
+                strokePaint.setColor(i == 2 ? SidraTheme.withAlpha(theme.accent(), 0.42f) : 0x1EFFFFFF);
+                c.drawRoundRect(tmpRect, 5f, 5f, strokePaint);
+            }
+            strokePaint.setStyle(Paint.Style.STROKE);
+
+            // Miniature Glass Mushaf / Adhkar Card (Middle-left)
+            card2.set(tvL + tvW * 0.06f, tvT + tvH * 0.50f, tvL + tvW * 0.62f, tvT + tvH * 0.72f);
+            c.drawRoundRect(card2, 10f, 10f, cardPaint);
+            strokePaint.setColor(0x26FFFFFF);
+            c.drawRoundRect(card2, 10f, 10f, strokePaint);
+            subTxt.setColor(0xDDF4F8F7);
+            subTxt.setTextSize(tvH * 0.072f);
+            c.drawText(theme.t("المصحف الشريف · الأذكار", "Noble Mushaf · Adhkar"), card2.centerX(), card2.centerY() + tvH * 0.025f, subTxt);
+
+            // Miniature TV Bottom Glass Dock
+            dockRect.set(tvL + tvW * 0.10f, tvB - tvH * 0.21f, tvL + tvW * 0.70f, tvB - tvH * 0.06f);
+            c.drawRoundRect(dockRect, 12f, 12f, cardPaint);
+            float iconW = dockRect.height() * 0.66f;
+            float iconGap = (dockRect.width() - iconW * 4f) / 5f;
+            int[] iconCols = {0xFF53B8A6, 0xFF7FA8E8, 0xFFE6B97A, 0xFF9C8CE8};
+            strokePaint.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < 4; i++) {
+                float ix = dockRect.left + iconGap + i * (iconW + iconGap);
+                float iy = dockRect.centerY() - iconW * 0.5f;
+                tmpRect.set(ix, iy, ix + iconW, iy + iconW);
+                strokePaint.setColor(iconCols[i]);
+                c.drawRoundRect(tmpRect, 6f, 6f, strokePaint);
             }
 
-            // Phone overlay on the right
-            float phL = w * 0.64f, phT = h * 0.30f, phR = w * 0.90f, phB = h * 0.94f;
-            float phRad = SidraTokens.dpf(getContext(), 16);
-            p.setColor(0xFF0E252B);
-            c.drawRoundRect(new RectF(phL, phT, phR, phB), phRad, phRad, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(SidraTokens.dpf(getContext(), 2));
-            p.setColor(SidraTheme.withAlpha(theme.accent(), 0.55f));
-            c.drawRoundRect(new RectF(phL, phT, phR, phB), phRad, phRad, p);
+            // 2. Animated Connection Pulses between Phone and TV
+            float pxCenter = w * 0.78f, pyCenter = h * 0.62f;
+            for (int i = 0; i < 2; i++) {
+                float pPhase = (phase + i * 0.5f) % 1f;
+                float rWave = SidraTokens.dpf(getContext(), 22) + pPhase * SidraTokens.dpf(getContext(), 44);
+                int alpha = Math.round((1f - pPhase) * 110f);
+                pulsePaint.setColor((alpha << 24) | (theme.accent() & 0x00FFFFFF));
+                pulsePaint.setStrokeWidth(SidraTokens.dpf(getContext(), 1.8f));
+                tmpRect.set(pxCenter - rWave, pyCenter - rWave, pxCenter + rWave, pyCenter + rWave);
+                c.drawArc(tmpRect, 195f, 65f, false, pulsePaint);
+            }
 
-            // Checkmark badge inside phone
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(SidraTheme.withAlpha(SidraTokens.SEM_OK, 0.22f));
-            float pcx = (phL + phR) * 0.5f, pcy = phT + (phB - phT) * 0.52f;
-            float pr = (phR - phL) * 0.22f;
-            c.drawCircle(pcx, pcy, pr, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(SidraTokens.dpf(getContext(), 2.5f));
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(SidraTokens.SEM_OK);
-            c.drawLine(pcx - pr * 0.4f, pcy, pcx - pr * 0.08f, pcy + pr * 0.35f, p);
-            c.drawLine(pcx - pr * 0.08f, pcy + pr * 0.35f, pcx + pr * 0.45f, pcy - pr * 0.32f, p);
+            // 3. Sleek Miniature Mobile Companion Phone (Bottom-right)
+            float phL = w * 0.67f, phT = h * 0.28f, phR = w * 0.93f, phB = h * 0.94f;
+            phoneRect.set(phL, phT, phR, phB);
+            strokePaint.setStyle(Paint.Style.FILL);
+            strokePaint.setColor(0xF00B2026);
+            c.drawRoundRect(phoneRect, rad, rad, strokePaint);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(SidraTokens.dpf(getContext(), 1.8f));
+            strokePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.58f));
+            c.drawRoundRect(phoneRect, rad, rad, strokePaint);
+
+            // Miniature Remote D-Pad inside phone
+            float pcx = phoneRect.centerX(), pcy = phT + phoneRect.height() * 0.44f;
+            float pr = phoneRect.width() * 0.30f;
+            strokePaint.setStyle(Paint.Style.FILL);
+            strokePaint.setColor(0x28FFFFFF);
+            c.drawCircle(pcx, pcy, pr, strokePaint);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(1.2f);
+            strokePaint.setColor(0x40FFFFFF);
+            c.drawCircle(pcx, pcy, pr, strokePaint);
+            strokePaint.setStyle(Paint.Style.FILL);
+            strokePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.40f));
+            c.drawCircle(pcx, pcy, pr * 0.42f, strokePaint);
+
+            // Mini status pill at bottom of phone
+            tmpRect.set(phL + phoneRect.width() * 0.16f, phB - phoneRect.height() * 0.18f,
+                phR - phoneRect.width() * 0.16f, phB - phoneRect.height() * 0.08f);
+            strokePaint.setColor(SidraTheme.withAlpha(SidraTokens.SEM_OK, 0.30f));
+            c.drawRoundRect(tmpRect, 20f, 20f, strokePaint);
+            strokePaint.setColor(SidraTokens.SEM_OK);
+            c.drawCircle(tmpRect.centerX(), tmpRect.centerY(), SidraTokens.dpf(getContext(), 3f), strokePaint);
         }
     }
 }

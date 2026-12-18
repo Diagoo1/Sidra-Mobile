@@ -48,11 +48,8 @@ public final class RemoteScreen {
             root.addView(offBanner, olp);
         }
 
-        // Circular Native Canvas D-Pad with long-press auto-repeat
-        SidraRemotePad pad = new SidraRemotePad(ctx, theme, haptics, k -> {
-            if (!app.isConnected()) { app.toast(theme.t("وضع المعاينة", "Preview mode")); return; }
-            app.api().sendKey(app.currentIp(), k, null);
-        });
+        // Circular Native Canvas D-Pad with per-direction illumination & confirmed error reporting
+        SidraRemotePad pad = new SidraRemotePad(ctx, theme, haptics, k -> sendKey(app, k));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         plp.topMargin = SidraTokens.dp(ctx, 4);
@@ -96,14 +93,52 @@ public final class RemoteScreen {
                 v -> sendVol(app, "up", refreshSound)
             }));
 
-        // Media Row: Prev / Play / Stop / Next
-        root.addView(iconRow(ctx, theme, haptics, new String[]{"skip_back_fill", "play_fill", "stop_fill", "skip_forward_fill"},
-            new View.OnClickListener[]{
-                v -> quranAction(app, "ibtihal_prev", theme.t("السابق", "Previous")),
-                v -> quranAction(app, "toggle_play", theme.t("تشغيل / إيقاف مؤقت", "Play / Pause")),
-                v -> quranAction(app, "stop_all", theme.t("تم الإيقاف", "Stopped")),
-                v -> quranAction(app, "ibtihal_next", theme.t("التالي", "Next"))
-            }));
+        // Media Row: Prev / Play-Pause (live-synced) / Stop / Next
+        final ImageView[] playPauseIv = {null};
+        LinearLayout mediaRow = new LinearLayout(ctx);
+        mediaRow.setOrientation(LinearLayout.HORIZONTAL);
+        mediaRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        String[] mIcons = {"skip_back_fill", "play_fill", "stop_fill", "skip_forward_fill"};
+        Runnable[] syncMedia = {null};
+        syncMedia[0] = () -> {
+            if (!app.isConnected() || playPauseIv[0] == null) return;
+            app.api().homeLive(app.currentIp(), live -> {
+                if (live == null || !live.optBoolean("ok")) return;
+                JSONObject pl = live.optJSONObject("playing");
+                boolean isPlayingNow = pl != null && pl.optBoolean("active") && !pl.optBoolean("paused");
+                playPauseIv[0].setImageDrawable(SidraIcons.get(ctx, isPlayingNow ? "pause_fill" : "play_fill", SidraTokens.INK));
+            });
+        };
+        View.OnClickListener[] mClicks = {
+            v -> quranAction(app, "ibtihal_prev", theme.t("السابق", "Previous"), syncMedia[0]),
+            v -> quranAction(app, "toggle_play", theme.t("تم تحديث التشغيل", "Playback toggled"), syncMedia[0]),
+            v -> quranAction(app, "stop_all", theme.t("تم الإيقاف", "Stopped"), syncMedia[0]),
+            v -> quranAction(app, "ibtihal_next", theme.t("التالي", "Next"), syncMedia[0])
+        };
+        for (int i = 0; i < 4; i++) {
+            FrameLayout b = new FrameLayout(ctx);
+            b.setMinimumHeight(SidraTokens.dp(ctx, 48));
+            b.setClickable(true);
+            b.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 16));
+            ImageView iv = new ImageView(ctx);
+            int sz = SidraTokens.dp(ctx, 21);
+            iv.setImageDrawable(SidraIcons.get(ctx, mIcons[i], SidraTokens.INK));
+            if (i == 1) playPauseIv[0] = iv;
+            b.addView(iv, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
+            final int idx = i;
+            b.setOnClickListener(v -> {
+                if (haptics) v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                mClicks[idx].onClick(v);
+            });
+            SidraMotion.attachPressScale(b, theme);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 48), 1f);
+            if (i > 0) lp.leftMargin = SidraTokens.dp(ctx, 10);
+            mediaRow.addView(b, lp);
+        }
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mlp.bottomMargin = SidraTokens.dp(ctx, 10);
+        root.addView(mediaRow, mlp);
+        syncMedia[0].run();
 
         // Quick Actions Row: Apps / Radio / Message
         LinearLayout quickRow = new LinearLayout(ctx);
@@ -259,34 +294,48 @@ public final class RemoteScreen {
 
     private static void sendKey(AppController app, String k) {
         if (!app.isConnected()) { app.toast(app.theme().t("وضع المعاينة", "Preview mode")); return; }
-        app.api().sendKey(app.currentIp(), k, null);
+        app.api().sendKey(app.currentIp(), k, r -> {
+            if (r == null || r.optBoolean("offline")) {
+                app.toast(app.theme().t("انقطع الاتصال بالتلفزيون", "TV unreachable"));
+            } else if (r.optBoolean("unavailable")) {
+                app.toast(app.theme().t("الزر غير متاح حاليًا على التلفزيون", "Key unavailable on TV right now"));
+            }
+        });
     }
 
     private static void sendVol(AppController app, String d, Runnable after) {
         if (!app.isConnected()) { app.toast(app.theme().t("وضع المعاينة", "Preview mode")); return; }
-        app.api().sendVol(app.currentIp(), d, r -> { if (after != null) after.run(); });
+        app.api().sendVol(app.currentIp(), d, r -> {
+            if (r == null || r.optBoolean("offline")) {
+                app.toast(app.theme().t("انقطع الاتصال بالتلفزيون", "TV unreachable"));
+                return;
+            }
+            if (after != null) after.run();
+        });
     }
 
-    private static void quranAction(AppController app, String action, String okMsg) {
-        try { app.saveDomain("quran", new JSONObject().put("action", action), okMsg, null); } catch (Exception ignored) {}
+    private static void quranAction(AppController app, String action, String okMsg, Runnable after) {
+        try {
+            app.saveDomain("quran", new JSONObject().put("action", action), okMsg, after);
+        } catch (Exception ignored) {}
     }
 
     private static void runCustom(AppController app, CustomRemoteButton b, java.util.function.Consumer<Boolean> cb) {
         SidraTheme theme = app.theme();
         if ("app".equals(b.kind)) {
             app.api().launchApp(app.currentIp(), b.target, r -> {
-                boolean ok = r != null && !r.optBoolean("offline") && !r.optBoolean("auth");
+                boolean ok = r != null && !r.optBoolean("offline") && !r.optBoolean("auth") && r.optBoolean("ok", true);
                 app.toast(ok ? theme.t("تم تشغيل ", "Launched ") + b.label(theme.isArabic()) : theme.t("تعذّر تشغيل التطبيق", "Could not launch app"));
                 if (cb != null) cb.accept(ok);
             });
         } else if ("sidra".equals(b.kind)) {
-            if ("mushaf".equals(b.target)) quranAction(app, "open_mushaf", theme.t("فُتح المصحف", "Mushaf opened"));
+            if ("mushaf".equals(b.target)) quranAction(app, "open_mushaf", theme.t("فُتح المصحف", "Mushaf opened"), null);
             else if ("saver".equals(b.target)) {
                 try { app.saveDomain("scenes", new JSONObject().put("action", "saver_preview"), theme.t("بدأت شاشة التوقف", "Saver started"), null); } catch (Exception ignored) {}
             } else if ("sources".equals(b.target)) {
                 try { app.saveDomain("device", new JSONObject().put("action", "open_sources"), theme.t("فُتحت المصادر", "Sources opened"), null); } catch (Exception ignored) {}
             } else if ("stop".equals(b.target)) {
-                quranAction(app, "stop_all", theme.t("تم الإيقاف", "Stopped"));
+                quranAction(app, "stop_all", theme.t("تم الإيقاف", "Stopped"), null);
             }
             if (cb != null) cb.accept(true);
         }

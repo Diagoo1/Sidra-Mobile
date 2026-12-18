@@ -255,12 +255,23 @@ public final class LibraryScreen {
         card.setClickable(true);
         card.setBackground(new SidraGlassDrawable(ctx, on ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_CARD).selected(on));
 
+        FrameLayout imgWrap = new FrameLayout(ctx);
+        imgWrap.setClipToOutline(true);
+        imgWrap.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.TRACK, theme.accent(), 12));
+        imgWrap.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), SidraTokens.dpf(ctx, 12));
+            }
+        });
         ImageView iv = new ImageView(ctx);
-        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setAdjustViewBounds(true);
+        iv.setPadding(SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 4));
         iv.setImageDrawable(SidraIcons.get(ctx, "book_open_text", SidraTokens.INK_2));
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 84));
+        imgWrap.addView(iv, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 168));
         ilp.bottomMargin = SidraTokens.dp(ctx, 8);
-        card.addView(iv, ilp);
+        card.addView(imgWrap, ilp);
 
         app.assets().loadMushafPreview(app.currentIp(), style, bmp -> {
             if (bmp != null) {
@@ -284,19 +295,34 @@ public final class LibraryScreen {
 
     private static void openRecitersSheet(Context ctx, AppController app, JSONArray reciters, String curId) {
         SidraTheme theme = app.theme();
+        LinearLayout wrap = new LinearLayout(ctx);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+
+        EditText search = styledInput(ctx, theme, theme.t("ابحث باسم القارئ...", "Search reciter..."));
+        addSpaced(ctx, wrap, search, 12);
+
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(list, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         Dialog[] dlgRef = new Dialog[1];
-        if (reciters == null || reciters.length() == 0) {
-            TextView tv = new TextView(ctx);
-            tv.setText(theme.t("لا توجد قائمة قراء متاحة", "No reciters available"));
-            tv.setTextColor(SidraTokens.INK_2);
-            list.addView(tv);
-        } else {
+        java.util.function.Consumer<String> render = q -> {
+            list.removeAllViews();
+            if (reciters == null || reciters.length() == 0) {
+                TextView tv = new TextView(ctx);
+                tv.setText(theme.t("لا توجد قائمة قراء متاحة", "No reciters available"));
+                tv.setTextColor(SidraTokens.INK_2);
+                list.addView(tv);
+                return;
+            }
+            String needle = q == null ? "" : q.trim().toLowerCase(java.util.Locale.ROOT);
+            int shown = 0;
             for (int i = 0; i < reciters.length(); i++) {
                 JSONObject r = reciters.optJSONObject(i);
                 if (r == null) continue;
                 String id = r.optString("id", ""), name = r.optString("name", ""), photo = r.optString("photo", "");
+                if (!needle.isEmpty() && !name.toLowerCase(java.util.Locale.ROOT).contains(needle) && !id.toLowerCase(java.util.Locale.ROOT).contains(needle)) continue;
+                shown++;
                 boolean active = id.equals(curId);
                 SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "waveform", name,
                     active ? theme.t("القارئ النشط حاليًا", "Active reciter") : "",
@@ -315,8 +341,20 @@ public final class LibraryScreen {
                 }
                 addSpaced(ctx, list, row, 10);
             }
-        }
-        dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("اختيار القارئ", "Select Reciter"), list);
+            if (shown == 0) {
+                TextView empty = new TextView(ctx);
+                empty.setText(theme.t("لا توجد نتائج مطابقة", "No matching reciters"));
+                empty.setTextColor(SidraTokens.INK_2);
+                list.addView(empty);
+            }
+        };
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { render.accept(s.toString()); }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        render.accept("");
+        dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("اختيار القارئ", "Select Reciter"), wrap);
     }
 
     private static void openCreateKhatmaSheet(Context ctx, AppController app) {

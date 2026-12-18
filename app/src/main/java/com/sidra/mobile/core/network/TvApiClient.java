@@ -64,6 +64,10 @@ public final class TvApiClient {
         callAsync(ip, "design", "", null, cb);
     }
 
+    public void homeLive(String ip, Callback cb) {
+        callAsync(ip, "home_live", "", null, cb);
+    }
+
     public void designPost(String ip, JSONObject body, Callback cb) {
         callAsync(ip, "design", body == null ? "" : body.toString(), null, cb);
     }
@@ -156,7 +160,7 @@ public final class TvApiClient {
         boolean design = op.equals("design");
         boolean layout = design || op.equals("layout");
         boolean ctrl = op.startsWith("control:");
-        boolean list = ctrl || op.equals("apps") || op.equals("stations");
+        boolean list = ctrl || op.equals("apps") || op.equals("stations") || op.equals("home_live");
         boolean postText = op.equals("send") || op.equals("message") || op.equals("photo") || op.equals("restore");
         boolean save = ((layout || ctrl) && !arg.isEmpty()) || postText;
         byte[] postBody = rawBody;
@@ -174,6 +178,7 @@ public final class TvApiClient {
             else if (layout) path = "layout?mobile=1";
             else if (ctrl) path = "control?domain=" + Uri.encode(op.substring(8));
             else if (op.equals("apps")) path = "apps?mobile=1";
+            else if (op.equals("home_live")) path = "home_live?mobile=1";
             else if (op.equals("stations")) path = "stations?mobile=1";
             else if (op.equals("launch") && !arg.isEmpty()) path = "launch?pkg=" + Uri.encode(arg);
             else if (op.equals("radio") && arg.matches("[0-9]+")) path = "radio?i=" + arg;
