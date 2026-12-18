@@ -163,6 +163,18 @@ public final class MainActivity extends Activity implements AppController {
         tvBrand.setTextSize(19f);
         tvBrand.setTypeface(theme.bold());
         brand.addView(tvBrand);
+        if (BuildConfig.IS_BUY_EDITION) {
+            TextView buyTag = new TextView(this);
+            buyTag.setText("BUY");
+            buyTag.setTextColor(SidraTokens.GOLD_WELCOME);
+            buyTag.setTextSize(10.5f);
+            buyTag.setTypeface(theme.bold());
+            buyTag.setPadding(SidraTokens.dp(this, 7), SidraTokens.dp(this, 2), SidraTokens.dp(this, 7), SidraTokens.dp(this, 2));
+            buyTag.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.ICON_BADGE, SidraTokens.GOLD_WELCOME, SidraTokens.R_PILL));
+            LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            btlp.setMarginStart(SidraTokens.dp(this, 8));
+            brand.addView(buyTag, btlp);
+        }
         top.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // Connection status pill

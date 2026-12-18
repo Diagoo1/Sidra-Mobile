@@ -53,6 +53,16 @@ public final class ScenesScreen {
                     {"friday", theme.t("الجمعة", "Friday")}, {"ramadan", theme.t("رمضان", "Ramadan")}
                 }, val -> saveKV(app, "atmo_now", val)), 12);
 
+            box.addView(SidraSectionHeader.create(ctx, theme, theme.t("صور البيت والكارت", "Family Photos & Photo Card"), false));
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "image",
+                theme.t("استيراد صورة جديدة من الهاتف", "Import New Photo from Phone"),
+                theme.t("تُرسل وتُضاف مباشرة إلى صور البيت على التلفزيون", "Uploads directly to TV family photos"),
+                theme.t("استيراد", "Import"), v -> app.pickPhotoForTv()), 12);
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("عدد الصور المعروضة في الكارت", "Photos Shown in Card"),
+                String.valueOf(d.optInt("photo_count", 1)),
+                new String[][]{{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}},
+                val -> saveKV(app, "photo_count", Integer.parseInt(val))), 12);
+
             box.addView(SidraSectionHeader.create(ctx, theme, theme.t("مكتبة مشاهد العمق", "Depth Scenes Library"), false));
             JSONArray cat = d.optJSONArray("depth_catalog");
             if (cat != null) {

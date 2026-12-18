@@ -461,3 +461,32 @@
 - **`test_sidra_mobile.py`:** **28/28 PASS (`0` أخطاء)**، `42` كلاس Java Native، `46` VectorDrawable، `0` ملفات Web.
 - **حجم APKs V3:** Debug `35.54 MiB` · Release (R8) **`35.39 MiB`** (`tv.bin = 34.91 MiB`، محرك الموبايل + الموارد = **`478.8 KiB`**).
 - **عائق اختبار حي مؤقت في هذه الجلسة:** بعد تثبيت `mobile-tv-preview` على `TV1` مباشرة، دخل `TV1` في وضع السكون (timed out على `5555` و`8765`)، كما توقف محاكي `SidraMobile` إثر إعادة تشغيل السيرفر وتعذّر تشغيل WHPX من الطرفية غير المرفوعة (`hr=80070005`). تم توثيق البنود الجديدة بصراحة بحالة `IMPLEMENTED_NOT_E2E_VERIFIED` داخل `NATIVE_MIGRATION_MATRIX.json` لحين تشغيل المحاكي من سطح المكتب وإيقاظ `TV1`.
+
+
+## فصل النسختين الرسميتين FREE وBUY (2026-12-18 — v1.0.0 FREE & BUY Editions)
+
+### 1. المعمارية المشتركة عبر Gradle Product Flavors (`free` و `buy`)
+- **سورس مشترك 100% في `app/src/main/`** بدون أي قراءة مباشرة لـ `tv.bin`، وبدون أي `WebView` أو ملفات Web.
+- **عزل `tv.bin`:** نقل `tv.bin` حصريًا إلى `app/src/buy/assets/tv.bin` (`36,605,291` بايت، SHA-256: `94f9a44692e014e95ba8509968d7b9b982adb2feb39f20c86e8871d81675ed1f`).
+- **محرك حزمة التلفزيون والتحقق (`core/installer/`):**
+  - `TvPackageProvider.java` (الواجهة المشتركة)
+  - `TvPackageVerifier.java` (التحقق من SHA-256 وهوية `com.sidra.tv` والحد الأدنى للإصدار ووجود التوقيع)
+  - `src/buy/.../EditionPackageProvider.java` (**`BundledTvPackageProvider`**: تثبيت 100% دون إنترنت من `assets/tv.bin` مع تحقق SHA-256)
+  - `src/free/.../EditionPackageProvider.java` (**`DownloadTvPackageProvider`**: تنزيل عند الطلب فقط، استئناف عبر HTTP `Range`، حفظ محلي مؤقت وإعادة استخدام، تحقق SHA-256 وتوقيع، بدون اختراع رابط عام قبل النشر الرسمي).
+- **هوية التطبيقين واستقلال البيانات:**
+  - `FREE`: `com.sidra.mobile` (`Sidra Mobile`) — يحافظ على إمكانية تحديث النسخ السابقة.
+  - `BUY`: `com.sidra.mobile.buy` (`Sidra Mobile BUY`) — شارة `BUY` ذهبية راقية في الهيدر، بيانات وإعدادات معزولة بالكامل وإمكانية تثبيت التطبيقين معًا.
+
+### 2. تقرير أحجام النسخ الأربع (`36/36 PASS` في `test_sidra_mobile.py`)
+| النسخة | الملف النهائي | الحجم الإجمالي | `tv.bin` | `dex` | `res` |
+|---|---|---|---|---|---|
+| **FREE Release (R8)** | `dist/SIDRA-Mobile-FREE.apk` | **`0.49 MiB`** (`514,959 B`) | `0.00 MiB` | `199.0 KiB` | `290.7 KiB` |
+| **FREE Debug** | `dist/SIDRA-Mobile-FREE-debug.apk` | **`0.65 MiB`** (`682,641 B`) | `0.00 MiB` | `350.6 KiB` | `299.6 KiB` |
+| **BUY Release (R8)** | `dist/SIDRA-Mobile-BUY.apk` | **`35.40 MiB`** (`37,118,862 B`) | `34.91 MiB` | `197.6 KiB` | `290.7 KiB` |
+| **BUY Debug** | `dist/SIDRA-Mobile-BUY-debug.apk` | **`35.56 MiB`** (`37,284,332 B`) | `34.91 MiB` | `347.0 KiB` | `299.6 KiB` |
+
+### 3. إضافات وظيفية مكتملة ضمن هذه الدفعة
+- **الأجزاء (٣٠ جزءًا):** نافذة انتقال مباشر لأي جزء في `LibraryScreen.java`.
+- **صور البيت والكارت:** استيراد الصور مباشرة وعدد الصور المعروضة (1–5) داخل `ScenesScreen.java`.
+- **إدارة الكاش والإصدار:** عرض نوع النسخة (`FREE`/`BUY`) وحجم حزمة التلفزيون وزر مسح الكاش المؤقت في `MaintenanceScreens.java`.
+- **بنود نشر خارجية فقط:** إعداد رابط التنزيل العام الرسمي `TV_RELEASE_URL` لنسخة FREE، وتوقيع Release بمفتاح الإنتاج، والنشر على GitHub بعد موافقتك.

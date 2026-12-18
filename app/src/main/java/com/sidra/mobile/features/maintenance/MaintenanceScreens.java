@@ -94,7 +94,29 @@ public final class MaintenanceScreens {
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
                 theme.t("مصادر الإدخال ", "TV Inputs ") + "\u2068HDMI\u2069",
                 theme.t("التبديل بين مداخل التلفزيون", "Switch between TV inputs"), null,
-                v -> saveKV(app, "action", "open_sources")), 12);
+                v -> saveKV(app, "action", "open_sources")), 14);
+
+            // Mobile Edition & TV Package Cache Info (FREE vs BUY)
+            com.sidra.mobile.core.installer.TvPackageProvider prov = new com.sidra.mobile.core.installer.EditionPackageProvider();
+            box.addView(SidraSectionHeader.create(ctx, theme, theme.t("إصدار تطبيق الموبايل وحزمة التلفزيون", "Mobile Edition & TV Package"), false));
+            long cached = prov.cachedBytes(ctx);
+            String mb = String.format(java.util.Locale.US, "%.1f MB", cached / 1048576.0);
+            String sub = prov.isOfflineReady()
+                ? theme.t("نسخة BUY — حزمة التلفزيون مدمجة وجاهزة دون إنترنت (", "BUY Edition — offline TV package bundled (") + mb + ")"
+                : (cached > 0
+                    ? theme.t("نسخة FREE — نسخة تلفزيون محفوظة محليًا (", "FREE Edition — cached TV package (") + mb + ")"
+                    : theme.t("نسخة FREE الخفيفة — تنزيل حزمة التلفزيون عند الحاجة فقط", "Light FREE Edition — downloads TV package only on demand"));
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
+                "SIDRA Mobile " + prov.editionBadge() + " · v" + com.sidra.mobile.BuildConfig.VERSION_NAME,
+                sub,
+                (!prov.isOfflineReady() && cached > 0) ? theme.t("مسح الكاش", "Clear") : null,
+                v -> {
+                    if (!prov.isOfflineReady() && cached > 0) {
+                        prov.clearCache(ctx);
+                        app.toast(theme.t("تم مسح ملف حزمة التلفزيون المؤقت", "Cleared cached TV package"));
+                        app.openSub("set_device");
+                    }
+                }), 12);
         });
         return root;
     }

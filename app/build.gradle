@@ -1,7 +1,42 @@
 plugins { id "com.android.application" }
+
 android {
  namespace "com.sidra.mobile"
  compileSdk 34
+
+ buildFeatures {
+  buildConfig true
+ }
+
+ defaultConfig {
+  applicationId "com.sidra.mobile"
+  minSdk 28
+  targetSdk 34
+  versionCode 14
+  versionName "1.0.0"
+  buildConfigField "String", "TV_RELEASE_URL", "\"\""
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"94f9a44692e014e95ba8509968d7b9b982adb2feb39f20c86e8871d81675ed1f\""
+  buildConfigField "int", "TV_MIN_VERSION_CODE", "17"
+ }
+
+ flavorDimensions += ["edition"]
+ productFlavors {
+  free {
+   dimension "edition"
+   applicationId "com.sidra.mobile"
+   versionNameSuffix "-free"
+   resValue "string", "app_name", "Sidra Mobile"
+   buildConfigField "boolean", "IS_BUY_EDITION", "false"
+  }
+  buy {
+   dimension "edition"
+   applicationId "com.sidra.mobile.buy"
+   versionNameSuffix "-buy"
+   resValue "string", "app_name", "Sidra Mobile BUY"
+   buildConfigField "boolean", "IS_BUY_EDITION", "true"
+  }
+ }
+
  buildTypes {
   release {
    minifyEnabled true
@@ -9,12 +44,8 @@ android {
    signingConfig signingConfigs.debug
   }
  }
- androidResources { noCompress += ["bin"] }
- defaultConfig {
-  applicationId "com.sidra.mobile"
-  minSdk 28
-  targetSdk 34
-  versionCode 13
-  versionName "1.0-native-v3"
+
+ androidResources {
+  noCompress += ["bin"]
  }
 }

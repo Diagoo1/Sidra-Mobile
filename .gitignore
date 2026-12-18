@@ -5,5 +5,9 @@ local.properties
 *.png
 *.mp4
 qa_refined/
+qa_native/
+qa_native_v2/
+qa_native_v3/
+dist/
 .idea/
 *.iml

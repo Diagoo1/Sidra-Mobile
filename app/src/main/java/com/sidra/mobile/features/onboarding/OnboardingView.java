@@ -1,7 +1,6 @@
 package com.sidra.mobile.features.onboarding;
 
 import android.content.Context;
-import android.content.res.AssetFileDescriptor;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -19,7 +18,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.core.discovery.TvDiscovery;
+import com.sidra.mobile.core.installer.EditionPackageProvider;
 import com.sidra.mobile.core.installer.TvInstaller;
+import com.sidra.mobile.core.installer.TvPackageProvider;
 import com.sidra.mobile.core.network.TvApiClient;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
 import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
@@ -43,6 +44,7 @@ public final class OnboardingView extends LinearLayout {
     private final ExecutorService installExec = Executors.newSingleThreadExecutor();
     private TvDiscovery discovery;
     private TvInstaller activeInstaller;
+    private final TvPackageProvider packageProvider = new EditionPackageProvider();
     private final Map<String, String> foundTvs = new LinkedHashMap<>();
     private String pendingIp = "";
 
@@ -365,19 +367,24 @@ public final class OnboardingView extends LinearLayout {
 
         Runnable[] renderPhase = new Runnable[1];
         int[] state = {0, 0};
+        String[] customMsg = {null};
         renderPhase[0] = () -> {
             progressSlot.removeAllViews();
             String phaseTxt;
-            switch (state[0]) {
-                case 1: phaseTxt = theme.t("وافق على رسالة السماح على شاشة التلفزيون", "Approve ADB debugging prompt on your TV"); break;
-                case 2: phaseTxt = theme.t("جارٍ نقل حزمة سِدرة للتلفزيون...", "Transferring Sidra TV package..."); break;
-                case 3: phaseTxt = theme.t("جارٍ التثبيت على التلفزيون...", "Installing on TV..."); break;
-                case 4: phaseTxt = theme.t("جارٍ تشغيل سِدرة...", "Launching Sidra TV..."); break;
-                case 5: phaseTxt = theme.t("تم التثبيت والتشغيل بنجاح!", "Installed & launched successfully!"); break;
-                default: phaseTxt = theme.t("جارٍ الاتصال بالتلفزيون...", "Connecting to TV..."); break;
+            if (customMsg[0] != null) {
+                phaseTxt = customMsg[0];
+            } else {
+                switch (state[0]) {
+                    case 1: phaseTxt = theme.t("وافق على رسالة السماح على شاشة التلفزيون", "Approve ADB debugging prompt on your TV"); break;
+                    case 2: phaseTxt = theme.t("جارٍ نقل حزمة سِدرة للتلفزيون...", "Transferring Sidra TV package..."); break;
+                    case 3: phaseTxt = theme.t("جارٍ التثبيت على التلفزيون...", "Installing on TV..."); break;
+                    case 4: phaseTxt = theme.t("جارٍ تشغيل سِدرة...", "Launching Sidra TV..."); break;
+                    case 5: phaseTxt = theme.t("تم التثبيت والتشغيل بنجاح!", "Installed & launched successfully!"); break;
+                    default: phaseTxt = theme.t("جارٍ تجهيز حزمة التلفزيون...", "Preparing TV package..."); break;
+                }
             }
             progressSlot.addView(new SidraProgressBar(ctx, theme,
-                theme.t("تثبيت سِدرة على التلفزيون", "Installing Sidra TV"),
+                theme.t("تثبيت سِدرة على التلفزيون", "Installing Sidra TV") + " (" + packageProvider.editionBadge() + ")",
                 state[1] + "%", phaseTxt, state[1]));
         };
         renderPhase[0].run();
@@ -388,33 +395,53 @@ public final class OnboardingView extends LinearLayout {
         clp.topMargin = SidraTokens.dp(ctx, 16);
         body.addView(cancelBtn, clp);
 
-        TvInstaller job = new TvInstaller((phase, pct) -> main.post(() -> {
-            state[0] = phase;
-            state[1] = pct;
-            renderPhase[0].run();
-        }));
-        activeInstaller = job;
-        installExec.execute(() -> {
-            boolean ok = false;
-            try (TvInstaller tv = job;
-                 AssetFileDescriptor fd = ctx.getAssets().openFd("tv.bin");
-                 InputStream is = fd.createInputStream()) {
-                tv.install(ip, is, fd.getLength());
-                ok = true;
-            } catch (Exception ignored) {}
-            boolean done = ok;
-            main.post(() -> {
-                if (activeInstaller != job) return;
-                activeInstaller = null;
-                if (done) {
-                    app.prefs().setSavedTvIp(ip);
-                    showPinStep(ip);
-                } else {
-                    app.toast(theme.t("تعذّر التثبيت — تأكد من تفعيل تصحيح الشبكة على التلفزيون", "Install failed — enable Network Debugging on TV"));
+        installExec.execute(() -> packageProvider.prepare(ctx, new TvPackageProvider.PrepareListener() {
+            @Override
+            public void onProgress(int percent, String statusAr, String statusEn) {
+                main.post(() -> {
+                    state[1] = percent;
+                    customMsg[0] = theme.t(statusAr, statusEn);
+                    renderPhase[0].run();
+                });
+            }
+
+            @Override
+            public void onReady(TvPackageProvider.ReadyPackage pkg) {
+                main.post(() -> { customMsg[0] = null; state[0] = 0; state[1] = 0; renderPhase[0].run(); });
+                TvInstaller job = new TvInstaller((phase, pct) -> main.post(() -> {
+                    customMsg[0] = null;
+                    state[0] = phase;
+                    state[1] = pct;
+                    renderPhase[0].run();
+                }));
+                activeInstaller = job;
+                boolean ok = false;
+                try (TvInstaller tv = job; InputStream is = pkg.openStream()) {
+                    tv.install(ip, is, pkg.length());
+                    ok = true;
+                } catch (Exception ignored) {}
+                boolean done = ok;
+                main.post(() -> {
+                    if (activeInstaller != job) return;
+                    activeInstaller = null;
+                    if (done) {
+                        app.prefs().setSavedTvIp(ip);
+                        showPinStep(ip);
+                    } else {
+                        app.toast(theme.t("تعذّر التثبيت — تأكد من تفعيل تصحيح الشبكة على التلفزيون", "Install failed — enable Network Debugging on TV"));
+                        showManualIpStep();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String msgAr, String msgEn) {
+                main.post(() -> {
+                    app.toast(theme.t(msgAr, msgEn));
                     showManualIpStep();
-                }
-            });
-        });
+                });
+            }
+        }));
     }
 
     private EditText styledInput(Context ctx, String hint, String value) {
@@ -434,6 +461,7 @@ public final class OnboardingView extends LinearLayout {
 
     public void stopJobs() {
         if (discovery != null) { discovery.stop(); discovery = null; }
+        packageProvider.cancel();
         if (activeInstaller != null) { activeInstaller.close(); activeInstaller = null; }
     }
 

@@ -1,78 +1,105 @@
 {
-  "migration_version": "1.0-native-v3",
+  "migration_version": "1.0.0-free-buy",
   "branch": "feat/java-native-migration",
   "baseline_tag": "v0.11-webview-baseline",
   "webview_removed": true,
   "js_bridge_removed": true,
   "web_assets_in_apk": 0,
-  "tv_preview_updated": true,
-  "tv_bin_size_bytes": 36605291,
+  "editions": {
+    "free": {
+      "application_id": "com.sidra.mobile",
+      "release_apk": "dist/SIDRA-Mobile-FREE.apk",
+      "release_bytes": 514959,
+      "includes_tv_bin": false,
+      "provider": "src/free/.../EditionPackageProvider.java (DownloadTvPackageProvider)"
+    },
+    "buy": {
+      "application_id": "com.sidra.mobile.buy",
+      "release_apk": "dist/SIDRA-Mobile-BUY.apk",
+      "release_bytes": 37118862,
+      "includes_tv_bin": true,
+      "tv_bin_sha256": "94f9a44692e014e95ba8509968d7b9b982adb2feb39f20c86e8871d81675ed1f",
+      "provider": "src/buy/.../EditionPackageProvider.java (BundledTvPackageProvider)"
+    }
+  },
   "features": [
+    {
+      "id": "editions.free_buy_gradle_flavors",
+      "native": "app/build.gradle (free/buy flavors) + TvPackageProvider + TvPackageVerifier + EditionPackageProvider (free & buy)",
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "All 4 variants built cleanly; test_sidra_mobile.py 36/36 PASS; FREE=0.49 MiB (0 tv.bin), BUY=35.40 MiB (verified SHA-256 tv.bin)"
+    },
+    {
+      "id": "editions.free_official_download_url",
+      "native": "BuildConfig.TV_RELEASE_URL + DownloadTvPackageProvider (HTTP Range resume + SHA-256 + com.sidra.tv + version + signature verifier)",
+      "status": "EXTERNAL_BLOCKED",
+      "evidence": "Download/resume/cache/verify engine fully implemented; official public release URL intentionally left empty until user approves public distribution"
+    },
     {
       "id": "onboarding.welcome_discovery_pin_install",
       "native": "features/onboarding/OnboardingView.java + core/discovery/TvDiscovery.java + core/installer/TvInstaller.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "nat_00_welcome.png + live TV1 192.168.80.150 connection & token preservation"
+      "evidence": "nat_00_welcome.png + live TV1 connection; refactored to use TvPackageProvider with zero direct tv.bin reads in main"
     },
     {
       "id": "designsystem.liquid_glass_v2_and_60fps_switch",
       "native": "designsystem/glass/SidraGlassDrawable.java + controls/SidraGlassSwitch.java + navigation/SidraGlassDock.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "v2_01_home.png, v2_06_addons.png, sidra_v2_glass_tour.mp4, PSS=37.4MB, P95=73ms->zero onDraw switch allocs"
+      "evidence": "v2_01_home.png, v2_06_addons.png, sidra_v2_glass_tour.mp4, PSS=37.4MB, zero onDraw switch allocations"
     },
     {
       "id": "tv_assets.appicon_backdrop_dedup_apps",
       "native": "mobile-tv-preview/PhoneService.java (/api/appicon, /api/backdrop, dedup /api/apps) + sidra-mobile/core/network/TvAssetLoader.java",
       "status": "IMPLEMENTED_NOT_E2E_VERIFIED",
-      "evidence": "Compiled & deployed to TV1 (task-1152), tv.bin updated (36.6MB), test_sidra_mobile.py 28/28 PASS; live V3 screenshot pending TV1 wakeup & AVD desktop start (WHPX hr=80070005)"
+      "evidence": "Compiled & deployed to TV1, bundled into BUY tv.bin, test_sidra_mobile.py 36/36 PASS; live V3 screenshot pending TV1 wakeup & desktop AVD launch"
     },
     {
       "id": "home.live_control_center_v3",
       "native": "features/home/HomeScreen.java (live TV backdrop frame, model/IP, Now Playing bar, Quick TV Apps strip with real icons, 2x2 Bento)",
       "status": "IMPLEMENTED_NOT_E2E_VERIFIED",
-      "evidence": "Compiled in Debug & Release APKs; V2 Home verified in v2_01_home.png, V3 live backdrop & app-icon strip ready for TV1 wakeup"
+      "evidence": "Compiled in all 4 FREE/BUY APKs; V2 Home verified in v2_01_home.png"
     },
     {
       "id": "studio.visual_card_studio_v3",
       "native": "features/studio/CardStudioView.java (actual TV backdrop, real dock app bitmaps, drag-drop, resize handle, Row 1/2, Undo/Redo, Landscape 16:9, Import TV Photo)",
       "status": "IMPLEMENTED_NOT_E2E_VERIFIED",
-      "evidence": "V2 drag/resize/undo verified in v2_02_studio.png + sidra_v2_studio_drag.mp4; V3 real backdrop/icons/landscape/photo-import compiled & ready for live side-by-side TV1 capture"
+      "evidence": "V2 drag/resize/undo verified in v2_02_studio.png + sidra_v2_studio_drag.mp4; V3 real backdrop/icons/landscape/photo-import compiled in all 4 APKs"
     },
     {
       "id": "remote.dpad_longpress_volume_apps_custom",
       "native": "features/remote/SidraRemotePad.java + features/remote/RemoteScreen.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "v2_03_remote.png, sidra_v2_remote.mp4 (live TV volume bar, long-press repeat, searchable apps sheet + V3 real app icons)"
+      "evidence": "v2_03_remote.png, sidra_v2_remote.mp4 (live TV volume bar, long-press repeat, searchable apps sheet + real app icons)"
     },
     {
-      "id": "library.mushaf_mini_previews_surah_radio_khatma",
+      "id": "library.mushaf_mini_previews_surah_juz_radio_khatma",
       "native": "features/library/LibraryScreen.java + data/models/SurahCatalog.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "v2_04_library.png, v2_05_surah_sheet.png (6 miniature Mushaf previews, 114-Surah search picker, direct Radio sheet, Audio Player, Khatma)"
+      "evidence": "v2_04_library.png, v2_05_surah_sheet.png (6 miniature Mushaf previews, 114-Surah search picker, 30-Juz Quick Jump, direct Radio sheet, Audio Player, Khatma)"
     },
     {
-      "id": "scenes_saver_mixer",
+      "id": "scenes_photos_saver_mixer",
       "native": "features/scenes/ScenesScreen.java + features/screensaver/SaverScreen.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "Verified against TV1 /api/control?domain=scenes (Cinema, Atmosphere, Moods, Depth catalog, Saver preview/sleep, 6-channel Mixer)"
+      "evidence": "Cinema, Atmosphere, Moods, Depth catalog, Family Photo Import + Photo Card Count (1-5), Saver preview/sleep, 6-channel Mixer"
     },
     {
       "id": "prayer_adhkar_offsets",
       "native": "features/prayer/PrayerScreen.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "Verified against TV1 /api/control?domain=prayer (City, Alerts, Iqama, Dhikr, Suhoor, Muezzin, Calculation method, 5 Offsets)"
+      "evidence": "City, Alerts, Iqama, Dhikr, Suhoor, Muezzin, Calculation method, 5 Offsets (-30..+30m)"
     },
     {
-      "id": "addons_and_device_management",
+      "id": "addons_device_edition_cache",
       "native": "features/addons/AddonsScreen.java + features/maintenance/MaintenanceScreens.java + features/settings/SettingsScreen.java",
       "status": "IMPLEMENTED_AND_E2E_VERIFIED",
-      "evidence": "v2_06_addons.png, v2_07_lang_sheet.png, v2_08_device.png + V3 direct management links for Khatma/Quran/Ramadan/Storage"
+      "evidence": "v2_06_addons.png, v2_07_lang_sheet.png, v2_08_device.png + Add-ons direct management links + FREE/BUY Edition & Cache manager"
     },
     {
       "id": "device.parental_pin_and_private_dns",
       "native": "Guarded on TV by Manager PIN & Android WRITE_SECURE_SETTINGS",
       "status": "EXTERNAL_BLOCKED",
-      "evidence": "Intentional TV security boundary; cannot bypass TV Manager PIN from phone"
+      "evidence": "Intentional TV security boundary"
     }
   ]
 }

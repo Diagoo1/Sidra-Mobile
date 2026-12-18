@@ -79,11 +79,20 @@ public final class LibraryScreen {
             hBtns.addView(btnRadio, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             hero.addAction(hBtns, 16);
 
-            // Direct Surah Index Picker button inside Hero
+            // Direct Surah Index & Juz Quick Jump row inside Hero
+            LinearLayout jumpRow = new LinearLayout(ctx);
+            jumpRow.setOrientation(LinearLayout.HORIZONTAL);
             SidraGlassButton btnSurahs = new SidraGlassButton(ctx, theme,
-                theme.t("فهرس السور والانتقال المباشر (١١٤ سورة)", "Surah Index & Jump (114 Surahs)"), "list", false);
+                theme.t("فهرس السور (١١٤)", "Surahs (114)"), "list", false);
             btnSurahs.setOnClickListener(v -> openSurahPicker(ctx, app));
-            hero.addAction(btnSurahs, 10);
+            SidraGlassButton btnJuz = new SidraGlassButton(ctx, theme,
+                theme.t("الأجزاء (٣٠)", "Juz (30)"), "book_open_text", false);
+            btnJuz.setOnClickListener(v -> openJuzPicker(ctx, app));
+            LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            jlp.setMarginEnd(SidraTokens.dp(ctx, 10));
+            jumpRow.addView(btnSurahs, jlp);
+            jumpRow.addView(btnJuz, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            hero.addAction(jumpRow, 10);
 
             addSpaced(ctx, root, hero, 16);
 
@@ -175,6 +184,27 @@ public final class LibraryScreen {
             }
         });
         return root;
+    }
+
+    private static void openJuzPicker(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        int[] juzPages = {1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582};
+        String[][] opts = new String[30][2];
+        for (int i = 0; i < 30; i++) {
+            opts[i][0] = String.valueOf(i + 1);
+            opts[i][1] = theme.t("جزء ", "Juz ") + (i + 1);
+        }
+        Dialog[] dlgRef = new Dialog[1];
+        View chips = new SidraChipGroup(ctx, theme, theme.t("اختر الجزء للانتقال المباشر على التلفزيون", "Select Juz to jump on TV"), "", opts, val -> {
+            int j = Integer.parseInt(val);
+            int pg = juzPages[Math.max(0, Math.min(29, j - 1))];
+            try {
+                app.saveDomain("quran", new JSONObject().put("action", "open_mushaf").put("page", pg),
+                    theme.t("الانتقال إلى الجزء ", "Jumped to Juz ") + j, null);
+            } catch (Exception ignored) {}
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("أجزاء القرآن الكريم (٣٠)", "Quran Juz Index (30)"), chips);
     }
 
     private static void openSurahPicker(Context ctx, AppController app) {
