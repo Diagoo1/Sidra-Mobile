@@ -1,6 +1,7 @@
 package com.sidra.mobile.features.studio;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -70,6 +71,10 @@ public final class CardStudioView extends LinearLayout {
     private final SidraTheme theme;
     private final List<CardSlot> cards = new ArrayList<>();
     private final List<String> dockAppNames = new ArrayList<>();
+    private final List<String> dockAppPkgs = new ArrayList<>();
+    private final java.util.Map<String, Bitmap> dockBitmaps = new java.util.HashMap<>();
+    private Bitmap liveBackdrop = null;
+    private boolean landscapeMode = false;
     private final Deque<Snapshot> undoStack = new ArrayDeque<>();
     private final Deque<Snapshot> redoStack = new ArrayDeque<>();
     private final TvPreviewCanvas previewCanvas;
@@ -177,10 +182,27 @@ public final class CardStudioView extends LinearLayout {
             JSONArray items = r.optJSONArray("items");
             if (items != null) {
                 dockAppNames.clear();
+                dockAppPkgs.clear();
                 for (int i = 0; i < Math.min(items.length(), 8); i++) {
                     JSONObject a = items.optJSONObject(i);
-                    if (a != null) dockAppNames.add(a.optString("n", ""));
+                    if (a != null) {
+                        String pkg = a.optString("p", "");
+                        dockAppNames.add(a.optString("n", ""));
+                        dockAppPkgs.add(pkg);
+                        app.assets().loadAppIcon(app.currentIp(), pkg, bmp -> {
+                            if (bmp != null) {
+                                dockBitmaps.put(pkg, bmp);
+                                previewCanvas.invalidate();
+                            }
+                        });
+                    }
                 }
+                previewCanvas.invalidate();
+            }
+        });
+        app.assets().loadBackdrop(app.currentIp(), true, bmp -> {
+            if (bmp != null) {
+                liveBackdrop = bmp;
                 previewCanvas.invalidate();
             }
         });
@@ -256,7 +278,25 @@ public final class CardStudioView extends LinearLayout {
         histBar.addView(bUndo, hp1);
         histBar.addView(bRedo, hp2);
         histBar.addView(bReset, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        addSpaced(ctx, controlsBox, histBar, 12);
+        addSpaced(ctx, controlsBox, histBar, 10);
+
+        // Landscape Fullscreen + Import Family Photo bar
+        LinearLayout extraBar = new LinearLayout(ctx);
+        extraBar.setOrientation(HORIZONTAL);
+        SidraGlassButton bLand = new SidraGlassButton(ctx, theme,
+            landscapeMode ? theme.t("وضع عمودي", "Portrait") : theme.t("وضع أفقي 16:9", "Landscape 16:9"), "television", false);
+        bLand.setOnClickListener(v -> {
+            landscapeMode = !landscapeMode;
+            app.setLandscape(landscapeMode);
+            rebuildControls();
+        });
+        SidraGlassButton bPhoto = new SidraGlassButton(ctx, theme,
+            theme.t("استيراد صورة للبيت", "Import TV Photo"), "image", false);
+        bPhoto.setOnClickListener(v -> app.pickPhotoForTv());
+        LayoutParams ep1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); ep1.setMarginEnd(SidraTokens.dp(ctx, 8));
+        extraBar.addView(bLand, ep1);
+        extraBar.addView(bPhoto, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        addSpaced(ctx, controlsBox, extraBar, 12);
 
         // Selected Card Toolbar
         if (!cards.isEmpty()) {
@@ -415,31 +455,26 @@ public final class CardStudioView extends LinearLayout {
             if (w <= 0 || h <= 0) return;
             float rad = SidraTokens.dpf(getContext(), 18);
 
-            // 1. Real SIDRA TV Scenic Backdrop (night sky + mountain silhouette + warm horizon glow)
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(0, 0, w, h,
-                depthMode ? 0xFF1D4D54 : 0xFF14353B, 0xFF07161B, Shader.TileMode.CLAMP));
-            c.drawRoundRect(new RectF(0, 0, w, h), rad, rad, p);
-
-            p.setShader(new RadialGradient(w * 0.82f, h * 0.22f, h * 0.36f,
-                0x38EDC478, 0x0008191E, Shader.TileMode.CLAMP));
-            c.drawRoundRect(new RectF(0, 0, w, h), rad, rad, p);
-            p.setShader(null);
-
-            // Subtle depth horizon hill curve
-            Path hill = new Path();
-            hill.moveTo(0, h * 0.72f);
-            hill.quadTo(w * 0.32f, h * (depthMode ? 0.42f : 0.56f), w * 0.65f, h * 0.66f);
-            hill.quadTo(w * 0.85f, h * 0.72f, w, h * 0.58f);
-            hill.lineTo(w, h);
-            hill.lineTo(0, h);
-            hill.close();
-            p.setColor(0x40051115);
-            c.save();
+            // 1. ACTUAL TV Backdrop Bitmap (fetched from /api/backdrop) with fallback gradient
             Path clip = new Path();
             clip.addRoundRect(new RectF(0, 0, w, h), rad, rad, Path.Direction.CW);
+            c.save();
             c.clipPath(clip);
-            c.drawPath(hill, p);
+            if (liveBackdrop != null && !liveBackdrop.isRecycled()) {
+                c.drawBitmap(liveBackdrop, null, new RectF(0, 0, w, h), p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x5208191E);
+                c.drawRect(0, 0, w, h, p);
+            } else {
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new LinearGradient(0, 0, w, h,
+                    depthMode ? 0xFF1D4D54 : 0xFF14353B, 0xFF07161B, Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+                p.setShader(new RadialGradient(w * 0.82f, h * 0.22f, h * 0.36f,
+                    0x38EDC478, 0x0008191E, Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+                p.setShader(null);
+            }
             c.restore();
 
             // Outer TV frame rim
@@ -489,13 +524,19 @@ public final class CardStudioView extends LinearLayout {
             float ty = dt + (dockH - tile) * 0.5f;
             p.setStyle(Paint.Style.FILL);
             for (int i = 0; i < dockMax; i++) {
-                p.setColor(appColors[i % appColors.length]);
                 float tx = startX + i * slot;
-                c.drawRoundRect(new RectF(tx, ty, tx + tile, ty + tile), 6f, 6f, p);
-                if (i < dockAppNames.size() && !dockAppNames.get(i).isEmpty()) {
-                    txt.setColor(0xFF08191E);
-                    txt.setTextSize(tile * 0.52f);
-                    c.drawText(dockAppNames.get(i).substring(0, 1).toUpperCase(), tx + tile * 0.5f, ty + tile * 0.68f, txt);
+                RectF tr = new RectF(tx, ty, tx + tile, ty + tile);
+                Bitmap appBmp = (i < dockAppPkgs.size()) ? dockBitmaps.get(dockAppPkgs.get(i)) : null;
+                if (appBmp != null && !appBmp.isRecycled()) {
+                    c.drawBitmap(appBmp, null, tr, p);
+                } else {
+                    p.setColor(appColors[i % appColors.length]);
+                    c.drawRoundRect(tr, 6f, 6f, p);
+                    if (i < dockAppNames.size() && !dockAppNames.get(i).isEmpty()) {
+                        txt.setColor(0xFF08191E);
+                        txt.setTextSize(tile * 0.52f);
+                        c.drawText(dockAppNames.get(i).substring(0, 1).toUpperCase(), tx + tile * 0.5f, ty + tile * 0.68f, txt);
+                    }
                 }
             }
         }

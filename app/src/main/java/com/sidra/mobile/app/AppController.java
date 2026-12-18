@@ -2,6 +2,7 @@ package com.sidra.mobile.app;
 
 import android.content.Context;
 import com.sidra.mobile.core.network.TvApiClient;
+import com.sidra.mobile.core.network.TvAssetLoader;
 import com.sidra.mobile.core.storage.SidraPrefs;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import org.json.JSONObject;
@@ -11,6 +12,7 @@ public interface AppController {
     SidraTheme theme();
     SidraPrefs prefs();
     TvApiClient api();
+    TvAssetLoader assets();
 
     String currentIp();
     boolean isConnected();
@@ -22,6 +24,8 @@ public interface AppController {
     void closeSub();
     void openOnboarding(boolean jumpToPin);
     void openStudio();
+    void setLandscape(boolean landscape);
+    void pickPhotoForTv();
     void onTvConnected(String ip, boolean preview);
     void refreshAllChrome();
 

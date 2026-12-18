@@ -2,7 +2,12 @@ package com.sidra.mobile;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -14,6 +19,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.core.network.TvApiClient;
+import com.sidra.mobile.core.network.TvAssetLoader;
 import com.sidra.mobile.core.storage.SidraPrefs;
 import com.sidra.mobile.designsystem.SidraBackgroundView;
 import com.sidra.mobile.designsystem.SidraToast;
@@ -43,6 +49,8 @@ public final class MainActivity extends Activity implements AppController {
     private SidraPrefs prefs;
     private SidraTheme theme;
     private TvApiClient api;
+    private TvAssetLoader assetLoader;
+    private static final int REQ_PICK_PHOTO = 701;
     private SidraBackgroundView rootBg;
     private FrameLayout fullOverlay;
     private LinearLayout shellColumn;
@@ -68,6 +76,7 @@ public final class MainActivity extends Activity implements AppController {
         prefs = new SidraPrefs(this);
         theme = new SidraTheme(this, prefs);
         api = new TvApiClient(prefs);
+        assetLoader = new TvAssetLoader(prefs);
 
         rootBg = new SidraBackgroundView(this);
         toastHelper = new SidraToast(rootBg, theme);
@@ -219,6 +228,7 @@ public final class MainActivity extends Activity implements AppController {
     @Override public SidraTheme theme() { return theme; }
     @Override public SidraPrefs prefs() { return prefs; }
     @Override public TvApiClient api() { return api; }
+    @Override public TvAssetLoader assets() { return assetLoader; }
     @Override public String currentIp() { return activeIp; }
     @Override public boolean isConnected() { return !activeIp.isEmpty() && !previewMode; }
     @Override public boolean isPreviewMode() { return previewMode; }
@@ -258,6 +268,7 @@ public final class MainActivity extends Activity implements AppController {
     public void openStudio() {
         fullOverlay.removeAllViews();
         CardStudioView studio = new CardStudioView(this, this, () -> {
+            setLandscape(false);
             fullOverlay.setVisibility(View.GONE);
             fullOverlay.removeAllViews();
         });
@@ -266,6 +277,49 @@ public final class MainActivity extends Activity implements AppController {
         fullOverlay.setVisibility(View.VISIBLE);
         fullOverlay.setBackgroundColor(SidraTokens.BG_BASE);
         SidraMotion.fadeIn(studio, theme);
+    }
+
+    @Override
+    public void setLandscape(boolean landscape) {
+        setRequestedOrientation(landscape ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+    }
+
+    @Override
+    public void pickPhotoForTv() {
+        if (!isConnected()) { toast(theme.t("التلفزيون غير متصل", "TV not connected")); return; }
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.setType("image/*");
+        try { startActivityForResult(i, REQ_PICK_PHOTO); }
+        catch (Exception e) { toast(theme.t("تعذّر فتح المعرض", "Cannot open gallery")); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_PICK_PHOTO && res == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            toast(theme.t("جارٍ إرسال الصورة للتلفزيون...", "Uploading photo to TV..."));
+            new Thread(() -> {
+                try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+                    Bitmap raw = BitmapFactory.decodeStream(is);
+                    if (raw == null) return;
+                    int maxW = 1920;
+                    Bitmap scaled = raw.getWidth() > maxW
+                        ? Bitmap.createScaledBitmap(raw, maxW, Math.round(raw.getHeight() * (maxW / (float) raw.getWidth())), true)
+                        : raw;
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 86, bo);
+                    if (scaled != raw) scaled.recycle();
+                    raw.recycle();
+                    api.uploadPhoto(activeIp, bo.toByteArray(), r ->
+                        toast(r != null && r.optBoolean("ok")
+                            ? theme.t("تمت إضافة الصورة لصور البيت على التلفزيون", "Photo added to TV photos")
+                            : theme.t("تعذّر رفع الصورة", "Photo upload failed")));
+                } catch (Exception e) {
+                    runOnUiThread(() -> toast(theme.t("تعذّر قراءة الصورة", "Could not read photo")));
+                }
+            }).start();
+        }
     }
 
     @Override
@@ -353,6 +407,7 @@ public final class MainActivity extends Activity implements AppController {
     @Override
     protected void onDestroy() {
         api.shutdown();
+        assetLoader.shutdown();
         super.onDestroy();
     }
 }

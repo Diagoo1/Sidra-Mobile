@@ -41,9 +41,14 @@ for route in ("control?domain=", "design?mobile=1", "layout?mobile=1", "apps?mob
     check(route in tv_api, f"TvApiClient missing TV route: {route}")
 
 phone_ctrl = open(os.path.join(TV_DIR, "PhoneControl.java"), encoding="utf-8").read()
+phone_srv = open(os.path.join(TV_DIR, "PhoneService.java"), encoding="utf-8").read()
 check("Scenes.guests(c)" in phone_ctrl, "PhoneControl must enforce Guests mode guard")
 check("PhoneService.adminLeft() > 0" in phone_ctrl, "PhoneControl backup_save must require active TV admin window")
 check("!Guard.hasPin(c)" in phone_ctrl, "PhoneControl profile_switch must not bypass TV PIN")
+check('case "/api/appicon":' in phone_srv, "PhoneService missing /api/appicon endpoint")
+check('case "/api/backdrop":' in phone_srv, "PhoneService missing /api/backdrop endpoint")
+check("Set<String> seen = new HashSet<>();" in phone_srv, "PhoneService /api/apps must deduplicate packages")
+check(os.path.exists(os.path.join(JAVA_ROOT, "core/network/TvAssetLoader.java")), "TvAssetLoader.java missing")
 
 # 4. Built APKs contain 0 web files and include tv.bin
 for apk in ("app/build/outputs/apk/debug/app-debug.apk", "app/build/outputs/apk/release/app-release.apk"):
@@ -55,7 +60,7 @@ for apk in ("app/build/outputs/apk/debug/app-debug.apk", "app/build/outputs/apk/
         check(len(web) == 0, f"Web files found inside {apk}: {web}")
         check("assets/tv.bin" in z.namelist(), f"assets/tv.bin missing inside {apk}")
 
-print(f"NATIVE_LOCAL_TEST_CHECKS: 24 | FAILURES: {len(errors)} | JAVA_CLASSES: {len(java_files)} | VECTORS: {vec_count}")
+print(f"NATIVE_LOCAL_TEST_CHECKS: 28 | FAILURES: {len(errors)} | JAVA_CLASSES: {len(java_files)} | VECTORS: {vec_count}")
 for e in errors:
     print("FAIL:", e)
 sys.exit(1 if errors else 0)

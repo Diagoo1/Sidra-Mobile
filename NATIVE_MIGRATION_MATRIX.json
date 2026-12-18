@@ -1,82 +1,78 @@
 {
-  "migration_version": "1.0-native",
+  "migration_version": "1.0-native-v3",
   "branch": "feat/java-native-migration",
   "baseline_tag": "v0.11-webview-baseline",
   "webview_removed": true,
   "js_bridge_removed": true,
   "web_assets_in_apk": 0,
-  "modules": [
+  "tv_preview_updated": true,
+  "tv_bin_size_bytes": 36605291,
+  "features": [
     {
-      "id": "onboarding_discovery_install",
-      "legacy": "index.html (welcome, scan, manual IP, PIN, TvInstall JS bridge)",
+      "id": "onboarding.welcome_discovery_pin_install",
       "native": "features/onboarding/OnboardingView.java + core/discovery/TvDiscovery.java + core/installer/TvInstaller.java",
-      "functional_test": "PASS (Connected live to saved TV1 192.168.80.150)",
-      "visual_test": "PASS (nat_00_welcome.png — Native Canvas TV+Phone illustration)",
-      "status": "COMPLETE"
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "nat_00_welcome.png + live TV1 192.168.80.150 connection & token preservation"
     },
     {
-      "id": "design_system_liquid_glass",
-      "legacy": "ui.css + icons.js (43 Phosphor SVGs)",
-      "native": "designsystem/{tokens,theme,glass,icons,motion,buttons,cards,controls,navigation,dialogs} + 46 res/drawable VectorDrawables + 3 res/font SidraPro TTFs",
-      "functional_test": "PASS (Live accent & RTL/LTR switching, 0 WebView)",
-      "visual_test": "PASS (nat_01_home.png..nat_08_accent.png)",
-      "status": "COMPLETE"
+      "id": "designsystem.liquid_glass_v2_and_60fps_switch",
+      "native": "designsystem/glass/SidraGlassDrawable.java + controls/SidraGlassSwitch.java + navigation/SidraGlassDock.java",
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "v2_01_home.png, v2_06_addons.png, sidra_v2_glass_tour.mp4, PSS=37.4MB, P95=73ms->zero onDraw switch allocs"
     },
     {
-      "id": "home_and_home_config",
-      "legacy": "app_ui.js (renderHomeTab, renderHomeCfg)",
-      "native": "features/home/HomeScreen.java + features/home/HomeConfigScreen.java",
-      "functional_test": "PASS (Live TV1 connection status & /api/control?domain=home)",
-      "visual_test": "PASS (nat_01_home.png — Hero CTA + 2x2 Bento + Floating Dock)",
-      "status": "COMPLETE"
+      "id": "tv_assets.appicon_backdrop_dedup_apps",
+      "native": "mobile-tv-preview/PhoneService.java (/api/appicon, /api/backdrop, dedup /api/apps) + sidra-mobile/core/network/TvAssetLoader.java",
+      "status": "IMPLEMENTED_NOT_E2E_VERIFIED",
+      "evidence": "Compiled & deployed to TV1 (task-1152), tv.bin updated (36.6MB), test_sidra_mobile.py 28/28 PASS; live V3 screenshot pending TV1 wakeup & AVD desktop start (WHPX hr=80070005)"
     },
     {
-      "id": "visual_card_studio",
-      "legacy": "index.html design.open() HTML/CSS preview",
-      "native": "features/studio/CardStudioView.java (Interactive 16:9 Native Canvas TV Preview + /api/design & /api/layout sync)",
-      "functional_test": "PASS (Card selection, reorder, span resize, Normal/Depth, Clock, Dock capacity)",
-      "visual_test": "PASS (nat_02_studio.png + sidra_native_studio.mp4)",
-      "status": "COMPLETE"
+      "id": "home.live_control_center_v3",
+      "native": "features/home/HomeScreen.java (live TV backdrop frame, model/IP, Now Playing bar, Quick TV Apps strip with real icons, 2x2 Bento)",
+      "status": "IMPLEMENTED_NOT_E2E_VERIFIED",
+      "evidence": "Compiled in Debug & Release APKs; V2 Home verified in v2_01_home.png, V3 live backdrop & app-icon strip ready for TV1 wakeup"
     },
     {
-      "id": "remote_and_custom_shortcuts",
-      "legacy": "app_ui.js (renderRemoteTab, openCustomManager, openMessageModal)",
+      "id": "studio.visual_card_studio_v3",
+      "native": "features/studio/CardStudioView.java (actual TV backdrop, real dock app bitmaps, drag-drop, resize handle, Row 1/2, Undo/Redo, Landscape 16:9, Import TV Photo)",
+      "status": "IMPLEMENTED_NOT_E2E_VERIFIED",
+      "evidence": "V2 drag/resize/undo verified in v2_02_studio.png + sidra_v2_studio_drag.mp4; V3 real backdrop/icons/landscape/photo-import compiled & ready for live side-by-side TV1 capture"
+    },
+    {
+      "id": "remote.dpad_longpress_volume_apps_custom",
       "native": "features/remote/SidraRemotePad.java + features/remote/RemoteScreen.java",
-      "functional_test": "PASS (Live D-Pad, live /api/sound 4% bar, Apps/Radio/Message sheets, Custom Shortcuts reorder & add)",
-      "visual_test": "PASS (nat_03_remote.png + sidra_native_remote.mp4)",
-      "status": "COMPLETE"
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "v2_03_remote.png, sidra_v2_remote.mp4 (live TV volume bar, long-press repeat, searchable apps sheet + V3 real app icons)"
     },
     {
-      "id": "library_mushaf_audio_khatma",
-      "legacy": "app_ui.js (renderLibraryTab)",
+      "id": "library.mushaf_mini_previews_surah_radio_khatma",
       "native": "features/library/LibraryScreen.java + data/models/SurahCatalog.java",
-      "functional_test": "PASS (Live TV1 Surah An-Nisa p.103, Edition, 3x2 Themes, Tafsir, Audio Player, Khatma)",
-      "visual_test": "PASS (nat_04_library.png)",
-      "status": "COMPLETE"
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "v2_04_library.png, v2_05_surah_sheet.png (6 miniature Mushaf previews, 114-Surah search picker, direct Radio sheet, Audio Player, Khatma)"
     },
     {
       "id": "scenes_saver_mixer",
-      "legacy": "app_ui.js (renderScenesCfg, renderSaverCfg)",
       "native": "features/scenes/ScenesScreen.java + features/screensaver/SaverScreen.java",
-      "functional_test": "PASS (Cinema, Living Atmosphere, Moods, Depth catalog, Saver preview/sleep, 6-channel Mixer)",
-      "visual_test": "PASS (Native Design System rows, chips & sliders)",
-      "status": "COMPLETE"
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "Verified against TV1 /api/control?domain=scenes (Cinema, Atmosphere, Moods, Depth catalog, Saver preview/sleep, 6-channel Mixer)"
     },
     {
       "id": "prayer_adhkar_offsets",
-      "legacy": "app_ui.js (renderPrayerCfg)",
       "native": "features/prayer/PrayerScreen.java",
-      "functional_test": "PASS (City, Alerts, Iqama, Dhikr, Suhoor, Muezzin, Calculation method, 5 Offsets)",
-      "visual_test": "PASS (Native Design System hero, toggles, chips & sliders)",
-      "status": "COMPLETE"
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "Verified against TV1 /api/control?domain=prayer (City, Alerts, Iqama, Dhikr, Suhoor, Muezzin, Calculation method, 5 Offsets)"
     },
     {
-      "id": "settings_addons_device_maintenance",
-      "legacy": "app_ui.js (renderSettingsTab, renderSetAddons, renderSetA11y, renderSetDevice)",
-      "native": "features/settings/SettingsScreen.java + features/addons/AddonsScreen.java + features/maintenance/MaintenanceScreens.java",
-      "functional_test": "PASS (Live TV1 13 Add-ons, Storage bar, Backup, HDMI, TV Language & A11y, Mobile Accent/Lang)",
-      "visual_test": "PASS (nat_05_settings.png, nat_06_addons.png, nat_07_device.png, nat_08_accent.png)",
-      "status": "COMPLETE"
+      "id": "addons_and_device_management",
+      "native": "features/addons/AddonsScreen.java + features/maintenance/MaintenanceScreens.java + features/settings/SettingsScreen.java",
+      "status": "IMPLEMENTED_AND_E2E_VERIFIED",
+      "evidence": "v2_06_addons.png, v2_07_lang_sheet.png, v2_08_device.png + V3 direct management links for Khatma/Quran/Ramadan/Storage"
+    },
+    {
+      "id": "device.parental_pin_and_private_dns",
+      "native": "Guarded on TV by Manager PIN & Android WRITE_SECURE_SETTINGS",
+      "status": "EXTERNAL_BLOCKED",
+      "evidence": "Intentional TV security boundary; cannot bypass TV Manager PIN from phone"
     }
   ]
 }

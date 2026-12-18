@@ -439,3 +439,25 @@
 ### 3. المخرجات الحية V2 (`D:\TV\sidra-mobile\qa_native_v2\`)
 - **فيديوهات V2:** `sidra_v2_studio_drag.mp4`, `sidra_v2_remote.mp4`, `sidra_v2_glass_tour.mp4`
 - **لقطات V2:** `v2_01_home.png`, `v2_02_studio.png`, `v2_03_remote.png`, `v2_04_library.png`, `v2_05_surah_sheet.png`, `v2_06_addons.png`, `v2_07_lang_sheet.png`, `v2_08_device.png`.
+
+
+## الترقية V3: محرك نقل الأصول الحية وتكامل التلفزيون (2026-12-18 — v1.0-native-v3)
+
+### 1. إضافات التلفزيون التجريبي (`D:\TV\mobile-tv-preview`)
+- **`PhoneService.java`:**
+  - إضافة `/api/appicon?pkg=<pkg>&t=<token>`: استخراج أيقونة التطبيق المثبت الفعلية (`96x96 PNG` مع كاش في الذاكرة وحد أقصى آمن).
+  - إضافة `/api/backdrop?t=<token>`: إرجاع الخلفية المصغرة الفعلية المعروضة على التلفزيون (`480x270 JPEG`).
+  - إزالة تكرار التطبيقات في `/api/apps` عبر `Set<String> seen` وتصفية الأنشطة غير القابلة للتشغيل (`a.launch() == null`).
+- تم بناء `mobile-tv-preview` وتحديث `D:\TV\sidra-mobile\app\src\main\assets\tv.bin` (`36,605,291` بايت) وتثبيته على `TV1` (`192.168.80.150:5555`).
+
+### 2. إضافات تطبيق الموبايل Native V3 (`D:\TV\sidra-mobile`)
+- **`core/network/TvAssetLoader.java`:** محمّل أصول غير متزامن بمصادقة التلفزيون و`LruCache` (`4 MB`) لتحميل أيقونات التطبيقات والخلفية الحية بدون حظر UI Thread أو تخصيص Bitmaps داخل `onDraw()`.
+- **`HomeScreen.java` (مركز تحكم حي):** إطار معاينة 16:9 بالخلفية الفعلية للتلفزيون + الموديل والـ IP + شريط الصوت الجاري تشغيله + شريط أفقي لأيقونات تطبيقات التلفزيون الحقيقية للتشغيل الفوري.
+- **`CardStudioView.java` V3:** عرض الخلفية الفعلية من `/api/backdrop` + أيقونات التطبيقات الحقيقية في الدوك (بدل المربعات الملونة) + زر **وضع أفقي 16:9 (`setLandscape`)** + زر **استيراد صورة للبيت (`pickPhotoForTv` → `/api/photo`)**.
+- **`RemoteScreen.java` و `AddonsScreen.java`:** عرض الأيقونات الحقيقية في قائمة التطبيقات والاختصارات، وإضافة روابط إدارة مباشرة للإضافات (`ختمة البيت`, `القرآن`, `رمضان`, `المساحة`).
+- **تحسين الأداء (`SidraGlassSwitch.java`):** نقل بناء `LinearGradient` و`RectF` إلى `onSizeChanged()` لإزالة كل تخصيصات الذاكرة داخل `onDraw()`.
+
+### 3. نتائج البناء والتحقق V3 + العوائق الصريحة
+- **`test_sidra_mobile.py`:** **28/28 PASS (`0` أخطاء)**، `42` كلاس Java Native، `46` VectorDrawable، `0` ملفات Web.
+- **حجم APKs V3:** Debug `35.54 MiB` · Release (R8) **`35.39 MiB`** (`tv.bin = 34.91 MiB`، محرك الموبايل + الموارد = **`478.8 KiB`**).
+- **عائق اختبار حي مؤقت في هذه الجلسة:** بعد تثبيت `mobile-tv-preview` على `TV1` مباشرة، دخل `TV1` في وضع السكون (timed out على `5555` و`8765`)، كما توقف محاكي `SidraMobile` إثر إعادة تشغيل السيرفر وتعذّر تشغيل WHPX من الطرفية غير المرفوعة (`hr=80070005`). تم توثيق البنود الجديدة بصراحة بحالة `IMPLEMENTED_NOT_E2E_VERIFIED` داخل `NATIVE_MIGRATION_MATRIX.json` لحين تشغيل المحاكي من سطح المكتب وإيقاظ `TV1`.

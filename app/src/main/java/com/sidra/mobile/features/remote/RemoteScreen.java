@@ -334,6 +334,7 @@ public final class RemoteScreen {
                         app.api().launchApp(app.currentIp(), pkg, res -> app.toast(theme.t("تم تشغيل ", "Opened ") + name));
                         dlg.dismiss();
                     });
+                loadRealIconIntoRow(row, app, pkg);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                 lp.bottomMargin = SidraTokens.dp(ctx, 10);
                 list.addView(row, lp);
@@ -475,6 +476,7 @@ public final class RemoteScreen {
                                     rebuild[0].run();
                                 }
                             }));
+                    loadRealIconIntoRow(row, app, pkg);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                     lp.bottomMargin = SidraTokens.dp(ctx, 10);
                     appsSlot.addView(row, lp);
@@ -510,6 +512,21 @@ public final class RemoteScreen {
         lp.setMarginStart(SidraTokens.dp(ctx, 6));
         b.setLayoutParams(lp);
         return b;
+    }
+
+    private static void loadRealIconIntoRow(SidraSettingsRow row, AppController app, String pkg) {
+        if (row.getChildCount() > 0 && row.getChildAt(0) instanceof FrameLayout) {
+            FrameLayout badge = (FrameLayout) row.getChildAt(0);
+            if (badge.getChildCount() > 0 && badge.getChildAt(0) instanceof ImageView) {
+                ImageView iv = (ImageView) badge.getChildAt(0);
+                app.assets().loadAppIcon(app.currentIp(), pkg, bmp -> {
+                    if (bmp != null) {
+                        iv.setColorFilter(null);
+                        iv.setImageBitmap(bmp);
+                    }
+                });
+            }
+        }
     }
 
     private static EditText styledInput(Context ctx, SidraTheme theme, String hint, String value) {

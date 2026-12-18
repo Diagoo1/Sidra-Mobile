@@ -76,7 +76,24 @@ public final class AddonsScreen {
                         v -> {
                             try { app.saveDomain("device", new JSONObject().put("addon_toggle", id), null, null); }
                             catch (Exception ignored) {}
-                        }), 12);
+                        }), 8);
+                    // Direct management link for rich add-ons
+                    if ("khatma".equals(id) || "quran".equals(id) || "ibtihal".equals(id)) {
+                        addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
+                            theme.t("إدارة ", "Manage ") + theme.t(ad.optString("ar", id), ad.optString("en", id)),
+                            theme.t("فتح المكتبة والإعدادات التفصيلية", "Open library & detailed controls"), null,
+                            v -> app.openTab(2)), 12);
+                    } else if ("ramadan".equals(id) || "adhan".equals(id) || "adhkar".equals(id)) {
+                        addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
+                            theme.t("إدارة ", "Manage ") + theme.t(ad.optString("ar", id), ad.optString("en", id)),
+                            theme.t("فتح إعدادات الصلاة والأذكار ورمضان", "Open prayer, adhkar & Ramadan settings"), null,
+                            v -> app.openSub("prayer_cfg")), 12);
+                    } else if ("storage".equals(id)) {
+                        addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
+                            theme.t("إدارة المساحة والنسخ الاحتياطي", "Manage Storage & Backup"),
+                            theme.t("عرض المساحة الحرة وأدوات التنظيف", "View free space & cleanup"), null,
+                            v -> app.openSub("set_device")), 12);
+                    }
                 }
             }
         });
