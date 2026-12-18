@@ -21,6 +21,7 @@ import com.sidra.mobile.designsystem.SidraSectionHeader;
 import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.cards.SidraHeroCard;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
+import com.sidra.mobile.designsystem.controls.SidraProgressBar;
 import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
 import com.sidra.mobile.designsystem.dialogs.SidraBottomSheet;
@@ -35,10 +36,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Library & Mushaf V2:
- * - Authentic miniature Mushaf page preview cards drawn via Native Canvas (no plain circles)
- * - Direct Surah Index Picker (1-114 searchable sheet) + Direct Quran Radio Sheet
- * - Offline Print Mushaf download, Tafsir & Word Meanings, Audio Player, Shuffle & Household Khatma
+ * Full Islamic Library & Mushaf:
+ * - Real Mushaf edition previews (/api/mushaf_preview) + 6 Canvas Mushaf Theme previews
+ * - 114-Surah Search Picker + 30-Juz Quick Jump + Play Surah directly with chosen Reciter
+ * - Reciters Picker with REAL portraits (photos.json)
+ * - Mushaf View (Dual/Single), Page Turn (Curl/Flat), Bookmark, Print download progress
+ * - Tafsir Source, Audio Player, Repeat Mode (Off/One/All/Stop), Shuffle
+ * - Full Household Khatma Manager (Create, Select, Mark Juz, Archive, Delete)
  */
 public final class LibraryScreen {
     public static View create(Context ctx, AppController app) {
@@ -56,11 +60,12 @@ public final class LibraryScreen {
             int page = d.optInt("mushaf_page", 1);
             int ayah = d.optInt("mushaf_ayah", 1);
             String sName = SurahCatalog.name(sIdx, theme.isArabic());
+            String recName = d.optString("reciter_name", "");
 
-            // Mushaf Hero Card
             SidraHeroCard hero = new SidraHeroCard(ctx, theme, "book_open_text",
                 theme.t("المصحف الشريف", "The Noble Mushaf"),
-                sName + " · " + theme.t("صفحة ", "Page ") + "\u2068" + page + "\u2069");
+                sName + " · " + theme.t("صفحة ", "Page ") + "\u2068" + page + "\u2069"
+                    + (recName.isEmpty() ? "" : (" · " + recName)));
 
             LinearLayout hBtns = new LinearLayout(ctx);
             hBtns.setOrientation(LinearLayout.HORIZONTAL);
@@ -79,14 +84,11 @@ public final class LibraryScreen {
             hBtns.addView(btnRadio, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             hero.addAction(hBtns, 16);
 
-            // Direct Surah Index & Juz Quick Jump row inside Hero
             LinearLayout jumpRow = new LinearLayout(ctx);
             jumpRow.setOrientation(LinearLayout.HORIZONTAL);
-            SidraGlassButton btnSurahs = new SidraGlassButton(ctx, theme,
-                theme.t("فهرس السور (١١٤)", "Surahs (114)"), "list", false);
-            btnSurahs.setOnClickListener(v -> openSurahPicker(ctx, app));
-            SidraGlassButton btnJuz = new SidraGlassButton(ctx, theme,
-                theme.t("الأجزاء (٣٠)", "Juz (30)"), "book_open_text", false);
+            SidraGlassButton btnSurahs = new SidraGlassButton(ctx, theme, theme.t("السور (١١٤)", "Surahs (114)"), "list", false);
+            btnSurahs.setOnClickListener(v -> openSurahPicker(ctx, app, false));
+            SidraGlassButton btnJuz = new SidraGlassButton(ctx, theme, theme.t("الأجزاء (٣٠)", "Juz (30)"), "book_open_text", false);
             btnJuz.setOnClickListener(v -> openJuzPicker(ctx, app));
             LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             jlp.setMarginEnd(SidraTokens.dp(ctx, 10));
@@ -96,25 +98,57 @@ public final class LibraryScreen {
 
             addSpaced(ctx, root, hero, 16);
 
-            // Mushaf Edition Connected Segmented Control
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("نوع المصحف", "Mushaf Edition"), true));
-            addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, d.optString("mushaf_style", "plain"),
-                new String[][]{
-                    {"plain", theme.t("العادي", "Standard")},
-                    {"print", theme.t("الاحترافي", "Professional") + (d.optBoolean("print_ready") ? " ✓" : "")}
-                }, val -> saveKV(app, "mushaf_style", val)), 12);
+            // Reciters with REAL portraits + Direct Play Surah
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("القراء والتلاوة", "Reciters & Recitation"), true));
+            JSONArray reciters = d.optJSONArray("reciters");
+            String curRecId = d.optString("reciter_id", "");
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "waveform",
+                recName.isEmpty() ? theme.t("اختيار القارئ", "Select Reciter") : recName,
+                theme.t("تصفح جميع القراء بصورهم وتغيير القارئ النشط", "Browse reciters with portraits"),
+                theme.t("تغيير", "Change"), v -> openRecitersSheet(ctx, app, reciters, curRecId)), 10);
 
-            if (!d.optBoolean("print_ready")) {
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "play_fill",
+                theme.t("تشغيل سورة للتلاوة الآن", "Play Surah Recitation"),
+                theme.t("اختر أي سورة لتشغيلها بصوت القارئ المختار", "Pick any surah to play with selected reciter"),
+                theme.t("اختر سورة", "Pick"), v -> openSurahPicker(ctx, app, true)), 14);
+
+            // Real Mushaf Edition Previews (/api/mushaf_preview) + Segmented Control
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("نوع المصحف ومعاينته", "Mushaf Edition & Preview"), false));
+            String curStyle = d.optString("mushaf_style", "plain");
+            LinearLayout prevRow = new LinearLayout(ctx);
+            prevRow.setOrientation(LinearLayout.HORIZONTAL);
+            prevRow.addView(editionPreviewCard(ctx, app, theme, "plain", theme.t("العادي", "Standard"), "plain".equals(curStyle)),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams pr2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            pr2.setMarginStart(SidraTokens.dp(ctx, 10));
+            prevRow.addView(editionPreviewCard(ctx, app, theme, "print",
+                theme.t("الاحترافي", "Professional") + (d.optBoolean("print_ready") ? " ✓" : ""), "print".equals(curStyle)), pr2);
+            addSpaced(ctx, root, prevRow, 12);
+
+            if (d.optBoolean("print_running")) {
+                int pct = d.optInt("print_percent", 0);
+                addSpaced(ctx, root, new SidraProgressBar(ctx, theme,
+                    theme.t("جارٍ تنزيل المصحف الاحترافي على التلفزيون", "Downloading Professional Mushaf on TV"),
+                    pct + "%", "", pct), 12);
+            } else if (!d.optBoolean("print_ready")) {
                 addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
                     theme.t("تنزيل المصحف الاحترافي على التلفزيون", "Download Professional Mushaf"),
                     theme.t("صفحات مطبوعة عالية الدقة تعمل بدون إنترنت", "High-res offline Mushaf pages"),
-                    theme.t("تنزيل", "Download"), v -> saveKV(app, "action", "print_download")), 12);
+                    theme.t("تنزيل", "Download"), v -> saveKV(app, "action", "download_print")), 12);
             }
 
-            // 3x2 Real Miniature Mushaf Page Theme Previews (Native Canvas)
+            // Mushaf View (Dual/Single) & Page Turn Style
+            addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, d.optString("mushaf_view", ""),
+                new String[][]{{"", theme.t("صفحتان متقابلتان", "Two Pages")}, {"single", theme.t("صفحة واحدة", "Single Page")}},
+                val -> saveKV(app, "mushaf_view", val)), 10);
+            addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("حركة تقليب الصفحات", "Page Turn Effect"),
+                d.optString("mushaf_turn", ""),
+                new String[][]{{"", theme.t("تلقائي", "Auto")}, {"curl", theme.t("طي الصفحة", "Page Curl")}, {"flat", theme.t("انتقال ناعم", "Smooth Flat")}},
+                val -> saveKV(app, "mushaf_turn", val)), 12);
+
+            // 3x2 Miniature Mushaf Theme Previews
             root.addView(SidraSectionHeader.create(ctx, theme, theme.t("ألوان المصحف", "Mushaf Theme"), false));
             int curTheme = d.optInt("mushaf_theme3", -1);
-            // {id, label, pageBg, pageBorder, pageInk, headerAccent}
             Object[][] themes = {
                 {-1, theme.t("تلقائي", "Auto"), "#1C2E33", "#6B8B92", "#E2EEF0", "#9AD2C7"},
                 {0, theme.t("كلاسيك", "Classic"), "#F3E8D2", "#B89A67", "#2A2014", "#8D6A36"},
@@ -141,25 +175,50 @@ public final class LibraryScreen {
                 addSpaced(ctx, root, row, 10);
             }
 
-            // Tafsir Source Connected Segmented Control + Word Meanings
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("التفسير ومعاني الكلمات", "Tafsir & Word Meanings"), false));
+            // Tafsir & Bookmark
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("التفسير والعلامة المرجعية", "Tafsir & Bookmark"), false));
             addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, String.valueOf(d.optInt("mushaf_tafsir", 0)),
-                new String[][]{
-                    {"0", theme.t("التفسير الميسّر", "Al-Muyassar")},
-                    {"1", theme.t("المختصر في التفسير", "Al-Mukhtasar")}
-                }, val -> saveKV(app, "mushaf_tafsir", Integer.parseInt(val))), 12);
+                new String[][]{{"0", theme.t("التفسير الميسّر", "Al-Muyassar")}, {"1", theme.t("المختصر في التفسير", "Al-Mukhtasar")}},
+                val -> saveKV(app, "mushaf_tafsir", Integer.parseInt(val))), 10);
 
-            // Upgraded Audio Player Card
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المشغّل الصوتي", "Audio Player"), false));
+            int mark = 0;
+            try { mark = Integer.parseInt(d.optString("mushaf_mark", "0")); } catch (Exception ignored) {}
+            String markTxt = mark >= 1001
+                ? (SurahCatalog.name(mark / 1000, theme.isArabic()) + " · " + theme.t("آية ", "Ayah ") + (mark % 1000))
+                : theme.t("لا توجد علامة محفوظة", "No bookmark saved");
+            int finalMark = mark;
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
+                theme.t("العلامة الذكية", "Smart Bookmark"), markTxt,
+                finalMark >= 1001 ? theme.t("حذف", "Clear") : theme.t("حفظ الحالية", "Save"),
+                v -> saveKV(app, "mushaf_mark", finalMark >= 1001 ? 0 : (sIdx * 1000 + ayah))), 14);
+
+            // Audio Player + Repeat + Shuffle
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المشغّل الصوتي والابتهالات", "Audio Player & Ibtihal"), false));
             boolean playing = d.optBoolean("quran_active") || d.optBoolean("ibtihal_active");
             String nowTxt = d.optBoolean("quran_active") ? d.optString("quran_label", "")
                 : (d.optBoolean("ibtihal_active") ? d.optString("ibtihal_title", "") : theme.t("لا يوجد تشغيل حالي", "Nothing playing"));
             addSpaced(ctx, root, buildAudioPlayer(ctx, theme, app, nowTxt, playing), 12);
 
+            addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("وضع التكرار", "Repeat Mode"),
+                String.valueOf(d.optInt("ibtihal_repeat", 0)),
+                new String[][]{
+                    {"0", theme.t("إيقاف", "Off")}, {"1", theme.t("تكرار واحد", "Repeat One")},
+                    {"2", theme.t("تكرار الكل", "Repeat All")}, {"3", theme.t("توقف بعد المقطع", "Stop After")}
+                }, val -> {
+                    try { app.saveDomain("quran", new JSONObject().put("action", "ibtihal_repeat").put("repeat", Integer.parseInt(val)), null, null); }
+                    catch (Exception ignored) {}
+                }), 10);
+
             addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("تشغيل عشوائي للابتهالات", "Shuffle playback"), "",
                 d.optBoolean("ibtihal_shuffle"), v -> saveKV(app, "action", "ibtihal_shuffle")), 14);
 
-            // Household Khatma Juzs
+            // Household Khatma Full Manager
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("ختمة البيت", "Household Khatma"), false));
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "users_three",
+                theme.t("إنشاء ختمة بيت جديدة", "Create New Household Khatma"),
+                theme.t("وزّع الـ ٣٠ جزءًا على أفراد البيت أو ابدأ ختمة فردية", "Share 30 juz with family or solo"),
+                theme.t("جديدة +", "New +"), v -> openCreateKhatmaSheet(ctx, app)), 10);
+
             JSONArray juzs = d.optJSONArray("khatma_juzs");
             if (juzs != null && juzs.length() > 0) {
                 String[][] jOpts = new String[juzs.length()][2];
@@ -167,10 +226,11 @@ public final class LibraryScreen {
                     JSONObject j = juzs.optJSONObject(i);
                     int num = j != null ? j.optInt("j", i + 1) : (i + 1);
                     boolean done = j != null && j.optBoolean("done");
+                    String who = j != null ? j.optString("who", "") : "";
                     jOpts[i][0] = String.valueOf(num);
-                    jOpts[i][1] = theme.t("جزء ", "Juz ") + num + (done ? " ✓" : "");
+                    jOpts[i][1] = theme.t("جزء ", "Juz ") + num + (who.isEmpty() ? "" : (" (" + who + ")")) + (done ? " ✓" : "");
                 }
-                addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("ختمة البيت (اضغط لتحديد القراءة)", "Household Khatma (Tap to mark read)"), "", jOpts, val -> {
+                addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("أجزاء الختمة الحالية (اضغط لتحديد القراءة)", "Current Khatma Juzs (Tap to toggle read)"), "", jOpts, val -> {
                     try {
                         int jNum = Integer.parseInt(val);
                         boolean curDone = false;
@@ -184,6 +244,105 @@ public final class LibraryScreen {
             }
         });
         return root;
+    }
+
+    private static View editionPreviewCard(Context ctx, AppController app, SidraTheme theme, String style, String label, boolean on) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        int pad = SidraTokens.dp(ctx, 10);
+        card.setPadding(pad, pad, pad, pad);
+        card.setClickable(true);
+        card.setBackground(new SidraGlassDrawable(ctx, on ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_CARD).selected(on));
+
+        ImageView iv = new ImageView(ctx);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setImageDrawable(SidraIcons.get(ctx, "book_open_text", SidraTokens.INK_2));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 84));
+        ilp.bottomMargin = SidraTokens.dp(ctx, 8);
+        card.addView(iv, ilp);
+
+        app.assets().loadMushafPreview(app.currentIp(), style, bmp -> {
+            if (bmp != null) {
+                iv.setColorFilter(null);
+                iv.setImageBitmap(bmp);
+            }
+        });
+
+        TextView tv = new TextView(ctx);
+        tv.setText(label);
+        tv.setTextColor(SidraTokens.INK);
+        tv.setTextSize(13f);
+        tv.setTypeface(on ? theme.bold() : theme.semibold());
+        tv.setGravity(Gravity.CENTER);
+        card.addView(tv);
+
+        card.setOnClickListener(v -> saveKV(app, "mushaf_style", style));
+        SidraMotion.attachPressScale(card, theme);
+        return card;
+    }
+
+    private static void openRecitersSheet(Context ctx, AppController app, JSONArray reciters, String curId) {
+        SidraTheme theme = app.theme();
+        LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        Dialog[] dlgRef = new Dialog[1];
+        if (reciters == null || reciters.length() == 0) {
+            TextView tv = new TextView(ctx);
+            tv.setText(theme.t("لا توجد قائمة قراء متاحة", "No reciters available"));
+            tv.setTextColor(SidraTokens.INK_2);
+            list.addView(tv);
+        } else {
+            for (int i = 0; i < reciters.length(); i++) {
+                JSONObject r = reciters.optJSONObject(i);
+                if (r == null) continue;
+                String id = r.optString("id", ""), name = r.optString("name", ""), photo = r.optString("photo", "");
+                boolean active = id.equals(curId);
+                SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "waveform", name,
+                    active ? theme.t("القارئ النشط حاليًا", "Active reciter") : "",
+                    active ? "✓" : theme.t("اختيار", "Select"), v -> {
+                        saveKV(app, "reciter_id", id);
+                        if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    });
+                if (!photo.isEmpty() && row.getChildCount() > 0 && row.getChildAt(0) instanceof FrameLayout) {
+                    FrameLayout badge = (FrameLayout) row.getChildAt(0);
+                    if (badge.getChildCount() > 0 && badge.getChildAt(0) instanceof ImageView) {
+                        ImageView iv = (ImageView) badge.getChildAt(0);
+                        app.assets().loadReciterPortrait(photo, bmp -> {
+                            if (bmp != null) { iv.setColorFilter(null); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setImageBitmap(bmp); }
+                        });
+                    }
+                }
+                addSpaced(ctx, list, row, 10);
+            }
+        }
+        dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("اختيار القارئ", "Select Reciter"), list);
+    }
+
+    private static void openCreateKhatmaSheet(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        EditText etTitle = styledInput(ctx, theme, theme.t("اسم الختمة (مثال: ختمة رمضان)", "Khatma title (e.g. Ramadan)"));
+        EditText etNames = styledInput(ctx, theme, theme.t("أسماء أهل البيت مفصولة بفاصلة (اتركه فارغًا لختمة فردية)", "Family names separated by comma (blank for solo)"));
+        addSpaced(ctx, box, etTitle, 10);
+        addSpaced(ctx, box, etNames, 14);
+        Dialog[] dlgRef = new Dialog[1];
+        SidraGlassButton create = new SidraGlassButton(ctx, theme, theme.t("إنشاء الختمة", "Create Khatma"), "check_bold", true);
+        create.setOnClickListener(v -> {
+            String title = etTitle.getText().toString().trim();
+            String names = etNames.getText().toString().trim();
+            if (title.isEmpty()) title = theme.t("ختمة البيت", "Household Khatma");
+            try {
+                app.saveDomain("quran", new JSONObject()
+                    .put("action", "khatma_create").put("title", title)
+                    .put("names", names).put("self", names.isEmpty()),
+                    theme.t("تم إنشاء الختمة", "Khatma created"), null);
+            } catch (Exception ignored) {}
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        box.addView(create);
+        dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("ختمة بيت جديدة", "New Household Khatma"), box);
     }
 
     private static void openJuzPicker(Context ctx, AppController app) {
@@ -207,30 +366,20 @@ public final class LibraryScreen {
         dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("أجزاء القرآن الكريم (٣٠)", "Quran Juz Index (30)"), chips);
     }
 
-    private static void openSurahPicker(Context ctx, AppController app) {
+    private static void openSurahPicker(Context ctx, AppController app, boolean playAudio) {
         SidraTheme theme = app.theme();
         LinearLayout wrap = new LinearLayout(ctx);
         wrap.setOrientation(LinearLayout.VERTICAL);
 
-        EditText search = new EditText(ctx);
-        search.setHint(theme.t("ابحث باسم السورة أو رقمها...", "Search surah name or number..."));
-        search.setTextColor(SidraTokens.INK);
-        search.setHintTextColor(SidraTokens.INK_2);
-        search.setTextSize(14f);
-        search.setTypeface(theme.regular());
-        search.setSingleLine(true);
-        int hp = SidraTokens.dp(ctx, 14), vp = SidraTokens.dp(ctx, 12);
-        search.setPadding(hp, vp, hp, vp);
-        search.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.bottomMargin = SidraTokens.dp(ctx, 12);
-        wrap.addView(search, slp);
+        EditText search = styledInput(ctx, theme, theme.t("ابحث باسم السورة أو رقمها...", "Search surah name or number..."));
+        addSpaced(ctx, wrap, search, 12);
 
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);
         wrap.addView(list);
 
-        Dialog dlg = SidraBottomSheet.show(ctx, theme, theme.t("فهرس السور (١١٤)", "Surah Index (114)"), wrap);
+        Dialog dlg = SidraBottomSheet.show(ctx, theme,
+            playAudio ? theme.t("تشغيل تلاوة سورة", "Play Surah Recitation") : theme.t("فهرس السور (١١٤)", "Surah Index (114)"), wrap);
 
         Runnable render = () -> {
             list.removeAllViews();
@@ -242,18 +391,19 @@ public final class LibraryScreen {
                 if (!q.isEmpty() && !arName.toLowerCase().contains(q) && !enName.toLowerCase().contains(q) && !String.valueOf(i).equals(q)) continue;
                 shown++;
                 final int surahNum = i;
-                SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "book_open_text",
+                SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, playAudio ? "play_fill" : "book_open_text",
                     theme.isArabic() ? arName : enName,
-                    "\u2068#" + i + "\u2069", theme.t("فتح", "Open"), v -> {
+                    "\u2068#" + i + "\u2069", playAudio ? theme.t("تشغيل", "Play") : theme.t("فتح", "Open"), v -> {
                         try {
-                            app.saveDomain("quran", new JSONObject().put("action", "open_mushaf").put("surah", surahNum).put("from", 1),
-                                theme.t("فُتحت ", "Opened ") + (theme.isArabic() ? arName : enName), null);
+                            JSONObject p = playAudio
+                                ? new JSONObject().put("action", "play_surah").put("surah", surahNum)
+                                : new JSONObject().put("action", "open_mushaf").put("surah", surahNum).put("from", 1);
+                            app.saveDomain("quran", p, (playAudio ? theme.t("بدأ تشغيل ", "Playing ") : theme.t("فُتحت ", "Opened "))
+                                + (theme.isArabic() ? arName : enName), null);
                         } catch (Exception ignored) {}
                         dlg.dismiss();
                     });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.bottomMargin = SidraTokens.dp(ctx, 8);
-                list.addView(row, lp);
+                addSpaced(ctx, list, row, 8);
             }
         };
         render.run();
@@ -262,6 +412,16 @@ public final class LibraryScreen {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { render.run(); }
             @Override public void afterTextChanged(Editable s) {}
         });
+    }
+
+    private static EditText styledInput(Context ctx, SidraTheme theme, String hint) {
+        EditText et = new EditText(ctx);
+        et.setHint(hint); et.setTextColor(SidraTokens.INK); et.setHintTextColor(SidraTokens.INK_2);
+        et.setTextSize(14f); et.setTypeface(theme.regular()); et.setSingleLine(true);
+        int hp = SidraTokens.dp(ctx, 14), vp = SidraTokens.dp(ctx, 12);
+        et.setPadding(hp, vp, hp, vp);
+        et.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
+        return et;
     }
 
     private static View mushafMiniPageCard(Context ctx, SidraTheme theme, String label, int bg, int border, int ink, int hdr, boolean on, View.OnClickListener click) {
@@ -283,54 +443,38 @@ public final class LibraryScreen {
         tv.setTextColor(SidraTokens.INK);
         tv.setTextSize(12.5f);
         tv.setTypeface(on ? theme.bold() : theme.semibold());
+        tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
-        card.addView(tv);
+        card.addView(tv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         card.setOnClickListener(click);
         SidraMotion.attachPressScale(card, theme);
         return card;
     }
 
-    /* Native Canvas Miniature Mushaf Page Preview */
     private static final class MiniMushafPageView extends View {
         private final int bg, border, ink, hdr;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-
         MiniMushafPageView(Context ctx, int bg, int border, int ink, int hdr) {
-            super(ctx);
-            this.bg = bg; this.border = border; this.ink = ink; this.hdr = hdr;
+            super(ctx); this.bg = bg; this.border = border; this.ink = ink; this.hdr = hdr;
         }
-
-        @Override
-        protected void onDraw(Canvas c) {
+        @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
             float r = SidraTokens.dpf(getContext(), 7);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(bg);
+            p.setStyle(Paint.Style.FILL); p.setColor(bg);
             c.drawRoundRect(new RectF(1, 1, w - 1, h - 1), r, r, p);
-
-            // Double ornate Mushaf border
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.5f);
-            p.setColor(border);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(border);
             c.drawRoundRect(new RectF(2, 2, w - 2, h - 2), r, r, p);
             p.setStrokeWidth(1f);
             c.drawRoundRect(new RectF(6, 6, w - 6, h - 6), r * 0.6f, r * 0.6f, p);
-
-            // Miniature Surah header cartouche
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(SidraTheme.withAlpha(hdr, 0.35f));
+            p.setStyle(Paint.Style.FILL); p.setColor(SidraTheme.withAlpha(hdr, 0.35f));
             c.drawRoundRect(new RectF(10, 10, w - 10, 19), 4f, 4f, p);
-
-            // Simulated Arabic Quranic ayah lines
             p.setColor(SidraTheme.withAlpha(ink, 0.72f));
             float y = 26f;
-            float[] widths = {0.72f, 0.78f, 0.68f, 0.76f, 0.56f};
-            for (float wf : widths) {
+            for (float wf : new float[]{0.72f, 0.78f, 0.68f, 0.76f, 0.56f}) {
                 if (y > h - 10) break;
-                float lw = (w - 20) * wf;
-                float lx = (w - lw) * 0.5f;
+                float lw = (w - 20) * wf, lx = (w - lw) * 0.5f;
                 c.drawRoundRect(new RectF(lx, y, lx + lw, y + 3f), 1.5f, 1.5f, p);
                 y += 7.5f;
             }

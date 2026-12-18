@@ -12,28 +12,31 @@ android {
   applicationId "com.sidra.mobile"
   minSdk 28
   targetSdk 34
-  versionCode 14
+  versionCode 15
   versionName "1.0.0"
   buildConfigField "String", "TV_RELEASE_URL", "\"\""
-  buildConfigField "String", "TV_EXPECTED_SHA256", "\"94f9a44692e014e95ba8509968d7b9b982adb2feb39f20c86e8871d81675ed1f\""
-  buildConfigField "int", "TV_MIN_VERSION_CODE", "17"
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"a4189a3d84b1b48cb63961bedcd5ae4503195c05db968913eacb0acc754f5d8f\""
+  buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890\""
+  buildConfigField "int", "TV_MIN_VERSION_CODE", "1701"
  }
 
  flavorDimensions += ["edition"]
  productFlavors {
-  free {
+  lite {
    dimension "edition"
    applicationId "com.sidra.mobile"
-   versionNameSuffix "-free"
-   resValue "string", "app_name", "Sidra Mobile"
-   buildConfigField "boolean", "IS_BUY_EDITION", "false"
+   versionNameSuffix "-lite"
+   resValue "string", "app_name", "SIDRA Mobile Lite"
+   buildConfigField "boolean", "IS_FULL_EDITION", "false"
+   buildConfigField "String", "EDITION_BADGE", "\"LITE\""
   }
-  buy {
+  full {
    dimension "edition"
    applicationId "com.sidra.mobile.buy"
-   versionNameSuffix "-buy"
-   resValue "string", "app_name", "Sidra Mobile BUY"
-   buildConfigField "boolean", "IS_BUY_EDITION", "true"
+   versionNameSuffix "-full"
+   resValue "string", "app_name", "SIDRA Mobile Full"
+   buildConfigField "boolean", "IS_FULL_EDITION", "true"
+   buildConfigField "String", "EDITION_BADGE", "\"FULL\""
   }
  }
 

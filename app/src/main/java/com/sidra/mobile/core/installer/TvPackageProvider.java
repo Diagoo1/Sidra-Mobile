@@ -6,13 +6,14 @@ import java.io.InputStream;
 
 /**
  * Edition-agnostic contract for obtaining a verified SIDRA TV APK package.
- * - BUY edition: BundledTvPackageProvider (streams assets/tv.bin offline).
- * - FREE edition: DownloadTvPackageProvider (downloads on-demand, caches, resumes, verifies SHA-256).
+ * - Full Edition: BundledTvPackageProvider (streams verified assets/tv.bin offline).
+ * - Lite Edition: DownloadTvPackageProvider (downloads on-demand, resumes with ETag/Range, verifies SHA-256 + cert).
  */
 public interface TvPackageProvider {
     interface ReadyPackage {
         InputStream openStream() throws IOException;
         long length();
+        long versionCode();
     }
 
     interface PrepareListener {
@@ -23,8 +24,9 @@ public interface TvPackageProvider {
 
     boolean isOfflineReady();
     String editionBadge();
+    String editionTitle(boolean ar);
     long cachedBytes(Context ctx);
     void clearCache(Context ctx);
-    void prepare(Context ctx, PrepareListener listener);
+    void prepare(Context ctx, long installedTvVersionCode, PrepareListener listener);
     void cancel();
 }

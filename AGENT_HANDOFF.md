@@ -490,3 +490,41 @@
 - **صور البيت والكارت:** استيراد الصور مباشرة وعدد الصور المعروضة (1–5) داخل `ScenesScreen.java`.
 - **إدارة الكاش والإصدار:** عرض نوع النسخة (`FREE`/`BUY`) وحجم حزمة التلفزيون وزر مسح الكاش المؤقت في `MaintenanceScreens.java`.
 - **بنود نشر خارجية فقط:** إعداد رابط التنزيل العام الرسمي `TV_RELEASE_URL` لنسخة FREE، وتوقيع Release بمفتاح الإنتاج، والنشر على GitHub بعد موافقتك.
+
+
+---
+
+## دفعة 2026-12-19 — SIDRA Mobile Lite & Full (Unified Identity + Full Functional Parity + Live Emulator E2E Quality Gate)
+
+- **الفرع:** `feat/java-native-migration` (نقطة الاستعادة المحفوظة: `v0.11-webview-baseline`).
+- **الهوية الموحدة للنسختين (إلزامي):**
+  - اعتماد التسمية الرسمية **`SIDRA Mobile Lite`** (`النسخة الخفيفة`, `com.sidra.mobile`) و**`SIDRA Mobile Full`** (`النسخة المتكاملة`, `com.sidra.mobile.buy` محفوظة لاستمرارية التحديثات).
+  - إزالة جميع شارات ومسميات `FREE`/`BUY` القديمة من الواجهة والوثائق والاختبارات (صفر تطابقات في `app/src/`).
+  - نفس اللوجو الأصلي والخلفية (`#08191e` → `#164043`) وخط `Sidra Pro` وأيقونات `Phosphor` ومحرك `Liquid Glass V2` في النسختين؛ شارة `LITE` / `FULL` زجاجية محايدة بدون أي لون ذهبي لنسخة Full.
+- **بناء حزمة التلفزيون المتوافقة (Release) والتحقق الأمني:**
+  - بناء `D:\TV\mobile-tv-preview` بـ `assembleRelease` (`0.17.1-mobile-preview`, `versionCode=1701`, الحجم `35,353,453 B`) ونسخه إلى `dist/SIDRA-TV-compatible-release.apk` و`app/src/full/assets/tv.bin`.
+  - تثبيت البصمتين التشفيريتين داخل `app/build.gradle` و`TvPackageVerifier.java`:
+    - `TV_EXPECTED_SHA256 = a4189a3d84b1b48cb63961bedcd5ae4503195c05db968913eacb0acc754f5d8f`
+    - `TV_TRUSTED_CERT_SHA256 = 104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890`
+  - فحص `TvPackageVerifier` لـ SHA-256 (مقارنة constant-time)، هوية الحزمة `com.sidra.tv`، منع الرجوع لإصدار أقدم (`downgrade guard`)، وبصمة شهادة التوقيع الموثوقة.
+  - تعزيز `EditionPackageProvider` (Lite): فحص 64 MB مساحة حرة، استئناف HTTP Range مع `ETag`/`If-Range`، معالجة `200` عند تغير الملف على الخادم، استعادة `416`، ومسح الكاش التالف تلقائيًا.
+- **أحجام الـ APKs النهائية (`dist/`):**
+  - `dist/SIDRA-Mobile-Lite.apk` (Release R8): **558,051 B (0.53 MiB)** — `tv.bin = 0.00 MiB`.
+  - `dist/SIDRA-Mobile-Lite-debug.apk`: **835,349 B (0.80 MiB)** — `tv.bin = 0.00 MiB`.
+  - `dist/SIDRA-Mobile-Full.apk` (Release R8): **35,912,474 B (34.25 MiB)** — `tv.bin = 33.72 MiB`.
+  - `dist/SIDRA-Mobile-Full-debug.apk`: **36,184,128 B (34.51 MiB)** — `tv.bin = 33.72 MiB`.
+- **إصلاح فعلي مكتشف أثناء الاختبار الحي:**
+  - أثناء الفحص البصري الحي لـ `CardStudioView` مع التلفزيون الحقيقي، اكتشفنا أن المحرر كان يقرأ `/api/layout` (قائمة التطبيقات المثبتة) ككروت فظهرت `c0..c19`؛ تم تصحيحه فورًا ليقرأ ويكتب عبر `/api/design` بالمفاتيح الفعلية لـ `PhoneDesign.java` (`values.show_*`, `home_clock_size`, `dock_count`, `depth_home`, `revision` optimistic lock)، وإعادة البناء والتحقق الحي في `screenshots_lite_full/07_full_studio_live.png`.
+- **نتائج التحقق المفصولة بوضوح:**
+  - `STATIC_CHECKS`: **PASS=223 | FAIL=0** (`46` كلاس Java، `46` VectorDrawable، `0` WebView/HTML/CSS/JS).
+  - `UNIT_TESTS`: **PASS=2 | FAIL=0** (`TvPackageVerifier` SHA-256 + cert pin + tamper rejection).
+  - `INTEGRATION_TESTS`: **PASS=4 | FAIL=0** (خادم HTTP Range محلي: `206` ETag resume، `200` ETag-change restart، `416` recovery).
+  - `LIVE_EMULATOR_E2E` (`emulator-5554` + `SIDRA-TV-compatible-release.apk` الحقيقي على `10.0.2.15:8765`):
+    - **22/22 PASS** (رفض غير المصرح، الاقتران المؤقت، `/api/backdrop`، `/api/appicon`، `/api/mushaf_preview` plain & print، `/api/apps` بدون تكرار، جميع نطاقات `/api/control` الخمسة مع كتابة وقراءة واستعادة القيم الأصلية، `/api/design`، `/api/layout`، `/api/backup` ZIP).
+    - تثبيت `Lite` و`Full` معًا جنبًا إلى جنب دون تعارض + تشغيل واقتران كليهما حيًا + إعادة اتصال بضغطة واحدة بعد التحديث.
+    - الأداء: **0 crashes** في `logcat`؛ الذاكرة الخاملة `Lite = 33.4 MB` / `Full = 31.5 MB`، ومع الصور الحية `48.1 MB`؛ الإطارات `gfxinfo`: `50th = 9ms`, `90th = 22ms`, `95th = 38ms`, `GPU 95th = 16ms`.
+    - لقطات حية موثقة في `screenshots_lite_full/` (`01_lite_launch.png` إلى `12_full_home_en_live.png` بالعربية RTL والإنجليزية LTR).
+  - `PHYSICAL_TV1_E2E`: **EXTERNAL_BLOCKED** — التلفزيون الفعلي `TV1` (`192.168.80.150:8765`) كان غير متصل/في وضع سكون أثناء الجولة الأخيرة.
+- **بنود خارجية بانتظار موافقة صاحب المشروع (لم تُنفَّذ عن عمد):**
+  - `TV_RELEASE_URL` في `app/build.gradle` متروك فارغًا لحين اعتماد النشر العام.
+  - عدم التوقيع بمفتاح إنتاجي أو النشر على GitHub قبل الموافقة الصريحة.

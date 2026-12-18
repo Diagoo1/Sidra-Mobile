@@ -163,18 +163,19 @@ public final class MainActivity extends Activity implements AppController {
         tvBrand.setTextSize(19f);
         tvBrand.setTypeface(theme.bold());
         brand.addView(tvBrand);
-        if (BuildConfig.IS_BUY_EDITION) {
-            TextView buyTag = new TextView(this);
-            buyTag.setText("BUY");
-            buyTag.setTextColor(SidraTokens.GOLD_WELCOME);
-            buyTag.setTextSize(10.5f);
-            buyTag.setTypeface(theme.bold());
-            buyTag.setPadding(SidraTokens.dp(this, 7), SidraTokens.dp(this, 2), SidraTokens.dp(this, 7), SidraTokens.dp(this, 2));
-            buyTag.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.ICON_BADGE, SidraTokens.GOLD_WELCOME, SidraTokens.R_PILL));
-            LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            btlp.setMarginStart(SidraTokens.dp(this, 8));
-            brand.addView(buyTag, btlp);
-        }
+
+        // Unified Liquid Glass Edition Badge (LITE or FULL — identical visual identity, no gold)
+        TextView edTag = new TextView(this);
+        edTag.setText(BuildConfig.EDITION_BADGE);
+        edTag.setTextColor(SidraTokens.INK_2);
+        edTag.setTextSize(10f);
+        edTag.setTypeface(theme.bold());
+        edTag.setPadding(SidraTokens.dp(this, 8), SidraTokens.dp(this, 2), SidraTokens.dp(this, 8), SidraTokens.dp(this, 2));
+        edTag.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+        LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btlp.setMarginStart(SidraTokens.dp(this, 8));
+        brand.addView(edTag, btlp);
+
         top.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // Connection status pill
@@ -339,6 +340,7 @@ public final class MainActivity extends Activity implements AppController {
         this.activeIp = ip == null ? "" : ip;
         this.previewMode = preview;
         domainCache.clear();
+        assetLoader.clearCache();
         fullOverlay.setVisibility(View.GONE);
         fullOverlay.removeAllViews();
         currentTab = 0;

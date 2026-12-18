@@ -6,6 +6,7 @@ import android.widget.LinearLayout;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
+import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
@@ -73,12 +74,20 @@ public final class AddonsScreen {
                     String id = ad.optString("id", it[0]);
                     addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, it[1],
                         theme.t(ad.optString("ar", id), ad.optString("en", id)), it[2], ad.optBoolean("on"),
-                        v -> {
-                            try { app.saveDomain("device", new JSONObject().put("addon_toggle", id), null, null); }
-                            catch (Exception ignored) {}
-                        }), 8);
-                    // Direct management link for rich add-ons
-                    if ("khatma".equals(id) || "quran".equals(id) || "ibtihal".equals(id)) {
+                        v -> saveKV(app, "addon_toggle", id)), 8);
+
+                    // Dedicated inline management for rich add-ons
+                    if ("kids".equals(id) && ad.optBoolean("on")) {
+                        addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("تكرار الآية في تحفيظ الأطفال", "Kids Ayah Repeat Count"),
+                            d.optString("kids_repeat", "3"),
+                            new String[][]{{"3", theme.t("٣ مرات", "3x")}, {"5", theme.t("٥ مرات", "5x")}, {"7", theme.t("٧ مرات", "7x")}},
+                            val -> saveKV(app, "kids_repeat", val)), 12);
+                    } else if ("messages".equals(id) && ad.optBoolean("on")) {
+                        addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("استقبال رسائل البيت على التلفزيون", "Accept Household Messages"), "",
+                            d.optBoolean("messages"), v -> saveKV(app, "messages", !d.optBoolean("messages"))), 8);
+                        addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("استقبال الروابط والبحث من الهاتف", "Accept Links & Search from Phone"), "",
+                            d.optBoolean("send"), v -> saveKV(app, "send", !d.optBoolean("send"))), 12);
+                    } else if ("khatma".equals(id) || "quran".equals(id) || "ibtihal".equals(id)) {
                         addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
                             theme.t("إدارة ", "Manage ") + theme.t(ad.optString("ar", id), ad.optString("en", id)),
                             theme.t("فتح المكتبة والإعدادات التفصيلية", "Open library & detailed controls"), null,
@@ -98,6 +107,10 @@ public final class AddonsScreen {
             }
         });
         return root;
+    }
+
+    private static void saveKV(AppController app, String k, Object v) {
+        try { app.saveDomain("device", new JSONObject().put(k, v), null, null); } catch (Exception ignored) {}
     }
 
     private static void addSpaced(Context ctx, LinearLayout parent, View child, int bottomDp) {

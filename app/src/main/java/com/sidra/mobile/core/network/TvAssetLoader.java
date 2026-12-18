@@ -15,8 +15,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Authenticated, memory-bounded, async TV asset loader (app icons & live TV backdrop).
- * Zero network I/O on Main Thread, zero bitmap decoding inside onDraw().
+ * Authenticated, memory-bounded, async TV asset loader:
+ * - TV app icons (/api/appicon)
+ * - Live TV backdrop (/api/backdrop)
+ * - Real Mushaf previews (/api/mushaf_preview)
+ * - Imported family photo thumbnails (/api/photo_thumb)
+ * - Reciter portraits (verified HTTPS raw URLs from TV photos.json)
+ * Isolated per TV IP with session invalidation; zero network on UI thread.
  */
 public final class TvAssetLoader {
     public interface BitmapCallback {
@@ -26,7 +31,7 @@ public final class TvAssetLoader {
     private final SidraPrefs prefs;
     private final ExecutorService exec = Executors.newFixedThreadPool(3);
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(4 * 1024 * 1024) {
+    private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(6 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
     };
 
@@ -34,49 +39,71 @@ public final class TvAssetLoader {
         this.prefs = prefs;
     }
 
-    public Bitmap getCached(String key) {
-        return cache.get(key);
+    public void clearCache() {
+        cache.evictAll();
     }
 
     public void loadAppIcon(String ip, String pkg, BitmapCallback cb) {
         if (!TvApiClient.validIp(ip) || pkg == null || pkg.isEmpty()) return;
         String key = "icon:" + ip + ":" + pkg;
-        Bitmap hit = cache.get(key);
-        if (hit != null && !hit.isRecycled()) {
-            if (cb != null) cb.onBitmap(hit);
-            return;
-        }
+        if (deliverCached(key, cb)) return;
         String token = prefs.getAuthToken(ip);
-        String url = "http://" + ip + ":8765/api/appicon?pkg=" + Uri.encode(pkg) + "&t=" + Uri.encode(token);
-        fetchAsync(key, url, 65536, cb);
+        fetchAsync(key, "http://" + ip + ":8765/api/appicon?pkg=" + Uri.encode(pkg) + "&t=" + Uri.encode(token), true, 65536, cb);
     }
 
     public void loadBackdrop(String ip, boolean forceRefresh, BitmapCallback cb) {
         if (!TvApiClient.validIp(ip)) return;
         String key = "backdrop:" + ip;
-        if (!forceRefresh) {
-            Bitmap hit = cache.get(key);
-            if (hit != null && !hit.isRecycled()) {
-                if (cb != null) cb.onBitmap(hit);
-                return;
-            }
-        }
+        if (!forceRefresh && deliverCached(key, cb)) return;
         String token = prefs.getAuthToken(ip);
-        String url = "http://" + ip + ":8765/api/backdrop?t=" + Uri.encode(token);
-        fetchAsync(key, url, 262144, cb);
+        fetchAsync(key, "http://" + ip + ":8765/api/backdrop?t=" + Uri.encode(token), true, 262144, cb);
     }
 
-    private void fetchAsync(String key, String urlStr, int maxBytes, BitmapCallback cb) {
+    public void loadMushafPreview(String ip, String style, BitmapCallback cb) {
+        if (!TvApiClient.validIp(ip)) return;
+        String st = "print".equals(style) ? "print" : "plain";
+        String key = "mushaf_prev:" + ip + ":" + st;
+        if (deliverCached(key, cb)) return;
+        String token = prefs.getAuthToken(ip);
+        fetchAsync(key, "http://" + ip + ":8765/api/mushaf_preview?style=" + st + "&t=" + Uri.encode(token), true, 524288, cb);
+    }
+
+    public void loadPhotoThumb(String ip, String name, BitmapCallback cb) {
+        if (!TvApiClient.validIp(ip) || name == null || name.isEmpty()) return;
+        String key = "photo:" + ip + ":" + name;
+        if (deliverCached(key, cb)) return;
+        String token = prefs.getAuthToken(ip);
+        fetchAsync(key, "http://" + ip + ":8765/api/photo_thumb?name=" + Uri.encode(name) + "&t=" + Uri.encode(token), true, 131072, cb);
+    }
+
+    public void loadReciterPortrait(String urlStr, BitmapCallback cb) {
+        if (urlStr == null || !urlStr.startsWith("https://")) return;
+        String key = "reciter:" + urlStr;
+        if (deliverCached(key, cb)) return;
+        fetchAsync(key, urlStr, false, 262144, cb);
+    }
+
+    private boolean deliverCached(String key, BitmapCallback cb) {
+        Bitmap hit = cache.get(key);
+        if (hit != null && !hit.isRecycled()) {
+            if (cb != null) cb.onBitmap(hit);
+            return true;
+        }
+        return false;
+    }
+
+    private void fetchAsync(String key, String urlStr, boolean noProxy, int maxBytes, BitmapCallback cb) {
         exec.execute(() -> {
             Bitmap bmp = null;
             HttpURLConnection c = null;
             try {
-                c = (HttpURLConnection) new URL(urlStr).openConnection(Proxy.NO_PROXY);
-                c.setConnectTimeout(3000);
-                c.setReadTimeout(3500);
+                URL url = new URL(urlStr);
+                c = (HttpURLConnection) (noProxy ? url.openConnection(Proxy.NO_PROXY) : url.openConnection());
+                c.setConnectTimeout(3500);
+                c.setReadTimeout(4500);
                 c.setUseCaches(false);
                 String ct = c.getContentType();
-                if (c.getResponseCode() == 200 && ct != null && ct.startsWith("image/")) {
+                if (c.getResponseCode() == 200 && (ct == null || ct.startsWith("image/") || ct.contains("octet-stream"))) {
                     try (InputStream in = c.getInputStream()) {
                         byte[] buf = new byte[maxBytes];
                         int n = 0, r;

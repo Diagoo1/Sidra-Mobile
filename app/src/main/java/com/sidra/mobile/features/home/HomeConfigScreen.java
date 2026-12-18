@@ -6,6 +6,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.designsystem.SidraPageHeader;
+import com.sidra.mobile.designsystem.SidraSectionHeader;
 import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
@@ -62,6 +63,7 @@ public final class HomeConfigScreen {
             greetCard.addView(saveGreet);
             addSpaced(ctx, box, greetCard, 12);
 
+            // Pure View & Startup Welcome
             addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("صفاء الشاشة يبدأ بعد", "Pure View starts after"),
                 String.valueOf(d.optInt("pure_after", 0)),
                 new String[][]{{"0", theme.t("أبدًا", "Never")}, {"1", theme.t("دقيقة", "1m")}, {"2", theme.t("دقيقتان", "2m")}, {"3", theme.t("٣ دقائق", "3m")}, {"5", theme.t("٥ دقائق", "5m")}},
@@ -71,9 +73,46 @@ public final class HomeConfigScreen {
                 d.optBoolean("pure_keep"), v -> saveKV(app, "home", "pure_keep", !d.optBoolean("pure_keep"))), 12);
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("شاشة الترحيب عند التشغيل", "Welcome screen on startup"), "",
                 d.optBoolean("welcome_on"), v -> saveKV(app, "home", "welcome_on", !d.optBoolean("welcome_on"))), 12);
-            addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("تفعيل الكارت الذكي", "Use Smart Card"),
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("مدة شاشة الترحيب", "Welcome Screen Duration"),
+                d.optString("welcome_secs", "3"),
+                new String[][]{{"2", theme.t("٢ ثانية", "2s")}, {"3", theme.t("٣ ثوانٍ", "3s")}, {"5", theme.t("٥ ثوانٍ", "5s")}},
+                val -> saveKV(app, "home", "welcome_secs", val)), 12);
+
+            // Smart Card & Rotation
+            box.addView(SidraSectionHeader.create(ctx, theme, theme.t("الكارت الذكي وترتيب البطاقات", "Smart Card & Card Layout"), false));
+            addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("تفعيل الكارت الذكي", "Use Smart Card"),
                 theme.t("يعرض المحتوى بالتناوب بدل ثلاث بطاقات", "Rotates items instead of three cards"),
                 d.optBoolean("smart_on"), v -> saveKV(app, "home", "smart_on", !d.optBoolean("smart_on"))), 12);
+
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("مدة التبديل في الكارت الذكي", "Smart Card Rotation Interval"),
+                d.optString("smart_every", "30"),
+                new String[][]{{"15", "15s"}, {"30", "30s"}, {"60", "1m"}, {"120", "2m"}, {"300", "5m"}},
+                val -> saveKV(app, "home", "smart_every", val)), 12);
+
+            String[][] smartItems = {
+                {"smart_verse", theme.t("آية اليوم في الكارت الذكي", "Verse of the day")},
+                {"smart_adhkar", theme.t("الأذكار في الكارت الذكي", "Adhkar rotation")},
+                {"smart_hadith", theme.t("حديث اليوم في الكارت الذكي", "Daily Hadith")},
+                {"smart_prayer", theme.t("مواقيت الصلاة في الكارت الذكي", "Prayer times")},
+                {"smart_weather", theme.t("الطقس في الكارت الذكي", "Weather")}
+            };
+            for (String[] si : smartItems) {
+                addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, si[1], "",
+                    d.optBoolean(si[0], true), v -> saveKV(app, "home", si[0], !d.optBoolean(si[0], true))), 10);
+            }
+
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("ترتيب الكروت في الرئيسية", "Home Cards Order"),
+                d.optString("cards_order", "0"),
+                new String[][]{{"0", theme.t("الافتراضي", "Default")}, {"1", theme.t("نمط ١", "Preset 1")}, {"2", theme.t("نمط ٢", "Preset 2")}, {"3", theme.t("نمط ٣", "Preset 3")}},
+                val -> saveKV(app, "home", "cards_order", val)), 12);
+
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("كروت وضع العمق (Depth)", "Depth Mode Cards"),
+                d.optString("depth_cards", "prayer,verse"),
+                new String[][]{
+                    {"none", theme.t("بدون كروت", "None")}, {"prayer", theme.t("الصلاة", "Prayer")},
+                    {"verse", theme.t("الآية", "Verse")}, {"prayer,verse", theme.t("الصلاة والآية", "Prayer & Verse")},
+                    {"prayer,verse,adhkar", theme.t("الكل", "All")}
+                }, val -> saveKV(app, "home", "depth_cards", val)), 12);
 
             addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("محتوى الكارت العريض", "Wide card content"),
                 d.optString("card3", "both"),
@@ -84,6 +123,11 @@ public final class HomeConfigScreen {
                 String.valueOf(d.optInt("columns", 0)),
                 new String[][]{{"0", theme.t("تلقائي", "Auto")}, {"4", "4"}, {"5", "5"}, {"6", "6"}, {"7", "7"}, {"8", "8"}},
                 val -> saveKV(app, "home", "columns", Integer.parseInt(val))), 12);
+
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "x",
+                theme.t("مسح سجل التطبيقات الأخيرة", "Clear Recent Apps History"),
+                theme.t("إعادة تصفير قائمة التطبيقات المفتوحة مؤخرًا", "Reset recently opened apps list"),
+                theme.t("مسح", "Clear"), v -> saveKV(app, "home", "clear_recent", true)), 12);
         });
         return root;
     }

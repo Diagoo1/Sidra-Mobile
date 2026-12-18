@@ -84,6 +84,7 @@ public final class CardStudioView extends LinearLayout {
     private boolean depthMode = false;
     private String clockSize = "m";
     private int dockMax = 6;
+    private String designRevision = "";
 
     public CardStudioView(Context ctx, AppController app, Runnable onClose) {
         super(ctx);
@@ -118,11 +119,11 @@ public final class CardStudioView extends LinearLayout {
 
     private void initDefaults() {
         cards.clear();
-        cards.add(new CardSlot("prayer", "مواقيت الصلاة", "Prayer Times", "العصر ٠٣:٤٢", "Asr 03:42", "mosque", true, 1, 0));
-        cards.add(new CardSlot("quran", "المصحف والتلاوة", "Mushaf & Audio", "سورة النساء", "Al-Nisa", "book_open_text", true, 1, 0));
-        cards.add(new CardSlot("adhkar", "الأذكار والطقس", "Adhkar & Weather", "٢٦° صافي", "26° Clear", "sun_horizon", true, 2, 0));
-        cards.add(new CardSlot("photos", "صور البيت", "Family Photos", "٣ صور", "3 Photos", "image", false, 1, 1));
-        cards.add(new CardSlot("khatma", "ختمة البيت", "Khatma", "الجزء ١٢", "Juz 12", "users_three", false, 1, 1));
+        cards.add(new CardSlot("prayer", "مواقيت الصلاة", "Prayer Times", "الفجر · الظهر · العصر", "Prayer Schedule", "mosque", true, 1, 0));
+        cards.add(new CardSlot("verse", "المصحف الشريف", "Holy Mushaf", "تابع القراءة", "Continue Reading", "book_open_text", true, 1, 0));
+        cards.add(new CardSlot("adhkar", "الأذكار اليومية", "Daily Adhkar", "أذكار الصباح والمساء", "Morning & Evening", "sun_horizon", true, 2, 1));
+        cards.add(new CardSlot("weather", "حالة الطقس", "Weather", "الطقس والحرارة", "Local Forecast", "cloud_sun", true, 1, 0));
+        cards.add(new CardSlot("device", "حالة الجهاز", "Device Health", "الذاكرة والمساحة", "RAM & Storage", "hard_drives", true, 1, 1));
         selectedIdx = 0;
     }
 
@@ -146,36 +147,24 @@ public final class CardStudioView extends LinearLayout {
     private void loadFromTv() {
         if (!app.isConnected()) return;
         app.api().designGet(app.currentIp(), r -> {
-            if (r == null || r.optBoolean("offline") || r.optBoolean("auth")) return;
-            depthMode = "depth".equals(r.optString("mode", "normal"));
-            clockSize = r.optString("clock", "m");
-            dockMax = r.optInt("dock_max", 6);
+            if (r == null || r.optBoolean("offline") || r.optBoolean("auth") || r.optBoolean("locked")) return;
+            designRevision = r.optString("revision", "");
+            JSONObject vals = r.optJSONObject("values");
+            if (vals != null) {
+                depthMode = !vals.optString("depth_home", "").isEmpty();
+                int cs = 100;
+                try { cs = Integer.parseInt(vals.optString("home_clock_size", "100")); } catch (NumberFormatException ignored) {}
+                clockSize = cs <= 80 ? "s" : (cs >= 140 ? "l" : "m");
+                int dc = 0;
+                try { dc = Integer.parseInt(vals.optString("dock_count", "0")); } catch (NumberFormatException ignored) {}
+                dockMax = (dc >= 4 && dc <= 8) ? dc : 6;
+                for (CardSlot c : cards) {
+                    String key = "show_" + c.id;
+                    if (vals.has(key)) c.visible = "1".equals(vals.optString(key, "1"));
+                }
+            }
             previewCanvas.invalidate();
             rebuildControls();
-        });
-        app.api().layoutGet(app.currentIp(), r -> {
-            if (r == null || r.optBoolean("offline") || r.optBoolean("auth")) return;
-            JSONArray items = r.optJSONArray("items");
-            if (items != null && items.length() > 0) {
-                cards.clear();
-                for (int i = 0; i < items.length(); i++) {
-                    JSONObject it = items.optJSONObject(i);
-                    if (it == null) continue;
-                    String id = it.optString("id", "c" + i);
-                    cards.add(new CardSlot(
-                        id,
-                        it.optString("ar", id),
-                        it.optString("en", id),
-                        "", "", iconForCard(id),
-                        !it.optBoolean("hidden", false),
-                        Math.max(1, Math.min(2, it.optInt("span", 1))),
-                        Math.max(0, Math.min(1, it.optInt("row", 0)))
-                    ));
-                }
-                if (selectedIdx >= cards.size()) selectedIdx = 0;
-                previewCanvas.invalidate();
-                rebuildControls();
-            }
         });
         app.api().getApps(app.currentIp(), r -> {
             if (r == null) return;
@@ -210,8 +199,10 @@ public final class CardStudioView extends LinearLayout {
 
     private static String iconForCard(String id) {
         if (id.contains("pray")) return "mosque";
-        if (id.contains("quran") || id.contains("mushaf")) return "book_open_text";
+        if (id.contains("quran") || id.contains("mushaf") || id.contains("verse")) return "book_open_text";
         if (id.contains("photo") || id.contains("pic")) return "image";
+        if (id.contains("weather")) return "cloud_sun";
+        if (id.contains("device")) return "hard_drives";
         if (id.contains("khatma")) return "users_three";
         return "sun_horizon";
     }
@@ -222,24 +213,29 @@ public final class CardStudioView extends LinearLayout {
             return;
         }
         try {
+            JSONObject changes = new JSONObject();
+            String clkNum = "s".equals(clockSize) ? "80" : ("l".equals(clockSize) ? "140" : "100");
+            changes.put("home_clock_size", clkNum);
+            changes.put("dock_count", String.valueOf(Math.max(4, Math.min(8, dockMax))));
+            for (CardSlot c : cards) {
+                changes.put("show_" + c.id, c.visible ? "1" : "0");
+            }
             JSONObject dPayload = new JSONObject()
-                .put("mode", depthMode ? "depth" : "normal")
-                .put("clock", clockSize)
-                .put("dock_max", dockMax);
+                .put("revision", designRevision)
+                .put("changes", changes);
             app.api().designPost(app.currentIp(), dPayload, r -> {
                 if (r != null && r.optBoolean("ok")) {
-                    app.toast(theme.t("تم حفظ تصميم التلفزيون بنجاح", "TV design saved & synced"));
+                    app.toast(theme.t("تم حفظ وتطبيق تصميم التلفزيون بنجاح", "TV design saved & applied live"));
+                    loadFromTv();
+                } else if (r != null && r.optBoolean("stale")) {
+                    app.toast(theme.t("تغيّر التصميم على التلفزيون، جارٍ التحديث…", "TV design changed; refreshing…"));
+                    loadFromTv();
                 } else if (r != null && r.optBoolean("locked")) {
                     app.toast(theme.t("افتح صلاحية التعديل من التلفزيون أولًا", "Allow editing on TV first"));
                 } else {
                     app.toast(theme.t("تمت مزامنة التصميم", "Design synced"));
                 }
             });
-            JSONArray arr = new JSONArray();
-            for (CardSlot c : cards) {
-                arr.put(new JSONObject().put("id", c.id).put("hidden", !c.visible).put("span", c.span).put("row", c.row));
-            }
-            app.api().layoutPost(app.currentIp(), new JSONObject().put("items", arr), null);
         } catch (Exception ignored) {}
     }
 
