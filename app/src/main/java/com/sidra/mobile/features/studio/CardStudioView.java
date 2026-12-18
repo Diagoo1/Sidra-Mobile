@@ -4,13 +4,16 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
@@ -18,45 +21,64 @@ import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
-import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.icons.SidraIcons;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Full Native Canvas Visual Card Studio for SIDRA TV.
- * Displays an interactive live 16:9 TV layout preview (clock, cards, dock),
- * supports selecting cards by tapping on the TV preview, reordering left/right,
- * toggling visibility, switching Normal/Depth mode, choosing templates & glass opacity,
- * and syncing live changes directly to /api/design & /api/layout on TV1.
+ * SIDRA TV Visual Card Studio V2 (100% Native Canvas):
+ * - Authentic 16:9 SIDRA TV preview (scenic backdrop, greeting, real clock, rich icon cards, colored app dock)
+ * - Direct touch Drag-and-Drop reordering right on the TV Canvas
+ * - Interactive Resize Handle + 1x/2x span + Row 1/Row 2 assignment
+ * - Full Undo / Redo history stack + Reset + Live Sync to /api/design & /api/layout
  */
 public final class CardStudioView extends LinearLayout {
     private static final class CardSlot {
-        String id;
-        String labelAr, labelEn;
+        String id, labelAr, labelEn, subAr, subEn, icon;
         boolean visible;
         int span; // 1 or 2
+        int row;  // 0 or 1
 
-        CardSlot(String id, String ar, String en, boolean visible, int span) {
-            this.id = id; this.labelAr = ar; this.labelEn = en; this.visible = visible; this.span = span;
+        CardSlot(String id, String ar, String en, String sAr, String sEn, String icon, boolean visible, int span, int row) {
+            this.id = id; this.labelAr = ar; this.labelEn = en;
+            this.subAr = sAr; this.subEn = sEn; this.icon = icon;
+            this.visible = visible; this.span = span; this.row = row;
+        }
+        CardSlot copy() { return new CardSlot(id, labelAr, labelEn, subAr, subEn, icon, visible, span, row); }
+    }
+
+    private static final class Snapshot {
+        final List<CardSlot> cards;
+        final boolean depthMode;
+        final String clockSize;
+        final int dockMax;
+        Snapshot(List<CardSlot> c, boolean d, String clk, int dm) {
+            this.cards = new ArrayList<>();
+            for (CardSlot s : c) this.cards.add(s.copy());
+            this.depthMode = d; this.clockSize = clk; this.dockMax = dm;
         }
     }
 
     private final AppController app;
     private final SidraTheme theme;
     private final List<CardSlot> cards = new ArrayList<>();
+    private final List<String> dockAppNames = new ArrayList<>();
+    private final Deque<Snapshot> undoStack = new ArrayDeque<>();
+    private final Deque<Snapshot> redoStack = new ArrayDeque<>();
     private final TvPreviewCanvas previewCanvas;
     private final LinearLayout controlsBox;
+
     private int selectedIdx = 0;
     private boolean depthMode = false;
     private String clockSize = "m";
     private int dockMax = 6;
-    private String template = "classic";
-    private JSONObject rawDesign = new JSONObject();
 
     public CardStudioView(Context ctx, AppController app, Runnable onClose) {
         super(ctx);
@@ -68,19 +90,14 @@ public final class CardStudioView extends LinearLayout {
         setPadding(pad, SidraTokens.dp(ctx, 12), pad, SidraTokens.dp(ctx, 16));
 
         LayoutParams hlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 14);
+        hlp.bottomMargin = SidraTokens.dp(ctx, 12);
         addView(new SidraPageHeader(ctx, theme, theme.t("محرر شاشة التلفزيون", "Visual TV Card Studio"), v -> onClose.run()), hlp);
 
-        // Default slots (hydrated from TV /api/design & /api/layout)
-        cards.add(new CardSlot("prayer", "مواقيت الصلاة", "Prayer Times", true, 1));
-        cards.add(new CardSlot("quran", "المصحف والتلاوة", "Mushaf & Audio", true, 1));
-        cards.add(new CardSlot("adhkar", "الأذكار والطقس", "Adhkar & Weather", true, 2));
-        cards.add(new CardSlot("photos", "صور البيت", "Family Photos", false, 1));
+        initDefaults();
 
-        // 16:9 Live Native Canvas TV Preview
         previewCanvas = new TvPreviewCanvas(ctx);
-        LayoutParams plp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 210));
-        plp.bottomMargin = SidraTokens.dp(ctx, 14);
+        LayoutParams plp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 232));
+        plp.bottomMargin = SidraTokens.dp(ctx, 12);
         addView(previewCanvas, plp);
 
         ScrollView sc = new ScrollView(ctx);
@@ -94,15 +111,40 @@ public final class CardStudioView extends LinearLayout {
         loadFromTv();
     }
 
+    private void initDefaults() {
+        cards.clear();
+        cards.add(new CardSlot("prayer", "مواقيت الصلاة", "Prayer Times", "العصر ٠٣:٤٢", "Asr 03:42", "mosque", true, 1, 0));
+        cards.add(new CardSlot("quran", "المصحف والتلاوة", "Mushaf & Audio", "سورة النساء", "Al-Nisa", "book_open_text", true, 1, 0));
+        cards.add(new CardSlot("adhkar", "الأذكار والطقس", "Adhkar & Weather", "٢٦° صافي", "26° Clear", "sun_horizon", true, 2, 0));
+        cards.add(new CardSlot("photos", "صور البيت", "Family Photos", "٣ صور", "3 Photos", "image", false, 1, 1));
+        cards.add(new CardSlot("khatma", "ختمة البيت", "Khatma", "الجزء ١٢", "Juz 12", "users_three", false, 1, 1));
+        selectedIdx = 0;
+    }
+
+    private void pushUndo() {
+        undoStack.push(new Snapshot(cards, depthMode, clockSize, dockMax));
+        if (undoStack.size() > 25) undoStack.removeLast();
+        redoStack.clear();
+    }
+
+    private void applySnapshot(Snapshot s) {
+        cards.clear();
+        for (CardSlot c : s.cards) cards.add(c.copy());
+        depthMode = s.depthMode;
+        clockSize = s.clockSize;
+        dockMax = s.dockMax;
+        if (selectedIdx >= cards.size()) selectedIdx = 0;
+        previewCanvas.invalidate();
+        rebuildControls();
+    }
+
     private void loadFromTv() {
         if (!app.isConnected()) return;
         app.api().designGet(app.currentIp(), r -> {
             if (r == null || r.optBoolean("offline") || r.optBoolean("auth")) return;
-            rawDesign = r;
             depthMode = "depth".equals(r.optString("mode", "normal"));
             clockSize = r.optString("clock", "m");
             dockMax = r.optInt("dock_max", 6);
-            template = r.optString("preset", "classic");
             previewCanvas.invalidate();
             rebuildControls();
         });
@@ -119,8 +161,10 @@ public final class CardStudioView extends LinearLayout {
                         id,
                         it.optString("ar", id),
                         it.optString("en", id),
+                        "", "", iconForCard(id),
                         !it.optBoolean("hidden", false),
-                        Math.max(1, Math.min(2, it.optInt("span", 1)))
+                        Math.max(1, Math.min(2, it.optInt("span", 1))),
+                        Math.max(0, Math.min(1, it.optInt("row", 0)))
                     ));
                 }
                 if (selectedIdx >= cards.size()) selectedIdx = 0;
@@ -128,6 +172,26 @@ public final class CardStudioView extends LinearLayout {
                 rebuildControls();
             }
         });
+        app.api().getApps(app.currentIp(), r -> {
+            if (r == null) return;
+            JSONArray items = r.optJSONArray("items");
+            if (items != null) {
+                dockAppNames.clear();
+                for (int i = 0; i < Math.min(items.length(), 8); i++) {
+                    JSONObject a = items.optJSONObject(i);
+                    if (a != null) dockAppNames.add(a.optString("n", ""));
+                }
+                previewCanvas.invalidate();
+            }
+        });
+    }
+
+    private static String iconForCard(String id) {
+        if (id.contains("pray")) return "mosque";
+        if (id.contains("quran") || id.contains("mushaf")) return "book_open_text";
+        if (id.contains("photo") || id.contains("pic")) return "image";
+        if (id.contains("khatma")) return "users_three";
+        return "sun_horizon";
     }
 
     private void saveToTv() {
@@ -139,8 +203,7 @@ public final class CardStudioView extends LinearLayout {
             JSONObject dPayload = new JSONObject()
                 .put("mode", depthMode ? "depth" : "normal")
                 .put("clock", clockSize)
-                .put("dock_max", dockMax)
-                .put("preset", template);
+                .put("dock_max", dockMax);
             app.api().designPost(app.currentIp(), dPayload, r -> {
                 if (r != null && r.optBoolean("ok")) {
                     app.toast(theme.t("تم حفظ تصميم التلفزيون بنجاح", "TV design saved & synced"));
@@ -152,7 +215,7 @@ public final class CardStudioView extends LinearLayout {
             });
             JSONArray arr = new JSONArray();
             for (CardSlot c : cards) {
-                arr.put(new JSONObject().put("id", c.id).put("hidden", !c.visible).put("span", c.span));
+                arr.put(new JSONObject().put("id", c.id).put("hidden", !c.visible).put("span", c.span).put("row", c.row));
             }
             app.api().layoutPost(app.currentIp(), new JSONObject().put("items", arr), null);
         } catch (Exception ignored) {}
@@ -162,72 +225,109 @@ public final class CardStudioView extends LinearLayout {
         controlsBox.removeAllViews();
         Context ctx = getContext();
 
+        // Undo / Redo / Reset Toolbar
+        LinearLayout histBar = new LinearLayout(ctx);
+        histBar.setOrientation(HORIZONTAL);
+        SidraGlassButton bUndo = new SidraGlassButton(ctx, theme, theme.t("تراجع", "Undo"), "arrow_u_up_left", false);
+        bUndo.setAlpha(undoStack.isEmpty() ? 0.45f : 1f);
+        bUndo.setOnClickListener(v -> {
+            if (undoStack.isEmpty()) return;
+            redoStack.push(new Snapshot(cards, depthMode, clockSize, dockMax));
+            applySnapshot(undoStack.pop());
+        });
+        SidraGlassButton bRedo = new SidraGlassButton(ctx, theme, theme.t("إعادة", "Redo"), "caret_left", false);
+        bRedo.setAlpha(redoStack.isEmpty() ? 0.45f : 1f);
+        bRedo.setOnClickListener(v -> {
+            if (redoStack.isEmpty()) return;
+            undoStack.push(new Snapshot(cards, depthMode, clockSize, dockMax));
+            applySnapshot(redoStack.pop());
+        });
+        SidraGlassButton bReset = new SidraGlassButton(ctx, theme, theme.t("افتراضي", "Reset"), "sparkle", false);
+        bReset.setOnClickListener(v -> {
+            pushUndo();
+            initDefaults();
+            depthMode = false; clockSize = "m"; dockMax = 6;
+            previewCanvas.invalidate();
+            rebuildControls();
+            app.toast(theme.t("تمت استعادة التصميم الافتراضي", "Reset to default layout"));
+        });
+        LayoutParams hp1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); hp1.setMarginEnd(SidraTokens.dp(ctx, 8));
+        LayoutParams hp2 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); hp2.setMarginEnd(SidraTokens.dp(ctx, 8));
+        histBar.addView(bUndo, hp1);
+        histBar.addView(bRedo, hp2);
+        histBar.addView(bReset, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        addSpaced(ctx, controlsBox, histBar, 12);
+
         // Selected Card Toolbar
         if (!cards.isEmpty()) {
             CardSlot sel = cards.get(selectedIdx);
             controlsBox.addView(SidraSectionHeader.create(ctx, theme,
-                theme.t("الكارت المحدد: ", "Selected Card: ") + (theme.isArabic() ? sel.labelAr : sel.labelEn), true));
+                theme.t("الكارت المحدد (اسحب على المعاينة للترتيب): ", "Selected Card (Drag on preview to reorder): ")
+                    + (theme.isArabic() ? sel.labelAr : sel.labelEn), true));
 
             LinearLayout bar = new LinearLayout(ctx);
             bar.setOrientation(HORIZONTAL);
-
-            SidraGlassButton bLeft = new SidraGlassButton(ctx, theme, theme.t("تقديم", "Move -"), "caret_right", false);
-            bLeft.setOnClickListener(v -> {
-                if (selectedIdx > 0) {
-                    Collections.swap(cards, selectedIdx, selectedIdx - 1);
-                    selectedIdx--;
-                    previewCanvas.invalidate();
-                    rebuildControls();
-                }
-            });
-            SidraGlassButton bRight = new SidraGlassButton(ctx, theme, theme.t("تأخير", "Move +"), "caret_left", false);
-            bRight.setOnClickListener(v -> {
-                if (selectedIdx < cards.size() - 1) {
-                    Collections.swap(cards, selectedIdx, selectedIdx + 1);
-                    selectedIdx++;
-                    previewCanvas.invalidate();
-                    rebuildControls();
-                }
-            });
             SidraGlassButton bSize = new SidraGlassButton(ctx, theme,
-                sel.span == 2 ? theme.t("حجم عادي", "1x Width") : theme.t("حجم عريض", "2x Wide"), "sliders_horizontal", false);
+                sel.span == 2 ? theme.t("حجم عادي 1x", "1x Width") : theme.t("حجم عريض 2x", "2x Wide"), "sliders_horizontal", false);
             bSize.setOnClickListener(v -> {
+                pushUndo();
                 sel.span = (sel.span == 2) ? 1 : 2;
                 previewCanvas.invalidate();
                 rebuildControls();
             });
+            SidraGlassButton bRow = new SidraGlassButton(ctx, theme,
+                sel.row == 0 ? theme.t("انقل للصف ٢", "Move Row 2") : theme.t("انقل للصف ١", "Move Row 1"), "squares_four", false);
+            bRow.setOnClickListener(v -> {
+                pushUndo();
+                sel.row = (sel.row == 0) ? 1 : 0;
+                previewCanvas.invalidate();
+                rebuildControls();
+            });
+            LayoutParams bp1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); bp1.setMarginEnd(SidraTokens.dp(ctx, 8));
+            bar.addView(bSize, bp1);
+            bar.addView(bRow, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+            addSpaced(ctx, controlsBox, bar, 10);
 
-            LayoutParams p1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-            p1.setMarginEnd(SidraTokens.dp(ctx, 8));
-            LayoutParams p2 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-            p2.setMarginEnd(SidraTokens.dp(ctx, 8));
-            bar.addView(bLeft, p1);
-            bar.addView(bRight, p2);
-            bar.addView(bSize, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-            addSpaced(ctx, controlsBox, bar, 12);
-
-            addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "squares_four",
-                theme.t("إظهار هذا الكارت على التلفزيون", "Show this card on TV"), "", sel.visible, v -> {
-                    sel.visible = !sel.visible;
+            // All cards quick add/remove chips
+            String[][] cardOpts = new String[cards.size()][2];
+            for (int i = 0; i < cards.size(); i++) {
+                CardSlot c = cards.get(i);
+                cardOpts[i][0] = String.valueOf(i);
+                cardOpts[i][1] = (c.visible ? "✓ " : "+ ") + (theme.isArabic() ? c.labelAr : c.labelEn);
+            }
+            addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme,
+                theme.t("إضافة أو إخفاء الكروت", "Add / Toggle Cards"), String.valueOf(selectedIdx), cardOpts, val -> {
+                    int idx = Integer.parseInt(val);
+                    if (idx == selectedIdx) {
+                        pushUndo();
+                        cards.get(idx).visible = !cards.get(idx).visible;
+                    } else {
+                        selectedIdx = idx;
+                        if (!cards.get(idx).visible) {
+                            pushUndo();
+                            cards.get(idx).visible = true;
+                        }
+                    }
                     previewCanvas.invalidate();
-                }), 14);
+                    rebuildControls();
+                }), 12);
         }
 
         // Layout Mode: Normal vs Depth
         controlsBox.addView(SidraSectionHeader.create(ctx, theme, theme.t("نمط التخطيط", "Layout Style"), false));
         addSpaced(ctx, controlsBox, new SidraSegmentedControl(ctx, theme, depthMode ? "depth" : "normal",
             new String[][]{{"normal", theme.t("عادي", "Normal")}, {"depth", theme.t("عمق (Depth)", "Depth")}},
-            val -> { depthMode = "depth".equals(val); previewCanvas.invalidate(); rebuildControls(); }), 12);
+            val -> { pushUndo(); depthMode = "depth".equals(val); previewCanvas.invalidate(); rebuildControls(); }), 12);
 
         // Clock Size
         addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("حجم الساعة", "Clock Size"), clockSize,
             new String[][]{{"s", theme.t("صغيرة", "Small")}, {"m", theme.t("متوسطة", "Medium")}, {"l", theme.t("كبيرة", "Large")}},
-            val -> { clockSize = val; previewCanvas.invalidate(); rebuildControls(); }), 12);
+            val -> { pushUndo(); clockSize = val; previewCanvas.invalidate(); rebuildControls(); }), 12);
 
         // Dock Capacity
         addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("سعة الدوك السفلي", "TV Dock Capacity"), String.valueOf(dockMax),
             new String[][]{{"5", "5"}, {"6", "6"}, {"7", "7"}, {"8", "8"}},
-            val -> { dockMax = Integer.parseInt(val); previewCanvas.invalidate(); rebuildControls(); }), 14);
+            val -> { pushUndo(); dockMax = Integer.parseInt(val); previewCanvas.invalidate(); rebuildControls(); }), 14);
 
         // Save CTA
         SidraGlassButton saveBtn = new SidraGlassButton(ctx, theme,
@@ -242,12 +342,15 @@ public final class CardStudioView extends LinearLayout {
         parent.addView(v, lp);
     }
 
-    /* Interactive 16:9 Live TV Preview Canvas (Preserves TV's Own Visual Identity, Unaffected by Mobile Accent) */
+    /* Authentic 16:9 SIDRA TV Interactive Canvas with Direct Drag-and-Drop & Resize Handle */
     private final class TvPreviewCanvas extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final List<RectF> cardRects = new ArrayList<>();
         private final List<Integer> cardIndices = new ArrayList<>();
+        private final RectF resizeHandleRect = new RectF();
+        private boolean dragging = false;
+        private float dragX = 0f;
 
         TvPreviewCanvas(Context ctx) {
             super(ctx);
@@ -257,16 +360,51 @@ public final class CardStudioView extends LinearLayout {
 
         @Override
         public boolean onTouchEvent(MotionEvent ev) {
-            if (ev.getAction() == MotionEvent.ACTION_UP) {
-                float x = ev.getX(), y = ev.getY();
+            float x = ev.getX(), y = ev.getY();
+            int a = ev.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                if (resizeHandleRect.contains(x, y) && selectedIdx < cards.size()) {
+                    pushUndo();
+                    CardSlot sel = cards.get(selectedIdx);
+                    sel.span = (sel.span == 2) ? 1 : 2;
+                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    invalidate();
+                    rebuildControls();
+                    return true;
+                }
                 for (int i = 0; i < cardRects.size(); i++) {
                     if (cardRects.get(i).contains(x, y)) {
                         selectedIdx = cardIndices.get(i);
+                        dragging = true;
+                        dragX = x;
+                        getParent().requestDisallowInterceptTouchEvent(true);
                         invalidate();
                         rebuildControls();
                         return true;
                     }
                 }
+            } else if (a == MotionEvent.ACTION_MOVE && dragging) {
+                dragX = x;
+                for (int i = 0; i < cardRects.size(); i++) {
+                    int targetIdx = cardIndices.get(i);
+                    if (targetIdx != selectedIdx && cardRects.get(i).contains(x, cardRects.get(i).centerY())) {
+                        pushUndo();
+                        Collections.swap(cards, selectedIdx, targetIdx);
+                        selectedIdx = targetIdx;
+                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        rebuildControls();
+                        break;
+                    }
+                }
+                invalidate();
+                return true;
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                if (dragging) {
+                    dragging = false;
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                    invalidate();
+                }
+                return true;
             }
             return true;
         }
@@ -277,72 +415,155 @@ public final class CardStudioView extends LinearLayout {
             if (w <= 0 || h <= 0) return;
             float rad = SidraTokens.dpf(getContext(), 18);
 
-            // TV Backdrop (Always TV's own calm emerald-night sky, independent of mobile accent)
+            // 1. Real SIDRA TV Scenic Backdrop (night sky + mountain silhouette + warm horizon glow)
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(0, 0, w, h, depthMode ? 0xFF1E4C52 : 0xFF15373C, 0xFF0A1B20, Shader.TileMode.CLAMP));
+            p.setShader(new LinearGradient(0, 0, w, h,
+                depthMode ? 0xFF1D4D54 : 0xFF14353B, 0xFF07161B, Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(0, 0, w, h), rad, rad, p);
+
+            p.setShader(new RadialGradient(w * 0.82f, h * 0.22f, h * 0.36f,
+                0x38EDC478, 0x0008191E, Shader.TileMode.CLAMP));
             c.drawRoundRect(new RectF(0, 0, w, h), rad, rad, p);
             p.setShader(null);
+
+            // Subtle depth horizon hill curve
+            Path hill = new Path();
+            hill.moveTo(0, h * 0.72f);
+            hill.quadTo(w * 0.32f, h * (depthMode ? 0.42f : 0.56f), w * 0.65f, h * 0.66f);
+            hill.quadTo(w * 0.85f, h * 0.72f, w, h * 0.58f);
+            hill.lineTo(w, h);
+            hill.lineTo(0, h);
+            hill.close();
+            p.setColor(0x40051115);
+            c.save();
+            Path clip = new Path();
+            clip.addRoundRect(new RectF(0, 0, w, h), rad, rad, Path.Direction.CW);
+            c.clipPath(clip);
+            c.drawPath(hill, p);
+            c.restore();
+
+            // Outer TV frame rim
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(SidraTokens.dpf(getContext(), 1.5f));
-            p.setColor(0x38FFFFFF);
+            p.setColor(0x3CFFFFFF);
             c.drawRoundRect(new RectF(1, 1, w - 1, h - 1), rad, rad, p);
 
-            // Clock preview
+            // 2. Greeting + Authentic SIDRA TV Clock
             p.setStyle(Paint.Style.FILL);
-            txt.setColor(0xFFF4F8F7);
-            float clkScale = "l".equals(clockSize) ? 0.22f : ("s".equals(clockSize) ? 0.13f : 0.17f);
-            txt.setTextSize(h * clkScale);
-            c.drawText("08:45", w * 0.5f, h * (depthMode ? 0.34f : 0.28f), txt);
+            txt.setTypeface(theme.regular());
+            txt.setColor(0xB8F4F8F7);
+            txt.setTextSize(SidraTokens.dpf(getContext(), 9.5f));
+            c.drawText(theme.t("السلام عليكم · الجمعة ١٨ ديسمبر", "Peace be upon you · Fri Dec 18"), w * 0.5f, h * 0.13f, txt);
 
-            // Cards row
+            txt.setTypeface(theme.bold());
+            txt.setColor(0xFFF4F8F7);
+            float clkScale = "l".equals(clockSize) ? 0.20f : ("s".equals(clockSize) ? 0.12f : 0.16f);
+            txt.setTextSize(h * clkScale);
+            c.drawText("08:45", w * 0.5f, h * (depthMode ? 0.33f : 0.29f), txt);
+
+            // 3. Multi-row Real Content Glass Cards
             cardRects.clear();
             cardIndices.clear();
-            int totalSpan = 0;
-            for (CardSlot s : cards) if (s.visible) totalSpan += s.span;
-            if (totalSpan > 0) {
-                float padX = w * 0.06f, gap = w * 0.025f;
-                float availW = w - padX * 2 - gap * Math.max(0, countVisible() - 1);
-                float curX = padX;
-                float topY = h * 0.44f, botY = h * 0.74f;
-                for (int i = 0; i < cards.size(); i++) {
-                    CardSlot s = cards.get(i);
-                    if (!s.visible) continue;
-                    float cw = availW * ((float) s.span / totalSpan);
-                    RectF r = new RectF(curX, topY, curX + cw, botY);
-                    cardRects.add(r);
-                    cardIndices.add(i);
-
-                    boolean sel = (i == selectedIdx);
-                    p.setStyle(Paint.Style.FILL);
-                    p.setColor(sel ? 0x38EDC478 : 0x22FFFFFF);
-                    c.drawRoundRect(r, 12f, 12f, p);
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(SidraTokens.dpf(getContext(), sel ? 2f : 1f));
-                    p.setColor(sel ? 0xFFEDC478 : 0x30FFFFFF);
-                    c.drawRoundRect(r, 12f, 12f, p);
-
-                    txt.setColor(0xFFF4F8F7);
-                    txt.setTextSize(SidraTokens.dpf(getContext(), 10.5f));
-                    c.drawText(theme.isArabic() ? s.labelAr : s.labelEn, r.centerX(), r.centerY() + 4f, txt);
-                    curX += cw + gap;
-                }
+            resizeHandleRect.setEmpty();
+            boolean hasRow2 = hasVisibleInRow(1);
+            drawCardRow(c, 0, w, h * 0.40f, hasRow2 ? h * 0.57f : h * 0.72f);
+            if (hasRow2) {
+                drawCardRow(c, 1, w, h * 0.60f, h * 0.75f);
             }
 
-            // TV Bottom Dock Preview
-            float dockW = w * 0.62f, dockH = h * 0.13f;
-            float dl = (w - dockW) * 0.5f, dt = h * 0.82f;
+            // 4. Authentic Colored App Dock at Bottom
+            float dockW = w * 0.68f, dockH = h * 0.14f;
+            float dl = (w - dockW) * 0.5f, dt = h * 0.81f;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x30000000);
+            p.setColor(0x52041014);
             c.drawRoundRect(new RectF(dl, dt, dl + dockW, dt + dockH), dockH * 0.5f, dockH * 0.5f, p);
-            float dotGap = dockW / (dockMax + 1);
-            p.setColor(0x88FFFFFF);
-            for (int i = 1; i <= dockMax; i++) {
-                c.drawCircle(dl + dotGap * i, dt + dockH * 0.5f, dockH * 0.24f, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1f);
+            p.setColor(0x28FFFFFF);
+            c.drawRoundRect(new RectF(dl, dt, dl + dockW, dt + dockH), dockH * 0.5f, dockH * 0.5f, p);
+
+            int[] appColors = {0xFFE8B86D, 0xFF62C8B0, 0xFF7FA6F6, 0xFFB695F4, 0xFFEA7C8C, 0xFF68BBE3, 0xFF8CD790, 0xFFF29C6B};
+            float slot = dockW / (dockMax + 0.6f);
+            float tile = Math.min(dockH * 0.68f, slot * 0.72f);
+            float startX = dl + (dockW - (dockMax * slot)) * 0.5f + (slot - tile) * 0.5f;
+            float ty = dt + (dockH - tile) * 0.5f;
+            p.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < dockMax; i++) {
+                p.setColor(appColors[i % appColors.length]);
+                float tx = startX + i * slot;
+                c.drawRoundRect(new RectF(tx, ty, tx + tile, ty + tile), 6f, 6f, p);
+                if (i < dockAppNames.size() && !dockAppNames.get(i).isEmpty()) {
+                    txt.setColor(0xFF08191E);
+                    txt.setTextSize(tile * 0.52f);
+                    c.drawText(dockAppNames.get(i).substring(0, 1).toUpperCase(), tx + tile * 0.5f, ty + tile * 0.68f, txt);
+                }
             }
         }
 
-        private int countVisible() {
-            int n = 0; for (CardSlot s : cards) if (s.visible) n++; return n;
+        private boolean hasVisibleInRow(int row) {
+            for (CardSlot s : cards) if (s.visible && s.row == row) return true;
+            return false;
+        }
+
+        private void drawCardRow(Canvas c, int row, float w, float topY, float botY) {
+            int totalSpan = 0, count = 0;
+            for (CardSlot s : cards) if (s.visible && s.row == row) { totalSpan += s.span; count++; }
+            if (totalSpan == 0) return;
+            float padX = w * 0.055f, gap = w * 0.022f;
+            float availW = w - padX * 2 - gap * Math.max(0, count - 1);
+            float curX = padX;
+
+            for (int i = 0; i < cards.size(); i++) {
+                CardSlot s = cards.get(i);
+                if (!s.visible || s.row != row) continue;
+                float cw = availW * ((float) s.span / totalSpan);
+                RectF r = new RectF(curX, topY, curX + cw, botY);
+                cardRects.add(r);
+                cardIndices.add(i);
+
+                boolean sel = (i == selectedIdx);
+                RectF drawR = (sel && dragging) ? new RectF(dragX - cw * 0.5f, topY - 4f, dragX + cw * 0.5f, botY - 4f) : r;
+
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(sel ? 0x42EDC478 : 0x24FFFFFF);
+                c.drawRoundRect(drawR, 12f, 12f, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(SidraTokens.dpf(getContext(), sel ? 2f : 1f));
+                p.setColor(sel ? 0xFFEDC478 : 0x36FFFFFF);
+                c.drawRoundRect(drawR, 12f, 12f, p);
+
+                // Card Phosphor Icon + Title + Live Sub-info
+                Drawable ic = SidraIcons.get(getContext(), s.icon, sel ? 0xFFEDC478 : 0xFFDCE1E9);
+                int isz = SidraTokens.dp(getContext(), 13);
+                if (ic != null) {
+                    int ix = Math.round(drawR.centerX() - isz * 0.5f);
+                    int iy = Math.round(drawR.top + SidraTokens.dpf(getContext(), 6));
+                    ic.setBounds(ix, iy, ix + isz, iy + isz);
+                    ic.draw(c);
+                }
+                p.setStyle(Paint.Style.FILL);
+                txt.setTypeface(theme.bold());
+                txt.setColor(0xFFF4F8F7);
+                txt.setTextSize(SidraTokens.dpf(getContext(), 9.5f));
+                c.drawText(theme.isArabic() ? s.labelAr : s.labelEn, drawR.centerX(), drawR.centerY() + SidraTokens.dpf(getContext(), 5), txt);
+
+                String sub = theme.isArabic() ? s.subAr : s.subEn;
+                if (sub != null && !sub.isEmpty() && (botY - topY) > SidraTokens.dpf(getContext(), 44)) {
+                    txt.setTypeface(theme.regular());
+                    txt.setColor(0xB8A6BFC2);
+                    txt.setTextSize(SidraTokens.dpf(getContext(), 8f));
+                    c.drawText(sub, drawR.centerX(), drawR.bottom - SidraTokens.dpf(getContext(), 6), txt);
+                }
+
+                // Interactive Resize Handle on selected card's right edge
+                if (sel && !dragging) {
+                    float hSz = SidraTokens.dpf(getContext(), 7);
+                    resizeHandleRect.set(drawR.right - hSz * 2, drawR.centerY() - hSz * 2, drawR.right + hSz, drawR.centerY() + hSz * 2);
+                    p.setColor(0xFFEDC478);
+                    c.drawRoundRect(new RectF(drawR.right - hSz * 0.8f, drawR.centerY() - hSz, drawR.right + hSz * 0.3f, drawR.centerY() + hSz), 4f, 4f, p);
+                }
+                curX += cw + gap;
+            }
         }
     }
 }

@@ -1,18 +1,19 @@
 package com.sidra.mobile.features.settings;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
-import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.designsystem.dialogs.SidraBottomSheet;
 import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.icons.SidraIcons;
 import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
@@ -25,13 +26,13 @@ public final class SettingsScreen {
 
         root.addView(SidraSectionHeader.create(ctx, theme, theme.t("تطبيق الموبايل", "Mobile App"), true));
         addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "palette",
-            theme.t("لون التمييز والمظهر", "Accent Color"),
-            theme.t("تلوين زجاجي خفيف مع ثبات خلفية سِدرة", "Subtle glass tint on Sidra background"),
+            theme.t("لون التمييز والمظهر", "Accent Color & Feel"),
+            theme.t("تلوين زجاجي خفيف، الحركة والاهتزاز اللمسي", "Subtle glass tint, motion & haptics"),
             null, v -> app.openSub("set_accent")), 12);
         addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
             theme.t("اللغة والاتجاه", "Language & Direction"),
-            theme.isArabic() ? "العربية" : "English",
-            null, v -> app.openSub("set_lang")), 12);
+            theme.isArabic() ? "العربية (RTL)" : "English (LTR)",
+            null, v -> openLanguageSheet(ctx, app)), 12);
 
         root.addView(SidraSectionHeader.create(ctx, theme, theme.t("إدارة التلفزيون", "TV Management"), false));
         addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
@@ -50,12 +51,39 @@ public final class SettingsScreen {
         return root;
     }
 
+    public static void openLanguageSheet(Context ctx, AppController app) {
+        SidraTheme theme = app.theme();
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        Dialog[] dlgRef = new Dialog[1];
+
+        View arRow = new SidraSettingsRow(ctx, theme, "globe", "العربية", "واجهة عربية كاملة من اليمين لليسار (RTL)",
+            theme.isArabic() ? SidraIcons.view(ctx, "check_bold", 20, theme.accent()) : null);
+        arRow.setOnClickListener(v -> {
+            theme.setArabic(true);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+            app.refreshAllChrome();
+        });
+        addSpaced(ctx, box, arRow, 10);
+
+        View enRow = new SidraSettingsRow(ctx, theme, "globe", "English", "Left-to-right English interface (LTR)",
+            !theme.isArabic() ? SidraIcons.view(ctx, "check_bold", 20, theme.accent()) : null);
+        enRow.setOnClickListener(v -> {
+            theme.setArabic(false);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+            app.refreshAllChrome();
+        });
+        box.addView(enRow);
+
+        dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("اختر لغة التطبيق", "Select App Language"), box);
+    }
+
     public static View createAccent(Context ctx, AppController app) {
         SidraTheme theme = app.theme();
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        addSpaced(ctx, root, new SidraPageHeader(ctx, theme, theme.t("لون التمييز", "Accent Color"), v -> app.closeSub()), 18);
+        addSpaced(ctx, root, new SidraPageHeader(ctx, theme, theme.t("لون التمييز والمظهر", "Accent Color & Feel"), v -> app.closeSub()), 18);
 
         LinearLayout barCard = new LinearLayout(ctx);
         barCard.setOrientation(LinearLayout.VERTICAL);
@@ -99,6 +127,14 @@ public final class SettingsScreen {
                 }), 12);
         }
 
+        addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "remote",
+            theme.t("الاهتزاز اللمسي للريموت", "Remote Haptic Feedback"),
+            theme.t("اهتزاز خفيف عند الضغط على أزرار الريموت", "Subtle vibration on remote key taps"),
+            app.prefs().isHapticsEnabled(), v -> {
+                app.prefs().setHapticsEnabled(!app.prefs().isHapticsEnabled());
+                app.toast(app.prefs().isHapticsEnabled() ? theme.t("تم تفعيل الاهتزاز", "Haptics enabled") : theme.t("تم إيقاف الاهتزاز", "Haptics disabled"));
+            }), 12);
+
         addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "sparkle",
             theme.t("تقليل الحركة في تطبيق الموبايل", "Reduce Motion in Mobile App"),
             theme.t("تعطيل الانتقالات المتحركة لتجربة أهدأ", "Disable animated transitions"),
@@ -111,18 +147,7 @@ public final class SettingsScreen {
     }
 
     public static View createLanguage(Context ctx, AppController app) {
-        SidraTheme theme = app.theme();
-        LinearLayout root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.VERTICAL);
-
-        addSpaced(ctx, root, new SidraPageHeader(ctx, theme, theme.t("لغة تطبيق الموبايل", "Mobile App Language"), v -> app.closeSub()), 18);
-        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("لغة الواجهة", "Interface Language"), true));
-        addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, theme.isArabic() ? "ar" : "en",
-            new String[][]{{"ar", "العربية"}, {"en", "English"}}, val -> {
-                theme.setArabic("ar".equals(val));
-                app.refreshAllChrome();
-            }), 12);
-        return root;
+        return create(ctx, app);
     }
 
     private static void addSpaced(Context ctx, LinearLayout parent, View child, int bottomDp) {

@@ -13,6 +13,10 @@ import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 
+/**
+ * Floating Liquid Glass Bottom Dock V2.
+ * Deterministic onLayout lens sizing & positioning fixes initial Home tab lens visibility in RTL/LTR.
+ */
 public final class SidraGlassDock extends FrameLayout {
     public interface OnTabSelected { void onSelect(int index); }
 
@@ -36,10 +40,11 @@ public final class SidraGlassDock extends FrameLayout {
 
         lens = new View(ctx);
         lens.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.LENS, theme.accent(), 24));
-        addView(lens, new LayoutParams(0, SidraTokens.dp(ctx, 56), Gravity.LEFT | Gravity.CENTER_VERTICAL));
+        addView(lens, new LayoutParams(SidraTokens.dp(ctx, 80), SidraTokens.dp(ctx, 56), Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         String[] arNames = {"الرئيسية", "الريموت", "المكتبة", "الإعدادات"};
         String[] enNames = {"Home", "Remote", "Library", "Settings"};
 
@@ -48,11 +53,9 @@ public final class SidraGlassDock extends FrameLayout {
             LinearLayout tab = new LinearLayout(ctx);
             tab.setOrientation(LinearLayout.VERTICAL);
             tab.setGravity(Gravity.CENTER);
-            tab.setMinimumHeight(SidraTokens.dp(ctx, 54));
+            tab.setMinimumHeight(SidraTokens.dp(ctx, 56));
             tab.setClickable(true);
             tab.setFocusable(true);
-            int vPad = SidraTokens.dp(ctx, 6);
-            tab.setPadding(0, vPad, 0, vPad);
 
             ImageView iv = SidraIcons.view(ctx, REG_ICONS[i], 22, SidraTokens.INK_2);
             LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) iv.getLayoutParams();
@@ -76,23 +79,23 @@ public final class SidraGlassDock extends FrameLayout {
                 if (listener != null) listener.onSelect(idx);
             });
             SidraMotion.attachPressScale(tab, theme);
-            row.addView(tab, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(tab, new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 56), 1f));
         }
-        addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         setActive(0, false);
     }
 
     @Override
-    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        super.onSizeChanged(w, h, oldw, oldh);
-        int innerW = w - getPaddingLeft() - getPaddingRight();
-        int innerH = h - getPaddingTop() - getPaddingBottom();
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        int innerW = (right - left) - getPaddingLeft() - getPaddingRight();
+        int innerH = (bottom - top) - getPaddingTop() - getPaddingBottom();
         if (innerW > 0 && innerH > 0) {
             int slotW = innerW / 4;
-            LayoutParams lp = (LayoutParams) lens.getLayoutParams();
-            lp.width = slotW;
-            lp.height = innerH;
-            lens.setLayoutParams(lp);
+            int pl = getPaddingLeft();
+            int pt = getPaddingTop();
+            // Always lay out lens at slot 0 (leftmost) with exact slotW, then position via translationX
+            lens.layout(pl, pt, pl + slotW, pt + innerH);
             positionLens(false);
         }
     }

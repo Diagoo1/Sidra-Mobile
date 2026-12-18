@@ -2,6 +2,8 @@ package com.sidra.mobile.features.remote;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -30,12 +32,24 @@ import org.json.JSONObject;
 public final class RemoteScreen {
     public static View create(Context ctx, AppController app) {
         SidraTheme theme = app.theme();
+        boolean haptics = app.prefs().isHapticsEnabled();
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        // Circular Native Canvas D-Pad
-        SidraRemotePad pad = new SidraRemotePad(ctx, theme, k -> {
+        if (!app.isConnected()) {
+            SidraSettingsRow offBanner = SidraSettingsRow.action(ctx, theme, "television",
+                theme.t("التلفزيون غير متصل", "TV Disconnected"),
+                theme.t("اضغط لإعادة الاتصال أو الاقتران", "Tap to reconnect or pair"),
+                theme.t("اتصال", "Connect"), v -> app.openOnboarding(false));
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            olp.bottomMargin = SidraTokens.dp(ctx, 14);
+            root.addView(offBanner, olp);
+        }
+
+        // Circular Native Canvas D-Pad with long-press auto-repeat
+        SidraRemotePad pad = new SidraRemotePad(ctx, theme, haptics, k -> {
             if (!app.isConnected()) { app.toast(theme.t("وضع المعاينة", "Preview mode")); return; }
             app.api().sendKey(app.currentIp(), k, null);
         });
@@ -45,15 +59,15 @@ public final class RemoteScreen {
         plp.bottomMargin = SidraTokens.dp(ctx, 18);
         root.addView(pad, plp);
 
-        // Nav Row: Back / Home / Menu (LTR order like physical remote)
-        root.addView(iconRow(ctx, theme, new String[]{"arrow_u_up_left", "house", "list"},
+        // Nav Row: Back / Home / Menu
+        root.addView(iconRow(ctx, theme, haptics, new String[]{"arrow_u_up_left", "house", "list"},
             new View.OnClickListener[]{
                 v -> sendKey(app, "back"),
                 v -> sendKey(app, "home"),
                 v -> sendKey(app, "menu")
             }));
 
-        // Live Volume Bar slot (populated from /api/sound?read=1)
+        // Live Volume Bar slot
         LinearLayout volSlot = new LinearLayout(ctx);
         volSlot.setOrientation(LinearLayout.VERTICAL);
         root.addView(volSlot, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -75,7 +89,7 @@ public final class RemoteScreen {
         };
 
         // Volume Row: Down / Mute / Up
-        root.addView(iconRow(ctx, theme, new String[]{"speaker_low", "speaker_slash", "speaker_high"},
+        root.addView(iconRow(ctx, theme, haptics, new String[]{"speaker_low", "speaker_slash", "speaker_high"},
             new View.OnClickListener[]{
                 v -> sendVol(app, "down", refreshSound),
                 v -> sendVol(app, "mute", refreshSound),
@@ -83,7 +97,7 @@ public final class RemoteScreen {
             }));
 
         // Media Row: Prev / Play / Stop / Next
-        root.addView(iconRow(ctx, theme, new String[]{"skip_back_fill", "play_fill", "stop_fill", "skip_forward_fill"},
+        root.addView(iconRow(ctx, theme, haptics, new String[]{"skip_back_fill", "play_fill", "stop_fill", "skip_forward_fill"},
             new View.OnClickListener[]{
                 v -> quranAction(app, "ibtihal_prev", theme.t("السابق", "Previous")),
                 v -> quranAction(app, "toggle_play", theme.t("تشغيل / إيقاف مؤقت", "Play / Pause")),
@@ -161,7 +175,7 @@ public final class RemoteScreen {
         return root;
     }
 
-    private static View iconRow(Context ctx, SidraTheme theme, String[] icons, View.OnClickListener[] clicks) {
+    private static View iconRow(Context ctx, SidraTheme theme, boolean haptics, String[] icons, View.OnClickListener[] clicks) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -176,7 +190,7 @@ public final class RemoteScreen {
             b.addView(iv, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
             final int idx = i;
             b.setOnClickListener(v -> {
-                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                if (haptics) v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 clicks[idx].onClick(v);
             });
             SidraMotion.attachPressScale(b, theme);
@@ -278,28 +292,43 @@ public final class RemoteScreen {
         }
     }
 
-    private static void openAppsSheet(Context ctx, AppController app) {
+    public static void openAppsSheet(Context ctx, AppController app) {
         SidraTheme theme = app.theme();
+        LinearLayout wrap = new LinearLayout(ctx);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+
+        EditText search = styledInput(ctx, theme, theme.t("بحث في التطبيقات...", "Search TV apps..."), "");
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.bottomMargin = SidraTokens.dp(ctx, 12);
+        wrap.addView(search, slp);
+
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);
         TextView loading = new TextView(ctx);
         loading.setText(theme.t("جارٍ تحميل تطبيقات التلفزيون...", "Loading TV apps..."));
         loading.setTextColor(SidraTokens.INK_2);
         list.addView(loading);
-        Dialog dlg = SidraBottomSheet.show(ctx, theme, theme.t("تطبيقات التلفزيون", "TV Applications"), list);
+        wrap.addView(list);
 
-        app.api().getApps(app.currentIp(), r -> {
+        Dialog dlg = SidraBottomSheet.show(ctx, theme, theme.t("تطبيقات التلفزيون", "TV Applications"), wrap);
+        JSONArray[] allItems = new JSONArray[1];
+
+        Runnable renderList = () -> {
             list.removeAllViews();
-            JSONArray items = r != null ? r.optJSONArray("items") : null;
+            String q = search.getText().toString().trim().toLowerCase();
+            JSONArray items = allItems[0];
             if (items == null || items.length() == 0) {
                 loading.setText(theme.t("لا توجد تطبيقات متاحة", "No apps available"));
                 list.addView(loading);
                 return;
             }
-            for (int i = 0; i < Math.min(items.length(), 25); i++) {
+            int shown = 0;
+            for (int i = 0; i < items.length() && shown < 30; i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null) continue;
                 String name = it.optString("n", ""), pkg = it.optString("p", "");
+                if (!q.isEmpty() && !name.toLowerCase().contains(q) && !pkg.toLowerCase().contains(q)) continue;
+                shown++;
                 SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "squares_four", name, "\u2068" + pkg + "\u2069",
                     theme.t("تشغيل", "Open"), v -> {
                         app.api().launchApp(app.currentIp(), pkg, res -> app.toast(theme.t("تم تشغيل ", "Opened ") + name));
@@ -309,10 +338,21 @@ public final class RemoteScreen {
                 lp.bottomMargin = SidraTokens.dp(ctx, 10);
                 list.addView(row, lp);
             }
+        };
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { renderList.run(); }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        app.api().getApps(app.currentIp(), r -> {
+            allItems[0] = r != null ? r.optJSONArray("items") : null;
+            renderList.run();
         });
     }
 
-    private static void openRadioSheet(Context ctx, AppController app) {
+    public static void openRadioSheet(Context ctx, AppController app) {
         SidraTheme theme = app.theme();
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);

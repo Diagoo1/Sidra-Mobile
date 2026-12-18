@@ -84,7 +84,7 @@ public final class MainActivity extends Activity implements AppController {
         mainScroll.setClipToPadding(false);
         mainContent = new FrameLayout(this);
         int hp = SidraTokens.dp(this, 16);
-        mainContent.setPadding(hp, SidraTokens.dp(this, 14), hp, SidraTokens.dp(this, 118));
+        mainContent.setPadding(hp, SidraTokens.dp(this, 14), hp, SidraTokens.dp(this, 140));
         mainScroll.addView(mainContent, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         shellColumn.addView(mainScroll, new LinearLayout.LayoutParams(
@@ -93,11 +93,20 @@ public final class MainActivity extends Activity implements AppController {
         rootBg.addView(shellColumn, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        // Soft bottom fade scrim behind floating dock so scrolling content cleanly fades above dock
+        View dockScrim = new View(this);
+        dockScrim.setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0x0008191E, 0xCC08191E, 0xF508191E}
+        ));
+        rootBg.addView(dockScrim, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 118), Gravity.BOTTOM));
+
         dockSlot = new FrameLayout(this);
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         int dm = SidraTokens.dp(this, 16);
-        dlp.setMargins(dm, 0, dm, SidraTokens.dp(this, 14));
+        dlp.setMargins(dm, 0, dm, SidraTokens.dp(this, 16));
         rootBg.addView(dockSlot, dlp);
 
         fullOverlay = new FrameLayout(this);
