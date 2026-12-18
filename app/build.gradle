@@ -1,0 +1,16 @@
+plugins { id "com.android.application" }
+android {
+ namespace "com.sidra.mobile"
+ compileSdk 34
+ buildTypes { release { signingConfig signingConfigs.debug } }
+ androidResources { noCompress += ["bin"] }
+ defaultConfig {
+  applicationId "com.sidra.mobile"
+  minSdk 28
+  targetSdk 34
+  versionCode 11
+  versionName "0.11-preview"
+ }
+}
+
+

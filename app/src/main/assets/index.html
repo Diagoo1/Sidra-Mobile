@@ -1,0 +1,1196 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+@font-face{font-family:s;src:url(SidraPro-Regular.ttf)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#08191e;color:#f7faf5;font:17px s,sans-serif;--a:#a2ebd8;--g:#ffda93}
+main{margin:auto;max-width:480px;min-height:100vh;padding:20px 24px 26px;text-align:center;display:flex;flex-direction:column;background:radial-gradient(ellipse 85% 40% at 50% 30%,#164043,transparent)}
+header,.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:10px}.brand{font-size:24px;font-weight:bold}img{width:38px;height:38px;object-fit:contain}
+button,input{font:inherit;color:inherit;border:1px solid #a1fbea19;background:#c1ffee0b;border-radius:32px;min-height:56px;width:100%;justify-content:center;transition:transform .17s,background .2s;cursor:pointer}
+button:active{transform:scale(.93);background:#8bdbc635}
+header button{width:auto;min-width:44px;min-height:44px;font-size:15px;padding:0 14px}
+.primary{background:linear-gradient(120deg,#ffe4ae,#edba68);color:#322511;font-weight:bold;box-shadow:0 9px 32px #ffc36e16}
+.link{color:var(--a);background:none;border:0;font-size:15px;min-height:44px}
+section{animation:enter .56s cubic-bezier(.2,.8,.2,1) both;margin:auto 0}
+h1{font-size:clamp(29px,8.4vw,39px);margin:12px 0 5px;line-height:1.28}
+p{color:#abc3c6;line-height:1.65;margin:0 auto 24px;max-width:310px;font-size:16px}
+small{color:var(--a);font-size:14px}
+footer{display:grid;gap:11px;margin-top:16px;animation:enter .6s .1s both}
+.art{width:100%;height:clamp(195px,35vh,335px);overflow:visible}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+.float{animation:float 5s ease-in-out infinite}.ring{animation:ring 3.6s infinite ease-out;transform-origin:190px 135px}
+@keyframes ring{from{transform:scale(.66);opacity:.7}to{transform:scale(1.12);opacity:0}}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes enter{from{opacity:0;transform:translateY(18px) scale(.98)}}
+.steps{display:flex;gap:6px;margin:18px 0}.steps i{height:4px;background:#294047;border-radius:5px;flex:1}.steps .on{background:var(--a);animation:enter .35s}
+input{direction:ltr;text-align:center;font-size:25px;border-radius:18px;background:#112b31;height:68px;outline-color:var(--a)}
+#msg{min-height:32px;color:var(--g);font-size:15px;margin-top:8px}
+.pad{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:min(74vw,36vh,310px);aspect-ratio:1;margin:20px auto 28px;border-radius:100%;background:linear-gradient(155deg,#294c51,#10282f);border:1px solid #88daca44;box-shadow:0 18px 34px #0005,inset 0 2px 3px #c6ffff16}
+.pad button{background:transparent;border:0;min-height:0;border-radius:100%}.pad button:active,.row button:active{background:#88daca44}
+.pad .ok{background:linear-gradient(145deg,#beffeb,#6fbeb3);color:#0b292c;box-shadow:0 0 0 7px #081c21,0 8px 22px #0008;font-weight:bold;font-size:23px}
+.row{direction:ltr;margin:12px auto;max-width:336px}.row button{height:60px}.vol{background:#122b31;border-radius:40px}.vol button{background:none;border:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@font-face{font-family:s;font-weight:600;src:url(SidraPro-SemiBold.ttf)}
+@font-face{font-family:s;font-weight:700;src:url(SidraPro-Bold.ttf)}
+body{overflow-x:hidden}
+button,small{font-weight:600}
+h1{font-size:clamp(28px,8vw,36px);letter-spacing:normal;margin:14px auto 9px}
+p{font-size:16px;line-height:1.7}
+section,footer,.steps .on{animation:none}
+.art{display:block;height:clamp(195px,34vh,320px);stroke:none}
+.preview{display:inline-flex;align-items:center;gap:7px;background:#96dfca10;padding:6px 14px;border-radius:24px;font-size:13px}
+.preview:before{content:'';width:6px;height:6px;background:var(--a);border-radius:50%}
+.art text{font-weight:600}
+.oldUI,.newUI,.transfer,.check{transform-box:fill-box;transform-origin:center;animation:removeUI 7s cubic-bezier(.4,0,.2,1) infinite}
+.newUI{animation-name:installUI}.transfer{animation-name:transfer}.check{animation-name:check}
+@keyframes removeUI{0%,21%,100%{opacity:1;transform:none}35%,89%{opacity:0;transform:translateY(-15px) scale(.88)}}
+@keyframes installUI{0%,37%,100%{opacity:0;transform:translateY(14px) scale(.95)}53%,89%{opacity:1;transform:none}}
+@keyframes transfer{0%,26%,52%,100%{opacity:0;transform:translate(116px,77px) scale(.45)}29%{opacity:1}44%{opacity:1;transform:translate(0,0) scale(1.12)}51%{opacity:0;transform:scale(.6)}}
+@keyframes check{0%,48%,95%,100%{opacity:0;transform:scale(.5)}56%,89%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.oldUI,.transfer{display:none}}
+.deck{position:relative;direction:ltr;width:min(100%,345px);margin:28px auto 45px}
+.panel{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:#091b22;padding:15px;border:3px solid #699394;border-radius:16px;box-shadow:0 20px 50px #0005}
+.panel i{aspect-ratio:1.45;background:#1b343e;border-radius:5px;transition:background .3s}
+.panel .filled{background:linear-gradient(140deg,#b2f3df,#429b94);animation:land .47s cubic-bezier(.2,.85,.28,1.2) both}
+.panel .filled:nth-child(3n){background:linear-gradient(140deg,#ffe5ad,#d69550)}
+@keyframes land{from{transform:translate(28px,44px) scale(.25) rotate(12deg);opacity:0}}
+.handset{position:absolute;bottom:-34px;right:6px;border:2px solid #86a7a5;border-radius:16px;background:#0b2029;padding:12px 5px;width:68px;box-shadow:0 8px 24px #0007;font-size:14px;color:var(--a)}
+.handset img{display:block;margin:4px auto 10px}
+#devices button{margin:8px 0;justify-content:space-between;padding:10px 16px;font-size:14px;overflow-wrap:anywhere}
+#devices b{direction:ltr;color:var(--a)}
+#stages{font-size:15px;text-align:start;line-height:2;color:#9cb6bb}
+#stages div:before{content:'○';display:inline-block;width:24px}
+#stages .done:before{content:'✓';color:var(--a)}
+#stages .current{color:var(--g)}
+#stages .current:before{content:'●';animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.supply{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin:0 2px 5px}
+.supply i{height:5px;border-radius:2px;background:var(--a);transition:transform .25s,opacity .25s}
+.supply .sent{opacity:.1;transform:translateY(-4px) scale(.45)}
+.panel.ready i{background:#234740;animation:none}
+.panel.ready{position:relative}
+.panel.ready:after{content:"";position:absolute;inset:12%;background:url(logo.png) center/contain no-repeat;animation:enter .38s both}
+@media(prefers-reduced-motion:reduce){.panel .filled,.panel.ready:after{animation:none}.supply i{transition:none}}
+.scene{position:relative;isolation:isolate;aspect-ratio:16/9;border:3px solid #638483;border-radius:19px;box-shadow:0 22px 42px #0006;overflow:hidden;background:#162926;margin:18px 0 26px}
+.scene:before{content:"";position:absolute;inset:-4%;background:linear-gradient(#10201b22,#00101788),url(scene.jpg) center/cover;z-index:-1;animation:pan 14s ease-in-out infinite alternate}
+@keyframes pan{to{transform:scale(1.13) translateX(2%)}}
+.scene.hold:before{animation-play-state:paused}
+.scene .clock{font-size:clamp(25px,10vw,50px);position:absolute;top:12%;inset-inline-start:7%;text-shadow:0 2px 12px #0007;direction:ltr}
+.scene img{position:absolute;top:14%;right:7%;width:32px;height:32px}
+.scene .clock{left:7%;right:auto}
+.shelf{position:absolute;bottom:10%;display:flex;gap:6px;left:5%;width:90%;padding:7px;border-radius:13px;background:#00151c77;backdrop-filter:blur(9px)}
+.shelf button{flex:1;min-width:0;min-height:0;aspect-ratio:1.14;border:0;border-radius:8px;font-size:17px;font-weight:bold;padding:0;background:linear-gradient(145deg,var(--hue),#17232e);transition:opacity .35s,transform .4s,box-shadow .35s}
+.shelf button.spot{transform:translateY(-8px) scale(1.08);box-shadow:0 0 0 2px white,0 5px 25px #ffda9380}
+.hold .shelf button:not(.spot){opacity:.48}
+.shelf button:disabled{opacity:1}.shelf .gone{filter:grayscale(1);opacity:.38;text-decoration:line-through}
+#chooser{text-align:start;display:grid;gap:6px;max-height:26vh;overflow:auto;padding:4px}
+#chooser button{border-radius:17px;min-height:50px;text-align:start;justify-content:space-between;padding:7px 16px;font-size:15px}
+#chooser button.active{background:#a2ebd81c;border-color:#a2ebd855}
+#chooser span{overflow-wrap:anywhere}
+#chooser b{color:var(--a);white-space:nowrap;font-weight:normal}
+#chooser b.off{color:var(--g)}
+#focusInfo{min-height:28px;font-size:17px;color:var(--g);overflow-wrap:anywhere}
+#choice{display:flex;gap:9px;margin:8px 0 14px}
+#choice button{min-height:45px;font-size:15px}
+#choice button:first-child{background:#b6f4e321;color:var(--a)}
+#choice button[disabled],button:disabled{opacity:.4;pointer-events:none}
+#summary{display:grid;gap:8px;max-height:35vh;overflow:auto}
+#summary div{display:flex;justify-content:space-between;padding:12px;background:#fff1;border-radius:15px;overflow-wrap:anywhere;gap:12px}
+#summary b{color:var(--g);flex-shrink:0}
+#edit h1{font-size:27px}
+#edit p{font-size:14px;margin-bottom:7px}
+#edit #msg{min-height:0}
+.fly{position:fixed;z-index:4;pointer-events:none;background:var(--g);box-shadow:0 0 18px #efcd90;border-radius:5px}
+.panel{position:relative;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff1c,transparent 65%);animation:glint 2.2s ease infinite}
+@keyframes glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.panel.ready{background:linear-gradient(#0f252680,#0f252690),url(scene.jpg) center/cover}
+.panel.ready i{opacity:0}
+.panel.ready:after{inset:24%}
+@media(prefers-reduced-motion:reduce){.scene:before,.panel:before{animation:none}}
+main{min-height:100svh}
+button{touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+#devices button{animation:arrive .43s both;justify-content:space-between;gap:12px;text-align:start}
+#devices b{direction:ltr;flex-shrink:0}
+@keyframes arrive{from{opacity:0;transform:translateY(12px) scale(.97)}}
+#devices:empty{margin:14px auto;display:grid;place-items:center;position:relative;height:94px;width:94px;border-radius:50%;background:radial-gradient(circle,#a2ebd83b 6%,transparent 8%,transparent 34%,#a2ebd826 36%,transparent 38%,transparent 66%,#a2ebd82b 68%,transparent 71%)}
+#devices:empty:before,#devices:empty:after{content:"";position:absolute;inset:4px;border-radius:100%;border:1px solid var(--a);animation:pulse 2s infinite}
+#devices:empty:after{animation-delay:1s}
+@keyframes pulse{0%{transform:scale(.17);opacity:1}100%{transform:scale(1.25);opacity:0}}
+#devices.finished:empty:after,#devices.finished:empty:before{animation:none;opacity:.15}
+#stages .current{animation:arrive .32s both}
+#stages .done:before{color:var(--a)}
+.remoteFace{padding:4px 0;max-width:345px;margin:auto}
+.remoteFace h1{font-size:26px;margin:8px auto 0}
+#connection{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:2px 14px;gap:9px;border-radius:22px;color:#b9eee2;background:#78bfb817;font-size:14px}
+#connection:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+#connection.lost{color:#ffce90}
+.remoteFace .pad{position:relative;isolation:isolate;width:min(66vw,34vh,280px);margin:18px auto 20px;background:linear-gradient(150deg,#2b5358,#122c34 56%,#10242b);box-shadow:inset 0 2px 2px #e0ffff24,inset 0 -6px 16px #07131766,0 14px 35px #00121688;animation:arrive .55s both}
+.pad:before{content:"";position:absolute;inset:7%;border-radius:100%;border:1px solid #bafcee14;pointer-events:none}
+.remoteFace .pad button{z-index:1}
+.remoteFace .row{margin:10px auto;animation:arrive .46s .1s both}
+.remoteFace .row button{height:52px;min-height:46px;border-radius:24px}
+.remoteFace .row.vol{margin:14px auto 0;background:#122a32;border:1px solid #c1ffee14}
+#sound{direction:ltr;display:flex;align-items:center;gap:12px;margin:4px auto 0;width:92%;font-size:13px;color:var(--a);min-height:22px}
+#sound i{display:block;height:4px;background:#a2ebd820;flex:1;border-radius:12px}
+#sound b{height:100%;display:block;width:0;border-radius:inherit;background:linear-gradient(90deg,#6cb6ac,#b4f8df);transition:width .32s ease}
+#sound span{min-width:35px}
+#sound.muted b{background:#ffda93}
+#sound[hidden]{display:none}
+#msg{transition:color .24s;min-height:23px}
+#msg:empty{margin:0;min-height:0}
+.remoteFace #msg{min-height:22px;margin:6px auto 0;font-size:14px}
+.remoteFace .row svg,.remoteFace .pad svg{width:25px;height:25px}
+.rmActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px auto 0;animation:arrive .46s .15s both}
+:root{--gold:#edc478;--ink:#e8f5f2}
+.rmActions button{min-height:46px;border-radius:16px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;background:#163038;border:1px solid #c1ffee1c;color:var(--ink)}
+.rmCard{margin:14px auto 0;padding:12px;border-radius:18px;background:#122a32;border:1px solid #c1ffee14;text-align:start;animation:arrive .46s .2s both}
+.rmTabs{display:flex;gap:6px;margin-bottom:10px}
+.rmTabs button{flex:1;min-height:36px;border-radius:12px;font-size:13px;background:transparent;border:1px solid #c1ffee1c;color:var(--ink)}
+.rmTabs button.on{background:var(--gold);color:#10242b;border-color:var(--gold);font-weight:700}
+.rmCard input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #c1ffee22;background:#0c1e24;color:var(--ink);font-size:14px;margin-bottom:8px}
+.rmChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.rmChips button{width:auto;flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:10px;font-size:13px;background:#18333b;border:1px solid #c1ffee18;color:var(--ink)}
+.rmChips button.on{background:var(--gold);color:#10242b;border-color:var(--gold);font-weight:700}
+.rmGo{width:100%;min-height:42px;border-radius:14px;background:var(--gold);color:#10242b;font-weight:700;font-size:14px;border:0}
+.cardBox,.slot{transition:transform .24s cubic-bezier(.2,.8,.2,1),width .24s cubic-bezier(.2,.8,.2,1),height .24s cubic-bezier(.2,.8,.2,1)}
+#chModal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(6,16,20,.78);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;z-index:120}
+#chModal.up{display:flex;animation:arrive .22s ease-out both}
+#chPanel{width:min(480px,100%);height:86vh;background:#10242b;border-top:1px solid #edc47844;border-radius:22px 22px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
+#chTop{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--gold);font-size:16px}
+#chClose{width:auto;flex-shrink:0;min-height:36px;padding:0 14px;border-radius:10px;background:#18333b;color:var(--ink);border:0}
+#chTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+#chTabs button{width:auto;flex-shrink:0;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:12px;font-size:13px;background:#163038;border:1px solid #c1ffee1c;color:var(--ink)}
+#chTabs button.on{background:var(--gold);color:#10242b;border-color:var(--gold);font-weight:700}
+#chBody{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:24px}
+.chHead{font-size:13px;font-weight:700;color:var(--gold);margin:10px 2px 2px}
+.chRow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:#163038;border:1px solid #c1ffee14;color:var(--ink);text-align:start;font-size:14px}
+.chRow i{font-style:normal;width:28px;height:28px;border-radius:9px;background:#edc47822;color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.chGroup{padding:10px 12px;border-radius:14px;background:#142c34;border:1px solid #c1ffee12}
+.chLabel{font-size:13px;margin-bottom:8px;opacity:.9}
+#chBody input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #c1ffee22;background:#0c1e24;color:var(--ink);font-size:14px}
+@media(prefers-reduced-motion:reduce){.cardBox,.slot,#sound b,.rmActions,.rmCard,#rmSheet.up,#chModal.up{animation:none!important;transition:none!important}}
+#rmSheet{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(6,16,20,.72);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;z-index:99}
+#rmSheet.up{display:flex;animation:arrive .22s ease-out both}
+#rmPanel{width:min(440px,100%);max-height:76vh;background:#122a32;border-top:1px solid #edc47844;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+#rmHead{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--gold)}
+#rmFind{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #c1ffee22;background:#0c1e24;color:var(--ink);font-size:14px}
+#rmList{overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:52vh}
+#rmList button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#18333b;border:1px solid #c1ffee14;color:var(--ink);text-align:start;font-size:14px}
+#rmList i{font-style:normal;width:32px;height:32px;border-radius:10px;background:#edc47826;color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+#choice,#summary div{animation:arrive .3s both}
+@media(max-height:720px){main{padding:12px 18px 14px}.remoteFace .pad{margin:12px auto;width:min(60vw,31vh)}.remoteFace .row button{height:46px}.remoteFace h1{font-size:23px}.remoteFace .row{margin:6px auto}header{margin-bottom:6px}footer{margin-top:7px;gap:5px}#chooser{max-height:22vh}.art{height:clamp(135px,26vh,225px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.pairInput{letter-spacing:.52em;padding-left:.52em;font-size:31px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .25s,background .25s}
+.pairInput.complete{border-color:#8ee9cb95;background:#133c3f}
+.pairInput:focus{outline:none;box-shadow:0 0 0 3px #91dfcc20}
+.codeMeter{margin:10px auto;display:flex;width:120px;gap:6px;direction:ltr}
+.codeMeter i{flex:1;background:#ffffff20;border-radius:8px;height:4px}
+.codeMeter i.on{background:var(--a);animation:arrive .28s both}
+.pending:before{content:"";display:inline-block;vertical-align:middle;margin-inline-end:10px;height:12px;width:12px;border:2px solid #a2ebd844;border-top-color:var(--a);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.pending:before{animation:none}}
+@supports not (aspect-ratio:1){
+ .pad,.remoteFace .pad{width:62vw;height:62vw;max-width:260px;max-height:260px}
+ .scene{height:47vw;max-height:246px}
+ .panel i{height:7vw;max-height:32px}
+ .shelf button{height:11vw;max-height:52px}
+ .shelf{display:flex;justify-content:space-around}
+ .shelf button{margin:0 2px}
+ .scene .clock{font-size:32px}
+ .art{height:29vh}
+ button svg{margin:0 5px}
+ h1{font-size:29px}
+ .deck{width:96%}
+ #devices button{display:flex}
+ #choice button{margin:0 3px}
+ .row button{margin:0 3px}
+}
+main{padding:18px 22px 30px}
+header{margin-bottom:20px}
+header button{min-width:48px;min-height:48px}
+.brand{display:grid;grid-template-columns:auto auto;grid-gap:12px}
+button{touch-action:manipulation;padding:10px 16px;line-height:1.45;transition:background .18s,transform .16s}
+button:active{transform:scale(.975)}
+button.link{min-height:48px}
+footer{grid-gap:14px;margin-top:20px}
+h1{margin:14px auto 10px;line-height:1.35}
+p{margin-bottom:18px}
+.art{height:30vh;max-height:280px;min-height:162px;margin-bottom:16px}
+[data-page="0"] footer{margin-top:6px}
+.trials{display:grid;grid-template-columns:1fr 1fr;grid-gap:12px;border-top:1px solid #ffffff14;padding-top:16px;margin-top:6px}
+.trials button{background:#102b32;font-size:15px;border-radius:20px;color:var(--a);padding:10px 6px}
+.remoteFace .row,#choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:14px}
+.remoteFace .row,.remoteFace .pad{animation:none}
+.remoteFace .row button,#choice button{margin:0;min-height:52px}
+.remoteFace .row button{padding:0}
+.remoteFace .row.vol{padding:4px;margin-top:16px}
+.remoteFace .pad{height:62vw;width:62vw;max-height:260px;max-width:260px;margin:22px auto 26px}
+.remoteFace .pad button{padding:0;touch-action:none}
+.remoteFace .pad button:active,.remoteFace .row button:active{transform:none}
+.remoteFace .pad .ok{box-shadow:0 0 0 5px #081c21,0 6px 20px #0006}
+#sound[hidden]{visibility:hidden;display:flex}
+#sound{margin-top:10px;display:grid;grid-template-columns:1fr auto}
+#choice{grid-template-columns:1fr 1fr;min-height:52px;margin:10px auto 16px}
+#choice:empty{display:none}
+#chooser{grid-gap:12px;padding:4px 2px;max-height:29vh}
+#chooser button{min-height:56px;padding:10px 16px}
+#chooser b,#devices b{margin-inline-start:14px}
+#edit p{margin-bottom:10px}
+.scene{margin:16px auto 20px}
+.scene:before{animation:none;top:0;left:0;bottom:0;right:0}
+#edit .scene{max-width:360px}
+#edit #msg:empty{display:none}
+#edit .selection{display:grid;align-content:center;min-height:102px}
+#edit .selection #choice{margin:8px 0 0}
+#edit #chooser{margin-top:10px}
+#devices button{margin-bottom:14px}
+#devices:empty:before,#devices:empty:after{top:4px;right:4px;bottom:4px;left:4px}
+#stages div{padding:5px 0}
+#stages .current:before,.panel:before{animation:none}
+.panel:before{display:none}
+.panel .filled{animation:none}
+.panel i{transition:background-color .2s,opacity .24s}
+.fly{pointer-events:none}
+[data-page="8"] h1{font-size:25px;min-height:68px;display:grid;align-content:center}
+.steps,.codeMeter{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:8px}
+[data-page="4"] .steps{display:none}
+[data-page="4"] .art,[data-page="3"] .art{height:25vh}
+@media(max-height:720px){
+ main{padding:12px 18px 24px}header{margin-bottom:12px}
+ .remoteFace .pad{max-width:205px;max-height:205px;margin:15px auto 18px}
+ .art{height:25vh;min-height:130px}h1{font-size:26px}
+ #edit p{font-size:14px}#edit .scene{height:36vw;max-height:175px}
+}
+[data-page="10"] footer{margin-top:12px}
+[data-page="10"] header{margin-bottom:10px}
+#edit h1{margin:5px auto;font-size:26px}
+#edit .scene{margin:12px auto 10px;max-height:22vh}
+#edit .selection{min-height:90px}
+#edit #chooser{max-height:20vh}
+#edit p{font-size:14px;margin-bottom:8px}
+#edit>small{display:none}
+[data-page="5"] footer{margin-top:8px}
+.oldUI,.newUI,.transfer,.check{animation-duration:4.6s;animation-iteration-count:1;animation-fill-mode:both}
+@keyframes removeUI{0%,24%{opacity:1;transform:none}45%,100%{opacity:0;transform:translateY(-9px) scale(.96)}}
+@keyframes installUI{0%,33%{opacity:0;transform:translateY(9px) scale(.97)}55%,100%{opacity:1;transform:none}}
+@keyframes check{0%,50%{opacity:0;transform:scale(.72)}61%,100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.oldUI,.transfer{display:none}.newUI,.check{opacity:1}}
+button:focus-visible{outline:2px solid var(--accent,#dce1e9);outline-offset:2px}
+button:focus:not(:focus-visible){outline:none;box-shadow:none}
+#chooser button.active{border-color:#a2ebd88c;background:#1c4146;box-shadow:none}
+.shelf button.spot:focus{box-shadow:0 0 0 2px white,0 5px 25px #ffda9344}
+[data-page="13"]{padding:12px 16px 24px}
+[data-page="13"] header{margin-bottom:12px}
+[data-page="13"] section{margin:0}
+[data-page="13"] footer{margin-top:auto;padding-top:12px}
+#designer{text-align:start}
+#designer button,#designer select{font:600 14px s,sans-serif;color:#e8f6f5;min-height:48px;padding:8px;border-radius:17px;line-height:1.45;overflow-wrap:anywhere}
+#designer select{background:#16343d;width:100%;border:1px solid #ffffff17;margin:5px 0 10px}
+#designer button.active{color:#b8f6e7;border-color:#9eead75c;background:#204448}
+#designer button svg{width:19px;height:19px;flex:none}
+#designer h2{font-size:17px;margin:15px 0 9px}
+#designer small{font-size:13px;display:block;line-height:1.6;color:#b1ccce;margin:6px 0}
+#designer .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px;margin-bottom:10px}
+#designer .trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+#designer .tabs{padding:4px;background:#05161c;border-radius:20px;grid-gap:4px}
+#designer .tabs button:not(.active){border-color:transparent;background:none}
+#designer .board{position:relative;direction:ltr;border-radius:16px;overflow:hidden;background:linear-gradient(0deg,#02151ad9,#12233233),url(scene.jpg) center/cover;box-shadow:inset 0 0 0 1px #ffffff34}
+#designer .board:before{content:"";display:block;padding-top:56.25%}
+#designer .tile,.decor{position:absolute;display:flex;align-items:center;justify-content:center;line-height:1.15;text-align:center;overflow:hidden;color:white;text-shadow:0 1px 4px #000}
+#designer .tile{font-size:10px;min-height:0;touch-action:none;user-select:none;padding:0;border:1px solid #ffffff45;background:#13283399;border-radius:7px}
+#designer .tile.pick{border-color:white;box-shadow:0 0 0 1px white;background:#38605cbf;z-index:2}
+#designer .tile.bad{border-color:#ffd192;box-shadow:0 0 0 2px #ed8555}
+#designer .tile i{position:absolute;right:2px;bottom:2px;width:6px;height:6px;border-right:2px solid white;border-bottom:2px solid white}
+#designer .decor{font-size:10px;white-space:pre-line}
+#designer .dock{border-radius:8px;background:#ffffff20;padding:3px;display:grid;grid-gap:5px}
+.dock i{background:#99dacd;border-radius:5px;height:100%}.dock i:nth-child(2n){background:#fff2de}.dock i:nth-child(3n){background:#919fc0}
+#designer .range{display:grid;grid-template-columns:72px 1fr 38px;align-items:center;font-size:14px;grid-gap:8px}
+#designer input[type=range]{min-height:44px;padding:0;margin:0;accent-color:#9edacb;min-width:0}
+#designer .notice{color:#ffda93;text-align:center;min-height:22px;margin:5px 0}
+#designer .thumb{display:block;height:52px;width:100%;border-radius:11px;object-fit:cover;margin-bottom:6px}
+#designer .option{display:block}
+#designer .sign{color:var(--a);font-size:17px}
+#designer .stage{position:sticky;top:0;background:#0b2129;z-index:3;border-radius:16px}
+#designer .bottom{margin-top:16px}
+#designer .danger{color:#ffc9ac}
+#designer .pair{display:flex;align-items:center;justify-content:space-between}
+#designer .pair button{width:auto;padding:6px 14px}
+#designer .track{background:#142f38;border-radius:14px;padding:10px;margin:12px 0}
+#designer .track b{color:#ffd897}
+@media(max-height:510px){#designer .stage{position:relative;max-width:330px;margin:auto}}
+
+[data-page="13"] footer{position:sticky;bottom:0;background:#08191e;padding:8px 0;z-index:5}
+[data-page="13"] #msg:not(:empty){position:sticky;bottom:76px;background:#102c34;border-radius:15px;padding:8px;z-index:6}
+[data-page="13"] #msg:empty{min-height:0}
+#designer .decor{color:var(--tint)}
+#designer .blur .tile{backdrop-filter:blur(5px)}
+#designer .board:not(.blur) .tile{background:#11232a44}
+#designer .board .tile{transition:background .18s}
+#designer .tile.pick{box-shadow:0 0 0 1px white}
+#designer .tile.pick.bad{box-shadow:0 0 0 2px #ed8555}
+
+
+</style><link rel="stylesheet" href="ui.css"><main></main><script>
+const root=document.querySelector('main'),paths={
+tv:'M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M8 21h8',
+remote:'M9 2h6q2 0 2 2v16q0 2-2 2H9q-2 0-2-2V4q0-2 2-2M10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 16h2',
+left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',
+back:'M9 5l-6 6 6 6M3 11h12q6 0 6 7',home:'M3 10l9-8 9 8v11h-6v-7H9v7H3Z',menu:'M4 6h16M4 12h16M4 18h16',mute:'M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5',plus:'M4 12h16M12 4v16',minus:'M4 12h16'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+function art(label){
+ const home=page===0
+ const tiles=Array.from({length:5},(_,i)=>`<g transform="translate(${43+i*46} 142)"><rect width="40" height="27" rx="6" fill="${['#f4c27d','#7ed9c8','#94bdea','#beaafa','#98ded8'][i]}"/><path d="${paths[['home','tv','remote','menu','plus'][i]]}" transform="translate(12 5) scale(.7)" stroke="#14343e" fill="none"/></g>`).join('')
+ return `<svg class="art" viewBox="0 0 380 262" aria-hidden="true">
+ <defs><linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#c3f6e9"/><stop offset=".45" stop-color="#25414b"/><stop offset="1" stop-color="#8fb9ba"/></linearGradient>
+ <linearGradient id="sky" x2=".3" y2="1"><stop stop-color="#143449"/><stop offset=".62" stop-color="#438482"/><stop offset="1" stop-color="#ebac64"/></linearGradient>
+ <clipPath id="screen"><rect x="23" y="24" width="318" height="175" rx="9"/></clipPath></defs>
+ <g fill="#64838a"><path d="M84 201l-17 16h15l16-16M270 201l17 16h-15l-16-16"/></g>
+ <rect x="16" y="17" width="332" height="190" rx="15" fill="#07191d" stroke="url(#glass)" stroke-width="2"/>
+ <g clip-path="url(#screen)" direction="ltr">
+ <rect x="23" y="24" width="318" height="175" fill="#102432"/>
+ <g class="${home?'newUI':''}">
+ <rect x="23" y="24" width="318" height="175" fill="url(#sky)"/>
+ <circle cx="294" cy="62" r="20" fill="#ffdf9d"/>
+ <path fill="#286061" d="M20 175L118 91L174 142L209 111L250 134L299 84L345 120V200H20Z"/>
+ <path fill="#123942" d="M20 127Q138 187 205 146T345 118V200H20Z"/>
+ <text id="screenLabel" x="162" y="103" text-anchor="middle" fill="#fff" font-size="37">${home?'07:24':page===1?'Wi-Fi':page===7?'Sidra TV':label}</text>
+ ${home?tiles+'<image href="logo.png" x="39" y="36" width="26" height="26"/>':''}
+ </g>
+ ${home?`<g class="oldUI"><rect x="40" y="41" width="282" height="85" rx="9" fill="#463350"/><circle cx="268" cy="81" r="35" fill="#865071"/><path d="M261 68l21 13-21 13z" fill="#ffc1b4"/><text x="99" y="83" text-anchor="middle" font-size="18" fill="#ffdac9">${t('إعلان','Sponsored')}</text><path stroke="#cca3bb" stroke-width="5" d="M61 98h85M61 109h55"/>${tiles}</g>`:''}
+ </g>
+ <g transform="translate(279 103)"><rect width="86" height="154" rx="17" stroke="url(#glass)" stroke-width="2.6" fill="#061419"/><rect x="5" y="5" width="76" height="144" rx="13" fill="#153139"/><rect x="30" y="9" width="26" height="4" rx="2" fill="#061419"/>
+ <image href="logo.png" x="24" y="22" width="38" height="38"/>
+ ${home?`<g font-size="12" text-anchor="middle"><g class="oldUI" fill="#ffc1b4"><text x="43" y="84">${t('إخفاء الإعلان','Hide ad')}</text><path d="M32 103h22" stroke="#ffad98" stroke-width="4"/></g><g class="newUI" fill="#a2ebd8"><text x="43" y="84">${t('إضافة سِدرة','Add Sidra')}</text></g><path class="check" d="M33 104l7 7 14-15" stroke="#a2ebd8" stroke-width="4"/></g>`:`<circle cx="43" cy="93" r="26" fill="#284e54"/><circle cx="43" cy="93" r="12" fill="#a2ebd8"/>`}
+ <rect x="21" y="129" width="44" height="6" rx="3" fill="#efc883"/></g>
+ ${home?'<g class="transfer"><image href="logo.png" x="151" y="74" width="60" height="60"/></g>':''}</svg>`
+}
+
+let ar=navigator.language.startsWith('ar'),page=0,ip=window.Phone?Phone.saved():'',demo=false,id=0,pending={},from=0
+const t=(a,b)=>ar?a:b
+const btn=(label,act,c='')=>'<button class="'+c+'" onclick="'+act+'">'+label+'</button>'
+let phase=0,broken=false,scanTimer,openTimer,deviceSet=new Set()
+let apps=[],focusIndex=-1,busy=false,walk=false,walkTimer,remoteTimer,lastBlock=0
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+const $=s=>root.querySelector(s)
+const changed=()=>apps.filter(a=>a.hidden!==a.was)
+function model(list){apps=list.map(a=>({...a,was:a.hidden}));focusIndex=-1}
+function openStudio(){
+ if(demo){
+  model(['Music','Cinema','Live TV','Photos','Kids','Games','Radio'].map((n,i)=>({n,p:'app.'+i,hidden:i===6})))
+  go(10)
+ }else{model([]);go(10);layoutRequest(false)}
+}
+function layoutRequest(save){
+ if(busy||!window.Phone)return
+ const delta={}
+ if(save)changed().forEach(a=>delta[a.p]=a.hidden)
+ busy=true
+ root.querySelectorAll('footer button').forEach(b=>b.disabled=true)
+ say(save?t('بنطبّق اختياراتك…','Applying changes…'):t('بنقرأ قائمة التطبيقات…','Reading apps…'),true)
+ let i=++id
+ pending[i]=r=>{
+  busy=false
+  root.querySelectorAll('footer button').forEach(b=>b.disabled=false)
+  if(r.auth){from=0;go(4);return}
+  if(r.locked)return say(t('من إعدادات الريموت على التلفزيون، افتح «تخصيص سِدرة من الهاتف» لمدة ١٠ دقائق، ثم أعد المحاولة.','On your TV, enable Customize Sidra from phone in remote settings for 10 minutes, then retry.'))
+  if(!r.ok||!Array.isArray(r.items))return say(r.offline?t('تعذّر الاتصال. راجع الشبكة وأعد المحاولة.','Connection failed. Check Wi-Fi and retry.'):t('استخدم إصدار التلفزيون المرفق بالتطبيق ثم أعد المحاولة.','Install the included TV preview and retry.'))
+  if(save&&Object.keys(delta).some(k=>!r.items.some(a=>a.p===k&&a.hidden===delta[k])))return say(t('القائمة اتغيّرت. ارجع وحدّثها.','List changed. Refresh and review.'))
+  model(r.items)
+  go(save?12:10)
+  if(!save&&!apps.length)say(t('مفيش تطبيقات متاحة','No apps available'))
+ }
+ Phone.request(i,ip,'layout',save?JSON.stringify(delta):'')
+}
+function scene(){
+ return '<div class="scene"><span class="clock">'+new Date().toTimeString().slice(0,5)+'</span><img src="logo.png" alt=""><div class="shelf"></div></div>'
+}
+function appGlyph(a){
+ const key=(a.p+' '+a.n).toLowerCase()
+ const glyphs=[
+ [/music|audio|موسيقى/,'M9 17V6l11-3v12M9 17a3 3 0 1 1-3-3h3M20 15a3 3 0 1 1-3-3h3'],
+ [/movie|cinema|netflix|youtube|فيديو/,'M4 4h16v16H4z M10 8l6 4-6 4z'],
+ [/photo|gallery|صور/,'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 6 M14 9a1.4 1.4 0 1 1 0 .1'],
+ [/kid|أطفال/,'M12 3a9 9 0 1 0 .01 0M8 10v1m8-1v1M8 14q4 5 8 0'],
+ [/game|لعب/,'M6 6h12q2 0 3 6l1 6q-1 3-6-2H8q-5 5-6 2l1-6q1-6 3-6M6 11h4M8 9v4M15 12h.2M18 10h.2'],
+ [/radio|إذاع/,'M2 8h20v12H2zM4 8l14-6M8 11a3 3 0 1 0 .1 0M14 12h5m-5 4h3'],
+ [/tv|live|بث/,paths.tv]]
+ const pair=glyphs.find(g=>g[0].test(key))
+ return pair?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+pair[1]+'"/></svg>':''
+}
+function shelf(){
+ const rail=$('.shelf');rail.textContent=''
+ let list=apps.map((a,i)=>i).filter(i=>i===focusIndex||!apps[i].hidden)
+ let offset=Math.min(Math.max(0,list.indexOf(focusIndex)-2),Math.max(0,list.length-5))
+ list.slice(offset,offset+5).forEach(i=>{
+  const b=document.createElement('button')
+  b.dataset.index=i;b.innerHTML=appGlyph(apps[i]);if(!b.firstChild)b.textContent=Array.from(apps[i].n).slice(0,2).join('')
+  b.setAttribute('aria-label',apps[i].n)
+  b.style.setProperty('--hue',['#278479','#955478','#3a7394','#aa6f36','#6258ad'][i%5])
+  b.classList.toggle('gone',apps[i].hidden);b.classList.toggle('spot',i===focusIndex)
+  if(page===10)b.onclick=()=>choose(i);else b.disabled=true;rail.append(b)
+ })
+ $('.scene').classList.toggle('hold',focusIndex>=0)
+}
+function choose(i){
+ if(busy)return
+ focusIndex=i;shelf()
+ const selected=$('.spot')
+ if(selected&&!still())selected.animate([{transform:'translateY(0)'},{transform:'translateY(-8px) scale(1.08)'}],{duration:270,easing:'ease-out'})
+ $('#focusInfo').textContent=i<0?t('اختار تطبيق من المعاينة أو القائمة','Pick an app in the preview or list'):apps[i].n
+ $('#choice').innerHTML=i<0?'':btn(apps[i].hidden?t('إظهار','Show'):t('إخفاء','Hide'),'toggleItem()')+btn(t('إلغاء','Cancel'),'choose(-1)')
+ root.querySelectorAll('#chooser button').forEach((b,j)=>b.classList.toggle('active',i===j))
+}
+function fitList(){
+ if(page!==10||!$('#chooser')||!apps.length)return
+ const list=$('#chooser')
+ const available=innerHeight-list.getBoundingClientRect().top-scrollY-$('footer').offsetHeight-40
+ list.style.maxHeight=Math.max(126,Math.min(available,innerHeight*.33))+'px'
+}
+window.addEventListener('resize',fitList)
+function renderList(){
+ const list=$('#chooser'),top=list.scrollTop;list.textContent=''
+ apps.forEach((a,i)=>{
+  const b=document.createElement('button'),name=document.createElement('span'),state=document.createElement('b')
+  name.textContent=a.n;state.textContent=a.hidden?t('مخفي','Hidden'):t('ظاهر','Shown')
+  if(a.was!==a.hidden)state.textContent='• '+state.textContent
+  state.classList.toggle('off',a.hidden);b.append(name,state);b.onclick=()=>choose(i);list.append(b)
+ })
+ list.scrollTop=top
+ choose(focusIndex)
+ const review=$('#review')
+ review.disabled=!changed().length
+ review.textContent=t('مراجعة التغييرات','Review changes')+'  ·  '+changed().length
+}
+async function toggleItem(){
+ if(busy||focusIndex<0)return
+ busy=true
+ const a=apps[focusIndex],el=$('.spot')
+ if(el&&!still())await new Promise(resolve=>{const anim=el.animate(a.hidden?[{opacity:.25,transform:'translateY(18px) scale(.5)'},{opacity:1,transform:'translateY(-8px)'}]:[{opacity:1,transform:'translateY(-8px)'},{opacity:0,transform:'translateY(-33px) scale(.45)'}],{duration:400,easing:'cubic-bezier(.2,.75,.2,1)',fill:'forwards'});anim.onfinish=resolve;anim.oncancel=resolve;setTimeout(resolve,460)})
+ busy=false
+ if(page!==10)return
+ const positions=new Map(Array.from(root.querySelectorAll('.shelf button')).map(b=>[b.dataset.index,b.getBoundingClientRect().left]))
+ a.hidden=!a.hidden;focusIndex=-1;renderList()
+ if(!still())root.querySelectorAll('.shelf button').forEach(b=>{
+   const before=positions.get(b.dataset.index)
+   const dx=before===undefined?0:before-b.getBoundingClientRect().left
+   if(dx||before===undefined)b.animate([{transform:'translateX('+dx+'px)',opacity:before===undefined?0:1},{transform:'none',opacity:1}],{duration:285,easing:'cubic-bezier(.22,.7,.22,1)'})
+ })
+
+}
+function reviewChanges(){
+ for(const a of changed()){
+  const row=document.createElement('div'),name=document.createElement('span'),state=document.createElement('b')
+  name.textContent=a.n;state.textContent=a.hidden?t('إخفاء','Hide'):t('إظهار','Show')
+  row.append(name,state);$('#summary').append(row)
+ }
+}
+function applyChanges(){
+ if(demo){model(apps);go(12)}else layoutRequest(true)
+}
+function flyBlocks(pct){
+ const end=Math.floor(pct*24/100)
+ if(end<=lastBlock)return
+ if(!still()&&end-lastBlock<=6)for(let i=lastBlock;i<end;i++){
+  let a=root.querySelectorAll('.supply i')[i].getBoundingClientRect(),b=root.querySelectorAll('.panel i')[i].getBoundingClientRect()
+  const target=root.querySelectorAll('.panel i')[i]
+  target.animate([{opacity:.15},{opacity:1}],{duration:145,delay:270+(i-lastBlock)*12,fill:'backwards'})
+  const v=document.createElement('i');v.className='fly'
+  v.style.cssText='left:'+b.left+'px;top:'+b.top+'px;width:'+b.width+'px;height:'+b.height+'px'
+  document.body.append(v)
+  const x=a.left-b.left,y=a.top-b.top
+  v.animate([{opacity:1,transform:'translate('+x+'px,'+y+'px) scale(.16)'},{transform:'translate('+x*.45+'px,'+(y*.4-35)+'px) rotate(-14deg) scale(.65)'},{transform:'none',opacity:0}],{duration:390,fill:'backwards',delay:(i-lastBlock)*12,easing:'ease-in-out'}).onfinish=()=>v.remove()
+ }
+ lastBlock=end
+}
+function walkthrough(){
+ walk=true;demo=true;phase=percent=lastBlock=0;broken=false;go(8)
+ let i=0
+ function advance(){
+  if(page!==8||!walk)return
+  i++
+  if(i===34){walk=false;openStudio();return}
+  progress(i<4?0:i<8?1:i<28?2:i<31?3:4,Math.min(100,Math.max(0,(i-7)*5)))
+  walkTimer=setTimeout(advance,180)
+ }
+ advance()
+}
+function found(addr,name){
+ if(page!==6||deviceSet.has(addr))return
+ deviceSet.add(addr)
+ const el=document.createElement('button'),title=document.createElement('span'),num=document.createElement('b')
+ title.textContent=name.slice(0,36);num.textContent=addr
+ el.append(title,num);el.onclick=()=>{ip=addr;go(7)}
+ root.querySelector('#devices').append(el)
+ say(t('اختار تلفزيونك','Choose your TV'))
+}
+function selectTV(){
+ const v=digits(root.querySelector('input').value.trim())
+ if(!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(v)||v.split('.').length!==4||!v.split('.').every(x=>/^(0|[1-9]\d?\d?)$/.test(x)&&+x<256))return say(t('راجع عنوان التلفزيون','Check your TV address'))
+ ip=v;go(7)
+}
+function stages(){return ar?['الاتصال بالتلفزيون','السماح بالاتصال من التلفزيون','نقل تطبيق سِدرة','تثبيت التطبيق','فتح سِدرة','الاتصال بالريموت']:['Connect to TV','Authorize on TV','Transfer Sidra','Install package','Launch Sidra','Connect remote']}
+let percent=0
+function progress(step,pct){
+ if(page!==8)return
+ phase=step;percent=pct;if((step===2||step===3)&&pct>lastBlock*100/24)flyBlocks(pct)
+ root.querySelector('#pct').textContent=pct+'%'
+ root.querySelectorAll('.panel i').forEach((el,i)=>el.classList.toggle('filled',i<Math.floor(pct*24/100)))
+ root.querySelectorAll('.supply i').forEach((el,i)=>el.classList.toggle('sent',i<Math.floor(pct*24/100)))
+ root.querySelector('.panel').classList.toggle('ready',step>=4)
+ root.querySelectorAll('#stages div').forEach((el,i)=>el.className=i<step?'done':i===step?'current':'')
+ root.querySelector('h1').textContent=(walk?t('تجربة · ','Demo · '):'')+stages()[step]
+ if(step===5){
+ clearTimeout(openTimer)
+ openTimer=setTimeout(()=>{from=0;go(9);send('key','none')},850)
+ }
+}
+function failed(){
+ if(page!==8)return
+ broken=true
+ root.querySelector('h1').textContent=t('تعذّر إكمال الخطوة','Step failed')
+ say(phase<2?t('راجع الشبكة وتصحيح ADB على منفذ 5555 وموافقة التلفزيون.','Check Wi-Fi, ADB on port 5555 and TV authorization.'):phase===4?t('تم التثبيت. افتح سِدرة على التلفزيون.','Installed. Open Sidra on your TV.'):t('راجع الاتصال والمساحة وتوافق الإصدار على التلفزيون.','Check connection, storage and version compatibility.'))
+ root.querySelector('footer').innerHTML=phase===4?btn(t('متابعة للريموت','Continue to remote'),'go(9)','primary'):btn(t('إعادة المحاولة','Retry'),'go(7)','primary')+btn(t('التثبيت اليدوي','Manual setup'),'go(1)','link')
+}
+function startInstall(){
+ if(!window.Phone)return
+ demo=walk=false;lastBlock=phase=percent=0;broken=false;go(8);Phone.installTV(ip)
+}
+function go(n){
+ stopHold()
+ if(n===9)retryCount=0
+ if(busy||n===8&&page===8&&walk)return
+ clearTimeout(remoteTimer)
+ if(n!==8){walk=false;clearTimeout(walkTimer)}
+ if(n===0){demo=false;apps=[];focusIndex=-1;ip=window.Phone?Phone.saved():''}
+
+ clearTimeout(scanTimer);clearTimeout(openTimer)
+ if(window.Phone&&((page===6)||(page===8&&n!==8)))Phone.stopTV()
+ const order=[0,6,7,8,9,1,2,3,4,5,10,11,12]
+ const direction=(order.indexOf(n)>order.indexOf(page)?1:-1)*(ar?-1:1)
+ const animate=n!==page && !!root.firstChild && !still()
+ document.querySelectorAll('.fly').forEach(el=>el.remove())
+ root.dataset.page=n
+ page=n;pending={};document.documentElement.dir=ar?'rtl':'ltr';document.documentElement.lang=ar?'ar':'en'
+ let body='',foot=''
+ const next=(a,b,num)=>btn(t(a,b),'go('+num+')','primary')
+ if(!n){
+ body=art('سِدرة')+'<small class="preview">'+t('تجربة الموبايل ٠٫١١','Mobile preview 0.11')+'</small><h1>'+t('تلفزيونك بين إيديك','Your TV, in your hands')+'</h1><p>'+t('جهّز سِدرة على التلفزيون، وتحكّم فيه من موبايلك.','Set up Sidra on your TV and control it from your phone.')+'</p>'
+ foot=btn(icon('tv')+t('إعداد التلفزيون','Set up TV'),'go(6)','primary')+btn(icon('remote')+(ip?t('اتصل بآخر تلفزيون','Reconnect to TV'):t('اتصال بالتلفزيون','Connect to TV')),'from=0;go(3);if(ip)connect()')+ '<div class="trials">'+btn(t('جرّب الإعداد','Try setup'),'walkthrough()','link')+btn(t('جرّب الريموت','Preview remote'),'demo=true;go(5)','link')+'</div>'
+ }else if(n===13){
+ body='<div id="designer"></div><div id="msg" role="status"></div>'
+ foot='<button class="primary" id="commit" onclick="design.commit()">'+t('إعادة المحاولة','Retry')+'</button>'
+ }else if(n===10){
+ body='<div id="edit"><small>'+ (demo?t('معاينة فقط','Preview only'):t('معاينة قائمة التلفزيون','TV app list preview'))+'</small><h1>'+t('رتّب شاشتك','Make it yours')+'</h1><p>'+t('الإخفاء من قائمة سِدرة فقط. تقدر ترجع أي تطبيق.','Hides apps from Sidra only. You can bring them back.')+'</p>'+scene()+'<div class="selection"><div id="focusInfo"></div><div id="choice"></div></div><div id="chooser"></div><div id="msg" role="status"></div></div>'
+ foot=apps.length?'<button id="review" class="primary" onclick="go(11)"></button>':btn(t('إعادة المحاولة','Retry'),'layoutRequest(false)','primary')
+ 
+ }else if(n===11){
+ body='<small>'+t('مراجعة','Review')+'</small><h1>'+t('التغييرات المختارة','Selected changes')+'</h1>'+scene()+'<div id="summary"></div><div id="msg" role="status"></div>'
+ foot=btn(demo?t('تطبيق تجريبي','Simulate changes'):t('تطبيق على التلفزيون','Apply to TV'),'applyChanges()','primary')+btn(t('تعديل','Edit'),'go(10)','link')
+ }else if(n===12){
+ body=scene()+'<h1>'+ (demo?t('انتهت المعاينة','Preview complete'):t('اتحدّثت القائمة','App list updated'))+'</h1><p>'+ (demo?t('ما غيّرناش حاجة على التلفزيون.','Nothing changed on the TV.'):t('ارجع للرئيسية على التلفزيون لمشاهدة الترتيب.','Return to your TV home to see your apps.'))+'</p>'
+ foot=btn(t('فتح الريموت','Open remote'),'go(5)','primary')+btn(t('تعديل القائمة','Edit list'),'go(10)','link')
+ }else if(n===6){
+ body='<small>ANDROID TV</small><h1>'+t('اختار تلفزيونك','Choose your TV')+'</h1><p>'+t('وصّل الجهازين بنفس الشبكة. فعّل تصحيح ADB عبر الشبكة على التلفزيون، أو استخدم التثبيت اليدوي.','Join the same Wi-Fi. Enable network ADB on your TV or choose manual setup.')+'</p><div id="devices"></div><div id="msg" role="status"></div><input inputmode="tel" aria-label="TV IP" placeholder="192.168.1.20">'
+ foot=btn(t('متابعة بالعنوان','Continue with IP'),'selectTV()','primary')+btn(t('بحث من جديد','Search again'),'go(6)')+btn(t('التثبيت اليدوي','Manual setup'),'go(1)','link')
+ }else if(n===7){
+ body=art('Sidra TV')+'<small dir="ltr">'+ip+':5555</small><h1>'+t('تثبيت سِدرة','Install Sidra')+'</h1><p>'+t('هننقل سِدرة ونثبّته ونفتحه. وافق على اتصال الموبايل من شاشة التلفزيون. تطبيقاتك وشاشتك الافتراضية هتفضل زي ما هي.','Transfer, install and open Sidra. Approve the phone on your TV. Your apps and default launcher stay unchanged.')+'</p>'
+ foot=btn(t('تثبيت الآن','Install now'),'startInstall()','primary')+btn(t('تغيير الجهاز','Change device'),'go(6)','link')
+ }else if(n===8){
+ body='<div class="deck"><div class="panel">'+'<i></i>'.repeat(24)+'</div><div class="handset"><img src="logo.png" alt=""><div class="supply">'+'<i></i>'.repeat(24)+'</div><b id="pct"></b></div></div><h1></h1><div id="stages">'+stages().map(x=>'<div>'+x+'</div>').join('')+'</div><div id="msg" role="status"></div>'
+ foot=btn(t('رجوع','Back'),'back()','link')
+ }else if(n===9){
+ body=art('✓')+'<small dir="ltr">'+ip+'</small><h1>'+t('سِدرة جاهزة','Sidra is ready')+'</h1><p>'+t('اقفل تصحيح الشبكة بعد التثبيت. من إعدادات سِدرة افتح «الريموت ومركز التحكم» وفعّل «التحكم من الهاتف» ثم اضغط اتصال.','Turn off network debugging. Enable Phone remote under Remote and control centre in Sidra settings on your TV, then connect.')+'</p><div id="msg" role="status"></div>'
+ foot=btn(t('اتصال بالريموت','Connect remote'),"send('key','none')",'primary')
+ }else if(n<5){
+ const titles=['',t('شبكة واحدة','One Wi-Fi network'),t('تثبيت سِدرة','Install Sidra'),t('عنوان التلفزيون','TV address'),t('رمز الاقتران','Pairing code')]
+ const desc=['',t('وصّل الموبايل والتلفزيون بنفس شبكة الواي فاي.','Connect your phone and TV to the same Wi-Fi network.'),t('افتح Downloader على التلفزيون واكتب الرقم الظاهر فوق، ثم وافق على التثبيت.','Open Downloader on the TV, enter the number above and approve installation.'),t('من إعدادات سِدرة افتح «التحكم من الهاتف» وأدخل عنوان IP الظاهر على التلفزيون.','Open Phone remote in Sidra settings and enter the IP shown on your TV.'),t('اكتب الأرقام الأربعة المعروضة على التلفزيون.','Enter the four digits shown on your TV.')]
+ body=art(n===2?'2675484':n===4?'• • • •':'سِدرة')+'<div class="steps">'+[1,2,3,4].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div><h1>'+titles[n]+'</h1><p>'+desc[n]+'</p>'
+ if(n>2)body+='<input aria-label="'+titles[n]+'" inputmode="'+(n===3?'tel':'numeric')+'" maxlength="'+(n===3?15:4)+'" placeholder="'+(n===3?'192.168.1.20':'0000')+'"><div id="msg" role="status"></div>'
+ foot=n===1?next('متصل بنفس الشبكة','Continue',2):n===2?btn(t('تم التثبيت','Installed'),'from=2;go(3)','primary')+btn(t('دليل التثبيت','Installation guide'),'window.Phone?Phone.guide():location.assign(\'https://diagoo1.github.io/Sidra-TV/#install\')','link'):btn(t('اتصال','Connect'),'connect()','primary')
+ }else{
+ const key=(k,a,op='key',arg=k)=>'<button aria-label="'+t(a,k)+'" data-op="'+op+'" data-arg="'+arg+'">'+(k==='ok'?'OK':icon(k))+'</button>'
+ body='<div class="remoteFace"><small id="connection"></small><h1>'+t('الريموت','Remote')+'</h1><div class="pad"><i></i>'+key('up','أعلى')+'<i></i>'+key('left','يسار')+key('ok','اختيار').replace('<button','<button class="ok"')+key('right','يمين')+'<i></i>'+key('down','أسفل')+'</div><div class="row">'+key('back','رجوع')+key('home','الرئيسية')+key('menu','القائمة')+'</div><div class="row vol">'+key('minus','خفض الصوت','vol','down')+key('mute','كتم','vol')+key('plus','رفع الصوت','vol','up')+'</div><div class="rmActions"><button onclick="rmOpen(\'apps\')">'+t('التطبيقات','Apps')+'</button><button onclick="rmOpen(\'stations\')">'+t('إذاعة القرآن','Quran Radio')+'</button></div><div class="rmActions"><button onclick="openControlHub(\'quran\')">'+t('المصحف والقرآن','Mushaf & Quran')+'</button><button onclick="openControlHub(\'prayer\')">'+t('الصلاة والأذكار','Prayer & Adhkar')+'</button></div><div class="rmActions"><button onclick="openControlHub(\'scenes\')">'+t('المشاهد والتوقف','Scenes & Saver')+'</button><button onclick="openControlHub(\'device\')">'+t('الإضافات والجهاز','Add-ons & Device')+'</button></div><div class="rmActions"><button style="grid-column:1/-1;background:var(--gold);color:#10242b;font-weight:700" onclick="openControlHub(\'home\')">'+t('مركز التحكم الكامل (كل إعدادات سِدرة)','Full Control Hub (All Sidra Settings)')+'</button></div><div class="rmCard"><div class="rmTabs"><button id="rmT0" class="on" onclick="rmTab(0)">'+t('رسالة للبيت','House message')+'</button><button id="rmT1" onclick="rmTab(1)">'+t('رابط أو بحث','Link or search')+'</button></div><div id="rmP0"><input id="rmWho" placeholder="'+t('اسمك','Your name')+'" value="'+(window.localStorage?localStorage.getItem('sidra_who')||'':'')+'"><input id="rmWords" maxlength="200" placeholder="'+t('رسالة تظهر على التلفزيون','Message for the TV')+'"><div class="rmChips" id="rmChips"><button class="on" onclick="rmPick(this,0)">'+t('دلوقتي','Now')+'</button><button onclick="rmPick(this,15)">'+t('١٥ د','15m')+'</button><button onclick="rmPick(this,30)">'+t('٣٠ د','30m')+'</button><button onclick="rmPick(this,60)">'+t('ساعة','1h')+'</button></div><button class="rmGo" onclick="rmSendMsg()">'+t('ابعت الرسالة','Send message')+'</button></div><div id="rmP1" hidden><input id="rmLink" placeholder="'+t('الصق رابط أو اكتب كلمة بحث','Paste link or search query')+'"><button class="rmGo" onclick="rmSendText()">'+t('إرسال للتلفزيون','Send to TV')+'</button></div></div><div class="rmActions"><button onclick="$(\'#rmPic\').click()">'+t('إرسال صور','Send photos')+'</button><button onclick="rmBackup()">'+t('نسخ الإعدادات','Backup')+'</button></div><input type="file" id="rmPic" accept="image/*" multiple hidden onchange="rmSendPics(this)"><div id="sound" hidden><i><b></b></i><span></span></div><div id="msg" role="status"></div></div><div id="rmSheet" onclick="if(event.target===this)rmClose()"><div id="rmPanel"><div id="rmHead"><span id="rmTitle"></span><button onclick="rmClose()" style="min-height:32px;padding:0 10px;border-radius:10px;background:#18333b;color:var(--ink);border:0">✕</button></div><input id="rmFind" placeholder="'+t('بحث...','Search...')+'" oninput="rmSeek(this.value)"><div id="rmList"></div></div></div>'
+ foot=btn(t('تخصيص سِدرة','Customize Sidra'),'design.open()','primary')
+ }
+ root.innerHTML='<header><div class="brand">'+(n?btn(icon(ar?'right':'left'),'back()').replace('<button','<button aria-label="'+t('رجوع','Back')+'"'):'<img alt="" src="logo.png">')+t('سِدرة','Sidra')+'</div>'+btn(t('English','العربية'),'ar=!ar;go(page)')+'</header><section>'+body+'</section><footer>'+foot+'</footer>'
+ if(n===13)design.render()
+ if(n===5){wireRemote();if(window.openSidraShell)openSidraShell('home')}
+ if(n===4){
+  const input=$('input')
+  input.classList.add('pairInput');input.autocomplete='one-time-code'
+  input.insertAdjacentHTML('afterend','<div class="codeMeter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>')
+  input.oninput=()=>{
+   input.value=digits(input.value).replace(/[^0-9]/g,'').slice(0,4)
+   input.classList.toggle('complete',input.value.length===4)
+   root.querySelectorAll('.codeMeter i').forEach((v,i)=>v.classList.toggle('on',i<input.value.length))
+  }
+ }
+ if(n===9&&!walk)root.querySelector('footer button').onclick=()=>{retryCount=0;send('key','none')}
+ if(n===3||n===4)root.querySelector('input').onkeydown=e=>{if(e.key==='Enter')connect()}
+ if(n===10&&apps.length){
+  scrollTo(0,0);renderList()
+  fitList()
+ }
+ if(n===11||n===12)shelf()
+ if(n===11)reviewChanges()
+ if(n===3||n===4){
+  const display=$('#screenLabel'),field=$('input')
+  if(n===3)field.value=ip
+  const update=()=>{
+   const value=digits(field.value)
+   display.textContent=n===4?[0,1,2,3].map(i=>i<value.length?'●':'○').join(' '):value||'IP'
+   display.setAttribute('font-size',n===3&&value.length>9?'23':'32')
+  }
+  field.addEventListener('input',update)
+  update()
+ }
+ if(animate&&n!==13){
+   const slide=(el,x,y,delay=0)=>el.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:.55},{transform:'none',opacity:1}],{duration:320,delay,easing:'cubic-bezier(.22,.72,.24,1)',fill:'backwards'})
+   if(n===5){
+     slide($('.pad'),0,12)
+     root.querySelectorAll('.row').forEach((el,i)=>slide(el,0,10,45+i*40))
+   }else if(n>=10||n===8||n===6){
+     slide($('h1'),0,8)
+     slide($('#chooser')||$('#summary')||$('#stages')||$('p'),0,12,30)
+   }else slide($('section'),direction*18,0)
+   slide($('footer'),0,8,45)
+ }
+ if(n===6){
+ deviceSet.clear();root.querySelector('input').value=ip
+ say(t('بندور على الأجهزة…','Finding devices…'))
+ if(window.Phone)Phone.discoverTV()
+ scanTimer=setTimeout(()=>{$('#devices').classList.add('finished');if(!deviceSet.size)say(t('اكتب عنوان التلفزيون لو مش ظاهر','Enter the IP if your TV is missing'))},5500)
+ }
+ if(n===8){progress(phase,percent);if(broken)failed()}
+ scrollTo(0,0)
+}
+function back(){
+ if(busy)return true
+ if(page===10&&changed().length&&!confirm(t('تتجاهل التغييرات؟','Discard changes?')))return true
+ if(page===13){if(design.leave())go(5);return true}
+ if(page>=10){go(page===11?10:5);return true}
+ if(page===8&&walk){go(0);return true}
+ if(!page)return false;if(page===8&&!broken&&phase<5&&!confirm(t('الخروج هيقطع الاتصال. لو التثبيت بدأ ممكن يكمل على التلفزيون.','Disconnect? Installation may continue on the TV.')))return true;go(page===5||page===6||page===9?0:page===3?from:page-1);return true}
+function digits(v){return v.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))}
+function say(s,wait=false){
+ const msg=$('#msg');if(!msg)return
+ msg.classList.toggle('pending',wait)
+ if(msg.textContent===s)return
+ msg.textContent=s
+ if(s&&!still())msg.animate([{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:240})
+}
+function reply(i,r){const handle=pending[i];delete pending[i];if(handle)handle(r)}
+let retryCount=0,volume=48,muted=false,holdTimer,holding=false
+function linkState(ok){
+ const el=$('#connection')
+ if(!el)return
+ el.classList.toggle('lost',!ok)
+ el.textContent=demo?t('معاينة فقط','Preview only'):ok?ip:t('الاتصال متوقف','Disconnected')
+}
+function meter(r){
+ if(!$('#sound')||!Number.isFinite(r.level)||r.level<0)return
+ volume=Math.min(100,r.level);muted=!!r.muted
+ $('#sound').hidden=false
+ $('#sound').classList.toggle('muted',muted)
+ $('#sound b').style.width=(muted?0:volume)+'%'
+ $('#sound span').textContent=muted?t('صامت','Muted'):volume+'%'
+ $('.vol button:nth-child(2)').setAttribute('aria-pressed',String(muted))
+}
+function flash(b){
+ if(still())return
+ b.animate([{transform:'scale(.96)',boxShadow:'0 0 0 2px #baffdfaa'},{transform:'scale(1.025)',boxShadow:'0 0 0 10px #baffdf00'},{transform:'none',boxShadow:'none'}],{duration:340,easing:'ease-out'})
+}
+function stopHold(){
+ clearTimeout(holdTimer);holding=false
+}
+function wireRemote(){
+ linkState(true)
+ if(demo)meter({level:48,muted:false})
+ else send('sound','')
+ for(const b of root.querySelectorAll('.remoteFace button[data-op]')){
+  const op=b.dataset.op,arg=b.dataset.arg
+  let repeated=false
+  b.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return
+   repeated=false;stopHold();flash(b)
+   if(!['up','down','left','right'].includes(arg))return
+   b.setPointerCapture(e.pointerId)
+   holding=true
+   function loop(){
+    if(!holding||page!==5)return
+    if(!Object.keys(pending).length){repeated=true;send(op,arg);flash(b)}
+    holdTimer=setTimeout(loop,op==='vol'?225:195)
+   }
+   holdTimer=setTimeout(loop,430)
+  }
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=stopHold
+  b.onclick=()=>{if(!repeated)send(op,arg);repeated=false}
+ }
+}
+window.addEventListener('blur',stopHold)
+document.addEventListener('visibilitychange',()=>{stopHold();if(!document.hidden&&page===5&&!demo)send('key','none')})
+function send(op,arg){
+ if(page===9&&Object.keys(pending).length)return
+ if(page===5&&demo){
+  if(op==='vol')meter({level:Math.min(100,Math.max(0,volume+(arg==='up'?4:arg==='down'?-4:0))),muted:arg==='mute'?!muted:false})
+  else say(({up:'↑',down:'↓',left:'←',right:'→',ok:'OK',back:'↩',home:'⌂',menu:'☰'})[arg]||'')
+  return
+ }
+ if(page===5&&Object.keys(pending).length>=3)return
+ let i=++id
+ pending[i]=r=>{
+  if(r.offline){
+   stopHold();linkState(false)
+   if(page===9&&retryCount++<5){
+    say(t('بانتظار تشغيل الريموت على التلفزيون…','Waiting for Phone remote on the TV…'),true)
+    clearTimeout(remoteTimer);remoteTimer=setTimeout(()=>{if(page===9)send('key','none')},3500)
+   }else say(t('راجع اتصال الجهازين بنفس الشبكة وتفعيل التحكم من الهاتف.','Check that both devices share Wi-Fi and Phone remote is enabled.'))
+   return
+  }
+  if(r.auth){from=0;go(4);return}
+  if(r.unavailable){stopHold();say(t('للتحكم خارج سِدرة، فعّل «الأسهم في كل التطبيقات» على التلفزيون.','Enable Arrows in every app on TV to control other apps.'));return}
+  if(r.fixed){stopHold();say(t('الصوت ثابت على التلفزيون. استخدم ريموت جهاز الصوت.','TV volume is fixed. Use the audio device remote.'));return}
+  if(op==='sound'&&!r.ok)return
+  if(r.ok){
+   if(page!==5){demo=false;go(5)}
+   else{linkState(true);meter(r);say('')}
+  }else if(op==='pair'&&!r.wait){
+   say(t('تحقق من رمز الاقتران على التلفزيون','Check the pairing code on your TV'))
+   const input=$('input');input.select()
+   if(!still())input.animate([0,-6,5,-3,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:310})
+  }else say(r.wait?t('استنى شوية قبل إعادة المحاولة','Wait before retrying'):op==='pair'?t('تحقق من الرمز','Check the code'):t('تعذّر تنفيذ الأمر','Command failed'))
+ }
+ if(window.Phone)Phone.request(i,ip,op,arg);else reply(i,{offline:true})
+}
+function connect(){
+ if(Object.keys(pending).length)return
+ let v=digits(root.querySelector('input').value.trim())
+ if(page===3){
+ if(!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(v)||v.split('.').length!==4||!v.split('.').every(x=>/^(0|[1-9]\d?\d?)$/.test(x)&&+x<256))return say(t('اكتب عنوان IP محلي صحيح','Enter a private IPv4 address'))
+ ip=v
+ }else if(!/^\d{4}$/.test(v))return say(t('الرمز أربعة أرقام','Enter four digits'))
+ say(t('جارٍ الاتصال…','Connecting…'),true);page===3?send('key','none'):send('pair',v)
+}
+// Mobile design workspace. Keep the draft local until the TV accepts it.
+const design=(()=>{
+ let data,base,v,tab,mode,selected,rects,undo,preview,notice='',row=0
+ const titles=()=>t('الصلاة|المصحف|الطقس|الأذكار|الساعة|الصور|إذاعات القرآن|المشغّل|الهجري|حالة الجهاز|العد التنازلي','Prayer|Quran|Weather|Dhikr|Clock|Photos|Radio|Player|Hijri|Device|Countdown').split('|')
+ const opts=(a,b)=>t(a,b).split('|')
+ const clip=(x,a,b)=>Math.max(a,Math.min(b,Math.round(x)))
+ const copy=x=>JSON.parse(JSON.stringify(x))
+ const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
+ const key=()=>v.depth_home?'studio_depth':'studio_home'
+ const limit=()=>{let deep=!!v.depth_home,left=deep?52:data.ar?45:335
+  return {left,right:left+(deep?1176:900),edge:v.show_dock==='0'?632:data.edges[v.tiles]}}
+ const delta=()=>Object.fromEntries(Object.entries(v).filter(([k,x])=>base[k]!==x))
+ const changed=()=>v&&Object.keys(delta()).length>0
+ function sample(){
+  const values={studio_home:'',studio_depth:'',depth_home:'',depth_saver:'',depth_mix_minutes:'5',dock_count:'0',photo_rotation:'slide',photo_columns:'3',home_clock:'digital',home_clock_size:'100',glass_blur:'1',theme:'gold',depth_saver_size:'100',depth_home_size:'100',depth_home_dx:'0',depth_home_dy:'0',depth_saver_dx:'0',depth_saver_dy:'0',saver_sound:'off',saver_clock:'digital',saver_clock_size:'80',saver_layout:'',saver_zoom:'on',tiles:'m',saver_station:'',saver_reciter:'',bg_source:'builtin',sv_source:'',bg_every:'5',bg_order:'random'}
+  for(const k of homeKeys.concat(svKeys))values[k]=k==='show_recent'?'0':'1'
+  return {ar,values,edges:{s:496,m:478,l:457},scenes:[{id:'gold',ar:'ذهبي',en:'Golden'},{id:'lake',ar:'البحيرة',en:'Lake'}],sources:{builtin:'',mix:'',mine:'',video:''},stations:[t('إذاعة القرآن','Quran radio')],readers:{a:t('الحصري','Al-Husary'),b:t('المنشاوي','Al-Minshawi')},sounds:{}}
+ }
+ const homeKeys='quick greeting weather clock date prayer verse adhkar device banner dock recent'.split(' ').map(k=>'show_'+k)
+ const svKeys='date weather clock zone verse prayer occasion season track'.split(' ').map(k=>'sv_'+k)
+ function open(){
+  tab=0;mode=0;undo=[];notice='';data=base=v=null
+  go(13)
+  if(demo)load(preview||sample());else request(false)
+ }
+ function load(d){data=d;v=copy(d.values);base=copy(v);undo=[];read();render()}
+ function request(save){
+  if(busy)return
+  if(!window.Phone)return say(t('افتح التطبيق على الهاتف','Open the phone app'))
+  busy=true;let i=++id
+  root.querySelectorAll('button,select,input').forEach(el=>el.disabled=true)
+  say(save?t('جارٍ التطبيق…','Applying…'):t('بنقرأ تصميم التلفزيون…','Reading TV layout…'),true)
+  pending[i]=r=>{
+   busy=false
+   if(page!==13)return
+   root.querySelectorAll('button,select,input').forEach(el=>el.disabled=false)
+   render()
+   if(r.auth){from=0;go(4);return}
+   if(r.locked)return say(t('افتح «تخصيص سِدرة من الهاتف» في الريموت على التلفزيون لمدة ١٠ دقائق، ثم أعد المحاولة.','Enable Customize Sidra from phone on the TV for ten minutes and retry.'))
+   if(r.stale)return say(t('التصميم اتغيّر على التلفزيون. ارجع وافتحه تاني.','TV changed. Reopen the editor to refresh.'))
+   if(r.collision)return say(t('راجع المساحة فوق شريط التطبيقات في التخطيطين.','Check both layouts for space above the dock.'))
+   if(!r.ok||!save&&!r.values)return say(t('راجع الاتصال وثبّت نسخة التلفزيون التجريبية المرفقة.','Check connection and install the matching TV preview.'))
+   if(save){base=copy(v);go(5);say(t('اتحفظ التصميم على التلفزيون','Design saved on TV'));return}
+   load(r)
+  }
+  Phone.request(i,ip,'design',save?JSON.stringify({revision:data.revision,changes:delta()}):'')
+ }
+ function read(){
+  const raw=(v[key()]||'1|21120231|').split(';'),rows=raw.shift().split('|')
+  const {left,right,edge}=limit(),step=(right-left+14)/6
+  rects=[];row=0
+  for(let r=0;r<2;r++){
+   let items=rows[r+1].match(/../g)||[],pos=(6-items.reduce((a,s)=>a+Number(s[1]),0))*step/2
+   for(let s of items){
+    let id=parseInt(s[0],36),w=step*Number(s[1])-14
+    rects.push({id,r,x:Math.round(data.ar?right-pos-w:left+pos),y:edge-(rows[0]==='2'?246:116)+130*r,w:Math.round(w),h:116})
+    pos+=step*Number(s[1])
+   }
+  }
+  for(const line of raw){
+   let [id,x,y,w,h]=line.split(',').map(Number),item=rects.find(b=>b.id===id)
+   if(item)Object.assign(item,{x,y,w,h})
+  }
+  selected=rects[0].id
+  rects.forEach(fit)
+ }
+ function fit(b){const {left,right,edge}=limit();b.w=clip(b.w,136,760);b.h=clip(b.h,96,280);b.x=clip(b.x,left,right-b.w);b.y=clip(b.y,86,edge+15-b.h)}
+ function invalid(b){return rects.some(a=>a!==b&&b.x<a.x+a.w+4&&a.x<b.x+b.w+4&&b.y<a.y+a.h+4&&a.y<b.y+b.h+4)}
+ function encode(){
+  const rows=[0,1].map(r=>rects.filter(b=>b.r===r).map(b=>b.id.toString(36)+'1').join(''))
+  v[key()]=(rows[1]?'2':'1')+'|'+rows.join('|')+rects.slice().sort((a,b)=>a.id-b.id).map(b=>';'+[b.id,b.x,b.y,b.w,b.h].join(',')).join('')
+ }
+ function keep(){undo.push([copy(v),selected]);if(undo.length>30)undo.shift()}
+ function edit(k,x){
+  if(v[k]===x)return
+  keep();v[k]=x
+  if(k==='depth_home')read()
+  if(k==='tiles'||k==='show_dock'){
+   let old=JSON.stringify(rects);rects.forEach(fit)
+   if(rects.some(invalid)){restore();message(t('حرّك الكروت لأعلى أولاً','Move cards higher first'));return}
+   if(old!==JSON.stringify(rects))encode()
+  }
+  render()
+ }
+ function restore(){if(!undo.length)return;let a=undo.pop();v=a[0];read();selected=a[1];render()}
+ function message(s){$('#designNote').textContent=s}
+ function add(id){
+  let placed=rects.find(b=>b.id===id)
+  if(placed){selected=id;render();scrollTo(0,0);return}
+  const {left,right,edge}=limit()
+  for(let r of [row,1-row]){
+   if(rects.filter(b=>b.r===r).length>=6)continue
+   let b={id,r,w:136,h:96}
+   const ys=[edge-246,edge-116,86,...rects.map(a=>a.y+a.h+6),...rects.map(a=>a.y-102)]
+   for(let y of ys)for(let x=left;x<=right-136;x+=4){
+    b.x=data.ar?right-136-(x-left):x;b.y=y;fit(b)
+    if(!invalid(b)){keep();rects.push(b);selected=id;encode();render();scrollTo(0,0);return}
+   }
+  }
+  message(t('صغّر كارت أو حرّكه عشان توفر مساحة','Resize or move a card to make room'))
+ }
+ function box(b){return 'left:'+b.x/12.8+'%;top:'+b.y/7.2+'%;width:'+b.w/12.8+'%;height:'+b.h/7.2+'%'}
+ function paint(){
+  let board=$('.board'),saver=tab===1||tab===3||tab===4,d=v[saver?'depth_saver':'depth_home'],sc=data.scenes.find(s=>s.id===d)
+  if(d==='mix')sc=data.scenes[0]
+  board.style.backgroundImage=sc&&sc.thumb?'linear-gradient(#04151b24,#05151b88),url(data:image/jpeg;base64,'+sc.thumb+')':''
+  board.style.setProperty('--tint',({gold:'#ffda93',rose:'#f8bbc8',silver:'#ccd9e8',emerald:'#99ebc3'})[v.theme]);board.classList.toggle('blur',v.glass_blur==='1');if(demo&&d==='gold')board.style.backgroundImage='linear-gradient(145deg,#efb966,#775235 60%,#201719)'
+  let html=''
+  function label(txt,x,y,w,h,size=10){html+='<div class="decor" style="'+box({x,y,w,h})+';font-size:'+size+'px">'+esc(txt)+'</div>'}
+  const prefix=saver?'depth_saver_':'depth_home_'
+  if(d&&v[saver?'sv_clock':'show_clock']==='1')label('10:28',410+12.8*Number(v[prefix+'dx']),85+7.2*Number(v[prefix+'dy']),460,180,Number(v[prefix+'size'])*.26)
+  const show=k=>v[(saver?'sv_':'show_')+k]==='1'
+  if(show('date'))label(t('الخميس ١٨','Thu 18'),930,28,295,64)
+  if(saver){
+   if(show('weather'))label('☀  26°',40,28,250,64)
+   if(!d&&show('clock'))label(d||v.saver_clock==='digital'?'10:28':'◷',d?400:v.saver_layout==='left'?80:v.saver_layout==='right'?720:400,d?90:154,480,175,d?29:Number(v.saver_clock_size)*.27)
+   if(show('zone'))label(t('التوقيت المحلي','Local time'),440,325,400,55)
+   if(show('verse'))label(t('آية اليوم','Daily verse'),380,407,520,92,13)
+   ;['occasion','season','prayer'].forEach((k,i)=>{if(show(k))label(opts('المناسبة|رمضان|الصلاة','Occasion|Ramadan|Prayer')[i],28+i*420,587,370,90)})
+   if(show('track')&&v.saver_sound!=='off')label('♫  ▂ ▅ ▃ ▆',440,12,400,65)
+  }else{
+   if(show('greeting'))label(t('مساء الخير','Good evening'),500,18,270,54)
+   if(!d&&show('clock'))label(v.home_clock==='analog'?'◷':'10:28',data.ar?950:10,162,320,150,Math.min(25,Number(v.home_clock_size)*.17))
+   if(show('quick'))label('◉',45,18,80,58,15)
+   if(!d&&show('weather'))label('☀ 26°',data.ar?950:10,317,320,70)
+   if(!v[key()]&&(tab!==0||mode!==0)){
+    const left=data.ar?45:335
+    if(show('verse'))label(t('المصحف','Quran'),left,142,425,108,12)
+    if(show('prayer'))label(t('الصلاة','Prayer'),left+450,142,425,108,12)
+    if(show('adhkar'))label(t('الأذكار','Dhikr'),left,275,875,120,13)
+   }
+   if(show('dock')){
+    let n=+v.dock_count||{s:6,m:5,l:4}[v.tiles],y=660-Math.min(628-limit().edge,Math.round((1056-(n-1)*Math.max(10,Math.floor(140/n)))/n*.5625)+36)
+    html+='<div class="decor dock" style="'+box({x:52,y,w:1176,h:660-y})+';grid-template-columns:repeat('+n+',1fr)">'+'<i></i>'.repeat(n)+'</div>'
+   }
+   if(tab===0&&mode===0||v[key()])for(let b of rects){
+    let name=titles()[b.id],active=mode===0&&tab===0
+    html+='<button class="tile '+(active&&selected===b.id?'pick':'')+'" aria-label="'+name+'" data-id="'+b.id+'" style="'+box(b)+'">'+(b.id===5?'▧ '.repeat(Number(v.photo_columns)):b.w<190?['☾','▤','☀','♡','◷','▧','◉','▶','◫','▥','◴'][b.id]:name)+(active&&selected===b.id?'<i></i>':'')+'</button>'
+   }
+  }
+  board.innerHTML=html
+  if(tab===0&&mode===0)board.querySelectorAll('.tile').forEach(wire)
+ }
+ function wire(el){
+  const b=rects.find(a=>a.id===+el.dataset.id)
+  el.onpointerdown=e=>{
+   if(!e.isPrimary)return
+   const start=copy(b),width=$('.board').getBoundingClientRect().width
+   const hit=el.getBoundingClientRect(),resize=selected===b.id&&e.clientX>hit.right-16&&e.clientY>hit.bottom-16
+   selected=b.id;$('.board').querySelectorAll('.tile').forEach(x=>x.classList.toggle('pick',x===el))
+   el.setPointerCapture(e.pointerId)
+   el.onpointermove=p=>{
+    if(p.pointerId!==e.pointerId)return
+    const dx=(p.clientX-e.clientX)*1280/width,dy=(p.clientY-e.clientY)*1280/width
+    if(resize){b.w=start.w+dx;b.h=start.h+dy}else{b.x=start.x+dx;b.y=start.y+dy}
+    fit(b);el.style.cssText=box(b);el.classList.toggle('bad',invalid(b))
+   }
+   el.onpointerup=el.onpointercancel=el.onlostpointercapture=p=>{
+    if(p.pointerId!==e.pointerId)return
+    el.onpointerup=el.onpointercancel=el.onpointermove=el.onlostpointercapture=null
+    if(p.type!=='pointerup'||invalid(b)){Object.assign(b,start);notice=t('المكان مشغول','Space occupied')}
+    else if(box(b)!==box(start)){keep();encode()}
+    render()
+   }
+  }
+ }
+ const button=(title,act,on=false)=>'<button class="'+(on?'active':'')+'" onclick="design.action(\''+act+'\')">'+title+'</button>'
+ function choices(k,keys,names){return '<div class="dg '+(keys.length===3?'trio':'')+'">'+keys.map((x,i)=>button(esc(names[i]),'set:'+k+':'+x,v[k]===x)).join('')+'</div>'}
+ function menu(k,label,obj){
+  const ix=Object.keys(obj)
+  return '<label>'+label+'<select data-field="'+k+'">'+(!ix.includes(v[k])?'<option disabled selected>'+t('اختار','Choose')+'</option>':'')+ix.map(x=>'<option value="'+esc(x)+'" '+(v[k]===x?'selected':'')+'>'+esc(obj[x]||x)+'</option>').join('')+'</select></label>'
+ }
+ function range(k,label,value,min,max,step=1){return '<label class="range">'+label+'<input type="range" data-size="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><output>'+value+'</output></label>'}
+ function switches(keys,names){return '<div class="dg">'+keys.map((k,i)=>button((v[k]==='1'?'✓ ':'＋ ')+names[i],'set:'+k+':'+(v[k]==='1'?0:1),v[k]==='1')).join('')+'</div>'}
+ function controls(){
+  if(tab===0){
+   let h=choicesUI()
+   if(mode===1){
+    let labels=opts('مركز التحكم|التحية|الطقس|الساعة|التاريخ|الصلاة|الآية|الأذكار|الجهاز|الإقامة|المفضلة|آخر استخدام','Controls|Greeting|Weather|Clock|Date|Prayer|Verse|Adhkar|Device|Iqama|Dock|Recent')
+    let list=homeKeys.filter(k=>!(v[key()]&&['show_verse','show_prayer','show_adhkar'].includes(k))&&!(v.depth_home&&['show_weather','show_device'].includes(k)))
+    return h+switches(list,list.map(k=>labels[homeKeys.indexOf(k)]))+(v.depth_home?depthControls('home'):choices('home_clock',['digital','analog'],opts('رقمية|عقارب','Digital|Analog'))+range('home_clock_size',t('الحجم','Size'),v.home_clock_size,80,200,20))+'<h2>'+t('الألوان والزجاج','Colour and glass')+'</h2>'+choices('theme',['gold','silver','emerald','rose'],opts('ذهبي|فضي|زمردي|وردي','Gold|Silver|Emerald|Rose'))+choices('glass_blur',['1','0'],opts('زجاج ضبابي|شفاف','Blur|Clear'))+'<h2>'+t('حجم التطبيقات','App size')+'</h2>'+choices('tiles',['s','m','l'],opts('صغير|وسط|كبير','Small|Medium|Large'))+menu('dock_count',t('عدد تطبيقات الدوك','Dock capacity'),{'0':t('تلقائي','Automatic'),4:4,5:5,6:6,7:7,8:8,9:9,10:10,11:11,12:12})}
+   let b=rects.find(a=>a.id===selected)||rects[0]
+   h+='<div class="pair"><b>'+titles()[b.id]+'</b>'+button(t('إزالة','Remove'),'remove')+'</div>'
+   h+=range('w',t('العرض','Width'),b.w,136,760)+range('h',t('الارتفاع','Height'),b.h,96,280)
+   if(b.id===5)h+=menu('photo_columns',t('عدد الصور جنب بعض','Photos side by side'),{1:1,2:2,3:3,4:4,5:5})+menu('photo_rotation',t('طريقة التبديل','Photo rotation'),{one:t('واحدة بالدور','One at a time'),group:t('المجموعة معًا','All together'),slide:t('تتابع الصف','Shift row'),still:t('ثابتة','Still')})+'<small>'+t('افتح الكارت على التلفزيون لاختيار الصور بزر OK','Open this card on TV and pick photos with OK')+'</small>'
+   h+='<small>'+t('اسحب الكارت لتحريكه، أو اسحب الركن السفلي الأيمن لتغيير حجمه.','Drag a card to move it or its lower right corner to resize.')+'</small>'
+   h+='<h2>'+t('مكتبة الكروت','Card library')+'</h2><div class="dg trio">'+titles().map((s,i)=>button((rects.some(a=>a.id===i)?'':'＋ ')+s,'add:'+i,i===selected)).join('')+'</div>'
+   return h+button(t('العودة لتخطيط سِدرة الأصلي','Use original Sidra layout'),'reset')
+  }
+  if(tab===1){
+   let h=switches(svKeys,opts('التاريخ|الطقس|الساعة|المدينة|الآية|الصلاة|المناسبة|رمضان|اسم الصوت','Date|Weather|Clock|City|Verse|Prayer|Occasion|Ramadan|Track name'))
+   if(!v.depth_saver)h+=choices('saver_clock',['digital','analog'],opts('رقمية|عقارب','Digital|Analog'))+range('saver_clock_size',t('الحجم','Size'),v.saver_clock_size,50,140,10)
+   if(v.depth_saver)h+=depthControls('saver')
+   return h+choices('saver_layout',['','stack','left','right'],opts('تلقائي|متتالي|يسار|يمين','Auto|Stack|Left|Right'))+choices('saver_zoom',['on','off'],opts('تقريب هادئ|صور ثابتة','Slow zoom|Still photos'))
+  }
+  if(tab===2||tab===3){
+   let k=tab===2?'depth_home':'depth_saver',src=tab===2?'bg_source':'sv_source'
+   let h='<div class="dg">'+button(t('خلفية عادية','Standard'),'set:'+k+':',!v[k])
+   if(data.scenes.length)h+=button('Mix','set:'+k+':mix',v[k]==='mix')
+   data.scenes.forEach((s,i)=>{h+=button('<span class="option">'+(s.thumb?'<img class="thumb" src="data:image/jpeg;base64,'+s.thumb+'">':'')+esc((ar?s.ar:s.en)||s.id)+'</span>','scene:'+i,s.id===v[k])})
+   h+='</div>'
+   if(!data.scenes.length)h+='<small>'+t('مشاهد العمق تظهر بعد تنزيلها على التلفزيون','Download depth scenes on TV to see them here')+'</small>'
+   if(v[k]==='mix')return h+minutes('depth_mix_minutes')
+   if(v[k])return h
+   const sources={...data.sources,builtin:t('صور سِدرة','Sidra photos'),mix:t('كل الصور','All photos')}
+   if('mine' in sources)sources.mine=t('صوري','My photos')
+   if('video' in sources)sources.video=t('فيديو شخصي','Personal video')
+   if(tab===3)sources['']=t('نفس مصدر الرئيسية','Use home source')
+   return h+menu(src,t('مصدر الخلفية','Background source'),sources)+minutes('bg_every')+choices('bg_order',['list','random'],opts('بالترتيب|عشوائي','In order|Shuffle'))
+  }
+  const sound=Object.assign({off:t('بدون صوت','Silent'),nature:t('الطبيعة','Nature'),mix:t('خلطتي','My mix'),reciter:t('تلاوة القرآن','Recitation'),radio:t('إذاعة القرآن','Radio'),tasbeeh:t('تسبيح وتهليل','Dhikr'),salat:t('الصلاة على النبي','Salawat')},data.sounds)
+  return '<h2>'+t('صوت شاشة التوقف','Screensaver audio')+'</h2><div class="dg">'+Object.keys(sound).map((x,i)=>button((v.saver_sound===x?'✓ ':'')+esc(sound[x]),'sound:'+i,v.saver_sound===x)).join('')+'</div>'+(v.saver_sound==='reciter'?menu('saver_reciter',t('القارئ','Reciter'),data.readers):v.saver_sound==='radio'?menu('saver_station',t('الإذاعة','Station'),Object.fromEntries(data.stations.map(x=>[x,x]))):'')+'<small>'+t('أصوات الاسترخاء المحمّلة على التلفزيون تظهر هنا. لا يتغير الأذان.','Downloaded relaxation sounds appear here. Adhan is unchanged.')+'</small>'
+ }
+ function depthControls(which){
+  const p='depth_'+which+'_'
+  return '<h2>'+t('ساعة العمق','Depth clock')+'</h2>'+choices(p+'size',['80','100','120'],opts('صغيرة|عادية|كبيرة','Small|Normal|Large'))+choices(p+'dx',['-10','0','10'],opts('يسار|الوسط|يمين','Left|Centre|Right'))+choices(p+'dy',['-4','0','4'],opts('فوق|الوسط|تحت','Up|Centre|Down'))
+ }
+ function minutes(k){return menu(k,t('مدة التبديل المشتركة بالدقائق','Shared rotation in minutes'),Object.fromEntries([1,3,5,10,15,30,60].map(n=>[n,n])))}
+ function choicesUI(){return '<div class="dg tabs">'+button(t('الكروت','Cards'),'mode:0',!mode)+button(t('العناصر','Elements'),'mode:1',!!mode)+'</div>'}
+ function action(s){
+  if(busy)return
+  let [op,k,x]=s.split(':')
+  if(op==='sound'){
+   const type=['off','nature','mix','reciter','radio','tasbeeh','salat',...Object.keys(data.sounds)][+k]
+   edit('saver_sound',type)
+   if(type==='reciter'||type==='radio')requestAnimationFrame(()=>{const el=$('#designer select');if(el)el.scrollIntoView({block:'center',behavior:still()?'auto':'smooth'})})
+   return
+  }
+  if(op==='set')return edit(k,x)
+  if(op==='scene')return edit(tab===2?'depth_home':'depth_saver',data.scenes[+k].id)
+  if(op==='tab'){tab=+k;scrollTo(0,0)}
+  if(op==='mode')mode=+k
+  if(op==='add')return add(+k)
+  if(op==='undo')return restore()
+  if(op==='reset'){keep();v[key()]='';read()}
+  if(op==='remove'){
+   if(rects.length<=1)return message(t('لازم يفضل كارت واحد','Keep at least one card'))
+   keep();rects=rects.filter(b=>b.id!==selected);selected=rects[0].id;encode()
+  }
+  if(op==='apps'){if(!leave())return;return openStudio()}
+  render()
+  if((op==='tab'||op==='mode')&&!still())$('#designer .pair').animate([{transform:'translateY(5px)',opacity:.6},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'})
+ }
+ function render(){
+  const area=$('#designer')
+  if(!area)return
+  say('')
+  if(!v){area.innerHTML='<h2>'+t('تخصيص سِدرة','Customize Sidra')+'</h2>';$('#commit').disabled=false;return}
+  const tabs=opts('الرئيسية|التوقف|الصوت|خلفية الرئيسية|خلفية التوقف|التطبيقات','Home|Saver|Sound|Home scene|Saver scene|Apps')
+  area.innerHTML='<div class="dg trio">'+[0,1,4,2,3,5].map((n,i)=>button(tabs[i],n===5?'apps':'tab:'+n,tab===n)).join('')+'</div><div class="stage"><div class="board"></div></div><div class="pair"><small id="designNote"></small>'+button('↶ '+t('تراجع','Undo'),'undo')+'</div>'+controls()
+  message(notice|| (demo?t('معاينة تجريبية','Demo preview'):t('معاينة تقريبية','Layout preview')));notice=''
+  paint()
+  area.querySelectorAll('select').forEach(el=>el.onchange=()=>edit(el.dataset.field,el.value))
+  area.querySelectorAll('input').forEach(el=>{
+   const k=el.dataset.size,b=rects.find(a=>a.id===selected),initial=copy(b)
+   el.oninput=()=>{
+    el.nextElementSibling.textContent=el.value
+    if(k.endsWith('_clock_size')){const old=v[k];v[k]=el.value;paint();v[k]=old;return}
+    Object.assign(b,initial);b[k]=+el.value;fit(b);paint()
+    if(invalid(b))$('.pick').classList.add('bad')
+   }
+   el.onchange=()=>{
+    if(k.endsWith('_clock_size'))return edit(k,el.value)
+    if(invalid(b)){Object.assign(b,initial);notice=t('الحجم يتداخل مع كارت تاني','Size overlaps another card')}
+    else{keep();encode()}
+    render()
+   }
+  })
+  $('#commit').disabled=!changed()
+  $('#commit').textContent=demo?t('حفظ المعاينة','Save preview'):t('تطبيق على التلفزيون','Apply to TV')
+ }
+ function commit(){
+  if(!v)return request(false)
+  if(v.saver_sound==='reciter'&&!v.saver_reciter){tab=4;render();return say(t('اختار القارئ أولاً','Select a reciter first'))}
+  if(v.saver_sound==='radio'&&!v.saver_station){tab=4;render();return say(t('اختار الإذاعة أولاً','Select a station first'))}
+  if(!changed()||busy)return
+  if(!demo)return request(true)
+  preview=copy(data);preview.values=copy(v);base=copy(v);render();message(t('اتحفظت المعاينة فقط','Preview saved locally'))
+ }
+ function leave(){return !changed()||confirm(t('تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?'))}
+ return {open,render,action,commit,leave}
+})()
+
+
+let rmDelay=0,rmSeq=9000;
+function rmAsk(op,arg,cb){const i=++rmSeq;pending[i]=cb;if(window.Phone&&ip&&!demo)Phone.request(i,ip,op,arg||'');else reply(i,{offline:true})}
+function rmTab(n){$('#rmT0').className=n===0?'on':'';$('#rmT1').className=n===1?'on':'';$('#rmP0').hidden=n!==0;$('#rmP1').hidden=n!==1}
+function rmPick(b,d){rmDelay=d;[].forEach.call($('#rmChips').children,c=>c.className=c===b?'on':'')}
+function rmClose(){$('#rmSheet').className=''}
+function rmSeek(v){v=v.toLowerCase();[].forEach.call($('#rmList').children,b=>b.style.display=b.textContent.toLowerCase().indexOf(v)<0?'none':'flex')}
+function rmOpen(w){
+  const list=$('#rmList');list.innerHTML='';$('#rmFind').value='';
+  $('#rmTitle').textContent=w==='apps'?t('التطبيقات','Apps'):t('إذاعة القرآن','Quran Radio');
+  $('#rmSheet').className='up';
+  rmAsk(w,'',j=>{
+    if(!j||j.offline){list.innerHTML='<div style="padding:12px;opacity:.7">'+t('غير متصل بالتلفزيون','TV offline')+'</div>';return}
+    if(w==='stations'){
+      const st=document.createElement('button');st.innerHTML='<i>■</i><span>'+t('إيقاف التشغيل','Stop radio')+'</span>';
+      st.onclick=()=>{rmAsk('stop','',()=>{});$('#msg').textContent=t('تم إيقاف الإذاعة','Radio stopped');rmClose()};list.appendChild(st);
+    }
+    (j.items||[]).forEach(it=>{
+      const b=document.createElement('button');
+      b.innerHTML='<i>'+(w==='apps'?it.n.charAt(0):'♪')+'</i><span>'+it.n+'</span>';
+      b.onclick=()=>{rmAsk(w==='apps'?'launch':'radio',w==='apps'?it.p:String(it.i),()=>{});$('#msg').textContent=it.n;rmClose()};
+      list.appendChild(b);
+    });
+  });
+}
+function rmSendMsg(){
+  const who=$('#rmWho').value.trim(),words=$('#rmWords').value.trim(),m=$('#msg');
+  if(!who||!words){m.textContent=t('اكتب اسمك والرسالة','Enter your name and message');return}
+  try{if(window.localStorage)localStorage.setItem('sidra_who',who)}catch(e){}
+  rmAsk('message',JSON.stringify({n:who,d:rmDelay,m:words}),j=>{
+    if(!j||j.offline){m.textContent=t('تعذّر الإرسال','Send failed');return}
+    m.textContent=j.r==='ok'?t('وصلت الرسالة للتلفزيون','Message sent to TV'):j.r==='off'?t('الرسائل متوقفة على التلفزيون','House messages disabled on TV'):j.r==='wait'?t('اسمح لموبايلك من إعدادات التلفزيون','Approve this phone on TV settings'):t('تعذّر العرض','Could not display');
+    if(j.r==='ok')$('#rmWords').value='';
+  });
+}
+function rmSendText(){
+  const link=$('#rmLink').value.trim(),m=$('#msg');if(!link)return;
+  rmAsk('send',link,j=>{
+    if(!j||j.offline){m.textContent=t('تعذّر الإرسال','Send failed');return}
+    m.textContent=j.ok?t('ظهرت على التلفزيون','Sent to TV'):t('مش رابط أو كلمة بحث مقبولة','Invalid link or query');
+    if(j.ok)$('#rmLink').value='';
+  });
+}
+async function rmSendPics(inp){
+  const m=$('#msg'),files=[].slice.call(inp.files);let ok=0;
+  for(let i=0;i<files.length;i++){
+    m.textContent=t('جارٍ إرسال ','Sending ')+(i+1)+' / '+files.length;
+    try{
+      const im=await createImageBitmap(files[i]),f=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const b64=c.toDataURL('image/jpeg',.85).split(',')[1];
+      await new Promise(res=>rmAsk('photo',b64,j=>{if(j&&j.ok)ok++;res()}));
+    }catch(e){}
+  }
+  m.textContent=t('تم إرسال ','Sent ')+ok+' / '+files.length;inp.value='';
+}
+function rmBackup(){
+  const m=$('#msg');
+  rmAsk('backup','',j=>{
+    if(!j||j.offline){m.textContent=t('تعذّر الاتصال بالتلفزيون','TV offline');return}
+    m.textContent=j.ok?t('مقفول: افتح النسخ الاحتياطي من التلفزيون','Locked: allow backup on TV'):t('افتح http://'+tv+':8765 لتنزيل النسخة','Open http://'+tv+':8765 to download backup');
+  });
+}
+function rmAddons(){
+  const list=$('#rmList');list.innerHTML='';$('#rmFind').value='';
+  $('#rmTitle').textContent=t('إدارة الإضافات','Add-ons');$('#rmSheet').className='up';
+  rmAsk('addons','',j=>{
+    if(!j||j.offline){list.innerHTML='<div style="padding:12px;opacity:.7">'+t('غير متصل بالتلفزيون','TV offline')+'</div>';return}
+    (j.items||[]).forEach(ad=>{
+      const b=document.createElement('button');
+      const draw=()=>{b.innerHTML='<i>'+(ad.on?'✓':'○')+'</i><span style="flex:1">'+t(ad.n,ad.en)+'</span>'+(ad.on?'<small style="color:var(--gold)">'+t('فتح','Open')+'</small>':'')};
+      draw();
+      b.onclick=()=>{rmAsk('addon_toggle',ad.id,r=>{if(r&&r.ok){ad.on=r.on;draw();$('#msg').textContent=t(ad.n,ad.en)+': '+(ad.on?t('مفعّلة','On'):t('متوقفة','Off'))}})};
+      b.oncontextmenu=(e)=>{e.preventDefault();if(ad.on){rmAsk('addon_open',ad.id,()=>{});rmClose()}};
+      list.appendChild(b);
+    });
+  });
+}
+function rmMushaf(){
+  const list=$('#rmList');list.innerHTML='';$('#rmFind').value='';
+  $('#rmTitle').textContent=t('المصحف الشريف','Mushaf');$('#rmSheet').className='up';
+  rmAsk('mushaf','',j=>{
+    const cur=j&&j.ok?t('الموضع الحالي: سورة ','Current: Surah ')+j.surah+' · '+t('صفحة ','Page ')+j.page:t('افتح المصحف على التلفزيون','Open Mushaf on TV');
+    const info=document.createElement('div');info.style.cssText='padding:8px 4px;opacity:.85;font-size:13px';info.textContent=cur;list.appendChild(info);
+    if(j&&j.ok){
+      const sb=document.createElement('button');const isPro=j.style===1;
+      sb.innerHTML='<i>'+(isPro?'★':'○')+'</i><span>'+t('شكل المصحف: ','Mushaf style: ')+(isPro?t('احترافي','Pro'):t('عادي','Standard'))+'</span>';
+      sb.onclick=()=>{rmAsk('mushaf','style='+(isPro?'0':'1'),()=>{rmMushaf()})};list.appendChild(sb);
+    }
+    [[1,'الفاتحة','Al-Fatihah',1],[2,'البقرة','Al-Baqarah',2],[18,'الكهف','Al-Kahf',293],[36,'يس','Ya-Sin',440],[67,'الملك','Al-Mulk',562],[112,'الإخلاص','Al-Ikhlas',604]].forEach(s=>{
+      const b=document.createElement('button');b.innerHTML='<i>'+s[0]+'</i><span>'+t(s[1],s[2])+' ('+t('ص ','p.')+s[3]+')</span>';
+      b.onclick=()=>{rmAsk('mushaf','s='+s[0]+'&p='+s[3],()=>{});$('#msg').textContent=t(s[1],s[2]);rmClose()};
+      list.appendChild(b);
+    });
+  });
+}
+function rmPrayer(){
+  const list=$('#rmList');list.innerHTML='';$('#rmFind').value='';
+  $('#rmTitle').textContent=t('الصلاة والأذان','Prayer & Adhan');$('#rmSheet').className='up';
+  rmAsk('prayer','',j=>{
+    if(!j||j.offline){list.innerHTML='<div style="padding:12px;opacity:.7">'+t('غير متصل بالتلفزيون','TV offline')+'</div>';return}
+    const info=document.createElement('div');info.style.cssText='padding:6px 4px;opacity:.85;font-size:13px';
+    info.textContent=t('المدينة: ','City: ')+(j.place||'—');list.appendChild(info);
+    const voices=[t('المدينة','Madinah'),t('مكة','Makkah'),t('مصر','Egypt'),t('الأقصى','Aqsa'),t('عُمان','Oman')];
+    voices.forEach((v,idx)=>{
+      const b=document.createElement('button');b.innerHTML='<i>'+(j.adhan==idx?'✓':'♪')+'</i><span>'+t('صوت الأذان: ','Adhan: ')+v+'</span>';
+      b.onclick=()=>{rmAsk('prayer','adhan='+idx,()=>{rmPrayer()});$('#msg').textContent=v};list.appendChild(b);
+    });
+    const ab=document.createElement('button');const isFull=j.alert==='full';
+    ab.innerHTML='<i>'+(isFull?'■':'▬')+'</i><span>'+t('التنبيه: ','Alert: ')+(isFull?t('شاشة كاملة','Full screen'):t('إشعار علوي','Banner'))+'</span>';
+    ab.onclick=()=>{rmAsk('prayer','alert='+(isFull?'banner':'full'),()=>{rmPrayer()})};list.appendChild(ab);
+    const ib=document.createElement('button');ib.innerHTML='<i>'+(j.iqama?'✓':'○')+'</i><span>'+t('إشعار الإقامة','Iqama alert')+'</span>';
+    ib.onclick=()=>{rmAsk('prayer','iqama='+(j.iqama?'0':'1'),()=>{rmPrayer()})};list.appendChild(ib);
+  });
+}
+function rmDevice(){
+  const list=$('#rmList');list.innerHTML='';$('#rmFind').value='';
+  $('#rmTitle').textContent=t('الجهاز والمظهر','Device & Look');$('#rmSheet').className='up';
+  rmAsk('device','',j=>{
+    if(!j||j.offline){list.innerHTML='<div style="padding:12px;opacity:.7">'+t('غير متصل بالتلفزيون','TV offline')+'</div>';return}
+    [['blur',t('ضبابية الزجاج','Glass blur'),j.blur],['welcome',t('شاشة الترحيب','Welcome screen'),j.welcome],['bgtime',t('الخلفية تتبع الوقت','Background follows time'),j.bgtime]].forEach(it=>{
+      const b=document.createElement('button');b.innerHTML='<i>'+(it[2]?'✓':'○')+'</i><span>'+it[1]+'</span>';
+      b.onclick=()=>{rmAsk('device',it[0]+'='+(it[2]?'0':'1'),()=>{rmDevice()})};list.appendChild(b);
+    });
+    const lb=document.createElement('button');lb.innerHTML='<i>⇄</i><span>'+t('لغة التلفزيون: ','TV Language: ')+(j.lang==='en'?'English':'العربية')+'</span>';
+    lb.onclick=()=>{rmAsk('device','lang='+(j.lang==='en'?'ar':'en'),()=>{rmDevice()})};list.appendChild(lb);
+    const sb=document.createElement('button');sb.innerHTML='<i>▤</i><span>'+t('المساحة والتنظيف','Storage & Cleanup')+'</span>';
+    sb.onclick=()=>{rmAsk('device','open=storage',()=>{});rmClose()};list.appendChild(sb);
+  });
+}
+go(0)
+</script><script src="icons.js"></script><script src="control.js"></script><script src="app_ui.js"></script></html>
+
+
+
+
+
+
+

@@ -1,0 +1,381 @@
+# متابعة عمل Agents في سِدرة للموبايل
+
+## المسارات
+
+- تطبيق الموبايل الأساسي من الآن: `D:\TV\sidra-mobile`.
+- سورس التلفزيون المتوافق للتجارب: `D:\TV\mobile-tv-preview`.
+- مستودع التلفزيون العام: `D:\TV\sidra-tv`. راجع GitHub قبل البناء أو الدمج، فقد تكون النسخة المحلية متأخرة.
+- برومبت المهمة: `MOBILE_AGENT_PROMPT.md` بجانب هذا الملف.
+
+## آخر حالة مؤكدة
+
+الموبايل 0.11-preview اتبنى من المسار الجديد. نقطة الدخول Android MainActivity، والواجهة الحالية في app/src/main/assets/index.html. حزمة التلفزيون المدمجة assets/tv.bin. عند تعديل جانب التلفزيون، أعِد بناء الحزمة المتوافقة قبل بناء الموبايل. APK الموبايل من assembleDebug في app/build/outputs/apk/debug.
+
+التلفزيون العام 0.17.2 منشور مع سورسه. فرع العمل التجريبي للهاتف فيه PhoneService وPhoneDesign وواجهة التخصيص. استخدم النسخة التجريبية المطابقة عند اختبارها. راجع كذلك Prefs وCardStudio وStudioLayout وBackdrop وDepthScenes وSaverView وSaverSound وMushafActivity وSettingsActivity.
+
+اختبرنا سابقًا التثبيت والاقتران والريموت وإخفاء تطبيق وإرجاعه من المحاكي إلى TV1 باستخدام عنوان IP. الاكتشاف التلقائي على شبكة المحاكي لم يعمل في تلك التجربة. واجهة التخصيص مرّت بتجارب معاينة محلية. زرع كارت الصور وطرق تبديله والتفسير اتجرّبوا على TV1 من التلفزيون نفسه. ده لا يثبت إن كل عمليات محرر الموبايل اتجرّبت طرف لطرف في 0.11.
+
+## جرد البداية
+
+| المجال | الحالة |
+| --- | --- |
+| التثبيت والاقتران والريموت الأساسي | موجود وتجربة فعلية سابقة، أعِد التحقق مع النسخة الحالية |
+| تطبيقات الرئيسية | إظهار وإخفاء موجود؛ راجع الترتيب والمفضلة وباقي الإجراءات |
+| الكروت والمظهر والخلفيات وشاشة التوقف | جزء موجود في المحرر التجريبي؛ راجع كل إعداد والربط الفعلي |
+| عرض الصور | العدد وطريقة التبديل موجودان؛ استكمال اختيار الصور وإدارتها من الهاتف |
+| المصحف والإضافات وباقي الأقسام | جرد كامل وربط واختبار مطلوب؛ تحقّق من أي وظائف موجودة قبل إعادة بنائها |
+
+## قالب إدخال لكل دفعة
+
+- التاريخ واسم الـAgent ومعرّف الـcommit إن وجد.
+- شاشة التلفزيون والخيارات الدقيقة وقيمها وصلاحياتها، وشاشة الموبايل المرتبطة.
+- الملفات المعدلة وكيفية البناء.
+- نتائج الاختبار لكل خيار واسم الجهاز، ورابط APK أو فيديو إن وجد.
+- الحالة: مجرود / موجود جزئيًا / متصل / متحقق على التلفزيون / متعطل + السبب.
+- الخطوة التالية وأي قرار يحتاج مراجعة.
+
+أول خطوة تالية هي جرد SettingsActivity والقوائم والشاشات المستقلة، ثم اختبار الربط الموجود على TV1 قبل توسيعه. سجّل نتيجة كل خاصية هنا بالتدريج.
+
+
+## الجرد الفعلي ومطابقة الطرفين
+
+[فهرس سورس التلفزيون](TV_SOURCE_INVENTORY.md) يسجل 1199 موضعًا في الكود تشمل الأنشطة والقوائم وأحداث التحكم ومفاتيح الإعدادات المهمة. الفهرس مرجع للتتبع، والمصفوفة التالية تسجل ما يدعمه تطبيق الموبايل المستقل. «موجود» يعني أن المسار موجود في السورس، وليس حكمًا باجتياز تجربة فعلية جديدة.
+
+| قسم التلفزيون | موجود في الموبايل المستقل | المطلوب استكماله |
+| --- | --- | --- |
+| الاقتران والتثبيت والريموت | اكتشاف، عنوان يدوي، نقل الحزمة، اقتران، أسهم وOK وHome وBack وقائمة وصوت وكتم وقراءة مستوى الصوت | اختبار الاكتشاف على هاتف فعلي، تغطية حالات الفشل وإعادة الربط والتحقق من الإصدار المثبت |
+| المشاهد والخلفيات | مصدر الرئيسية والتوقف، اختيار مشهد عمق جاهز، Mix، التوقيت والترتيب، موضع وحجم ساعة العمق | تنزيل المشاهد وإلغاؤها وحذفها، تصفح وتصنيف المكتبة، إدارة المجموعات والصور والفيديو والاستيراد، مراجعة Atmosphere |
+| الأصوات | وضع صوت التوقف والقارئ والمحطة والأصوات الجاهزة | إدارة الخلطات ومستويات المقاطع والتنزيلات، مكتبة الابتهالات وعناصر المشغل |
+| شاشة التوقف | عناصر العرض والساعة والحجم والتخطيط والتقريب والخلفية والصوت | مهل التشغيل والمدة، أوضاع العرض الأخرى، التشغيل والمعاينة المباشرة |
+| المظهر والرئيسية | الكروت والسحب والتحجيم والصفوف، حفظ تخطيطين، عناصر الرئيسية، الساعة والألوان والزجاج | القوالب الكاملة وشاشة الترحيب وتفاصيلها، المواءمة الدقيقة للمعاينة مع التلفزيون |
+| كارت الصور | عدد الصور من ١ إلى ٥ وطريقة التبديل | اختيار مجموعة الصور وترتيبها واستيرادها من الهاتف واسترجاع التحديد. مفتاح photo_selection حاليًا من PhotosActivity على التلفزيون |
+| القرآن والمصحف | تحريك التركيز والاختيار بالريموت العام | واجهة مباشرة للفهرس والسورة والجزء والصفحة ومتابعة القراءة والعلامة، شكل المصحف وتنزيل الاحترافي، تحديد الآية والاختيار الجانبي، التفسير والمختصر والمعاني، القارئ والتكرار والتحكم في التلاوة |
+| مكتبة القرآن والإذاعات | اختيار قارئ ومحطة لصوت التوقف | مكتبة القراء والسور والتشغيل المباشر والطابور والتنزيلات، الإذاعة والتوقف، الختمة. PhoneService يوفّر stations/radio/stop لكن جسر التطبيق المستقل لا يطلبها |
+| الصلاة والأذكار | إظهار عناصر الصلاة والذكر في الرئيسية ومؤشر الصلاة في التوقف | الموقع والطريقة والتعديلات والأذان والإقامة والتنبيهات والذكر والتوقيت والطقس والمناسبات ووظائف رمضان |
+| التطبيقات والإضافات | إظهار وإخفاء تطبيقات سِدرة عبر layout، سعة الدوك والحجم | إطلاق التطبيقات مباشرة، تثبيت المفضلة وترتيبها والأعمدة والقوائم السياقية. إدارة كتالوج Addons وحالة كل إضافة وفتحها. apps وlaunch موجودان في خدمة التلفزيون فقط بالنسبة للجسر الحالي |
+| الإضافات الدينية والعائلية | الريموت العام | ربط كل عنصر في Addons.ALL، بما فيه أذكار وأحاديث، تحفيظ الأطفال، الأذكار الصوتية، القرآن، الابتهالات، التنظيف، المجلس، الختمة، رسائل البيت، والموبايل والتلفزيون. راجع Majlis وStory وLearn وQuiz وRamadan كلٌ على حدة |
+| الملفات والأمان | توافق جزئي عبر إذن التخصيص المؤقت وحدود البروفايل والضيف | البروفايلات والأوضاع والضيف وضوابط التطبيقات والرقابة والملفات والنسخ الاحتياطي والاستعادة وإذنها. backup/restore موجودان في الخدمة |
+| الريموت ومركز التحكم | مجموعة الريموت الأساسية | الأزرار المخصصة والرسائل والإرسال والروابط والصور، فتح التطبيقات والتحكم الخاص بالمحتوى. message/send/photo موجودة في الخدمة ولا يربطها الجسر المستقل |
+| عام وإمكانية الوصول | واجهة الموبايل مترجمة وتراعي تقليل الحركة بحسب الجهاز | التحكم المباشر في لغة التلفزيون وسلوكه وخيارات الوصول والتفضيلات العامة من السورس |
+| الجهاز والصيانة | تثبيت أولي من الموبايل | حالة الجهاز والمساحة والتنظيف والتشخيص وDNS والشبكة والإعداد والصلاحيات والخروج للانشر الآخر والتحديثات، وفق ضوابط التلفزيون |
+| عن سِدرة | دليل التثبيت | إصدار التلفزيون ومعلوماته وسجل التغييرات والاعتمادات حسب ما تعرضه النسخة |
+
+### كيف تحقّقنا من التغطية
+
+- جانب الموبايل: MainActivity يرسل pair وsound وdesign وlayout وadmin probe وkey وvol. راجع index.html لمعرفة ما يملك واجهة فعلية فوق هذه المسارات.
+- جانب التلفزيون: PhoneService يملك أيضًا backup وrestore وphoto وlaunch وradio وstop وsend وmessage وapps وstations. وجودها في التلفزيون وحده لا يربطها بتطبيق الموبايل المستقل. راجع صفحة الريموت المدمجة قبل إعادة بناء عميل لهذه العمليات.
+- PhoneDesign يسمح بالتخطيط والمشاهد والخلفيات وأجزاء العرض وبعض خصائص الساعة والمظهر والدوك والصور، مع مراجعة نسخة الحالة عند الحفظ. لا يدعم كتابة تفضيلات عشوائية.
+- نسخة الجرد تخص سورس التلفزيون التجريبي المتوافق مع الموبايل. النسخة العامة 0.17.2 لها سجل إصدار منفصل. في هذه الدفعة راجعنا السورس ولم نعد تشغيل الاختبارات على TV1.
+- نقطة الاستكمال: واجهة المصحف ومكتبة القرآن وإدارة الإضافات. تتبّع كل إجراء في الفهرس قبل تحديد ما يُعاد استخدامه من الخدمة وما يتطلب عملية جديدة. بعدها سجّل ربط كل خيار ونتيجة تشغيله بدل تحديث حالة القسم بالجملة.
+
+
+
+## دفعة 2026-12-18 (Antigravity)
+
+- **المسار:** `D:\TV\sidra-mobile`
+- **ما تم ربطه في `MainActivity.java`:**
+  - `apps` (`/api/apps`) و `launch` (`/api/launch?pkg=...`)
+  - `stations` (`/api/stations`) و `radio` (`/api/radio?i=...`) و `stop` (`/api/stop`)
+  - `send` (`POST /api/send`) و `message` (`POST /api/message?d=...&n=...`)
+- **واجهة الموبايل (`app/src/main/assets/index.html`):**
+  - إضافة أزرار **التطبيقات** و **إذاعة القرآن** مع نافذة سفلية متحركة (`#rmSheet`) وبحث فوري وتشغيل/إيقاف.
+  - إضافة بطاقة **إرسال للتلفزيون** (رسالة للبيت مع الاسم والتوقيت، وإرسال رابط أو كلمة بحث).
+- **البناء:** `.\gradlew.bat assembleDebug --quiet` نجح (exit code 0) في `app/build/outputs/apk/debug/app-debug.apk`.
+- **الحالة:** متصل ومبني محليًا؛ بانتظار التجربة الفعلية على المحاكي / `TV1`.
+- **الخطوة التالية:** تجربة الـ APK على `SidraMobile.avd` أو هاتف فعلي مع `TV1`، ثم استكمال ربط المصحف ومكتبة القرآن وإدارة الإضافات.
+
+### تحديث الدفعة (الصور والنسخ الاحتياطي)
+- **تمت الإضافة في `MainActivity.java` و `index.html`:**
+  - `photo` (`POST /api/photo` بصيغة JPEG مصغّرة حتى 1920px).
+  - `backup` (فحص حالة القفل `/api/admin?probe=1` وتوجيه المستخدم لتنزيل النسخة).
+- **البناء:** `.\gradlew.bat assembleDebug --quiet` نجح (exit code 0).
+- **الخطوة التالية:** اختبار كل الميزات الجديدة على المحاكي / `TV1` وتصوير فيديو المراجعة، ثم استكمال ربط المصحف ومكتبة القرآن وإدارة الإضافات في `PhoneService` و `sidra-mobile`.
+
+### تحديث التحقق على المحاكي و TV1 (2026-12-18)
+- **الأجهزة المتصلة:**
+  - `emulator-5554` (`SidraMobile.avd`): تم تثبيت `app-debug.apk` وتشغيل `com.sidra.mobile/.MainActivity` بنجاح.
+  - `192.168.80.150:5555` (`TV1` / `SmartTV256X`): تم التحقق من وجود `com.sidra.tv` بإصدار `0.17.1-mobile-preview` (`versionCode=1701`).
+- **مخرجات المعاينة والتسجيل:**
+  - لقطة شاشة المحاكي: `D:\TV\sidra-mobile\emulator_home.png`
+  - فيديو المراجعة: `D:\TV\sidra-mobile\sidra-mobile-review.mp4`
+- **الفرق بين المعاينة والتجربة الفعلية:** المحاكي يشغّل الواجهة والاتصال اليدوي عبر IP، بينما `TV1` يوفّر استجابات `PhoneService` الحية (`0.17.1-mobile-preview`).
+- **الخطوة التالية:** استكمال ربط الأقسام المتبقية في `PhoneService` و `sidra-mobile` (المصحف ومكتبة القرآن، الإضافات `Addons.ALL`، الصلاة والذكر، وإدارة الجهاز).
+
+
+## جرد SettingsActivity الفعلي (من `D:\TV\mobile-tv-preview\app\src\main\java\com\sidra\tv\SettingsActivity.java`)
+
+| البند (عربي / إنجليزي) | المصدر في الكود | القيم / الافتراضي | النطاق | الصلاحية | حالة الربط | نتيجة الاختبار |
+| --- | --- | --- | --- | --- | --- | --- |
+| الشاشة الرئيسية / Home Screen | `SettingsActivity.java:460` (`CARDS`) | القالب وترتيب البطاقات وما يظهر منها (`Prefs.PARTS`) | بروفايل/تخطيط | إذن التخصيص المؤقت | موجود جزئيًا (`design` / `layout`) | معاينة محلية؛ غير مختبر مع Token على TV1 |
+| اللون العام / Colour | `SettingsActivity.java:464` | قائمة الألوان (`colours[colour]`) | بروفايل/جهاز | إذن التخصيص | موجود (`design`) | معاينة محلية |
+| ضبابية الزجاج / Glass blur | `SettingsActivity.java:467` (`GlassCard.blurOn`) | `On` / `Off` | جهاز | إذن التخصيص | موجود (`design`) | معاينة محلية |
+| شاشة الترحيب / Welcome screen | `SettingsActivity.java:472` (`welcome_on`) | `1` (مفعّلة) / `0` | جهاز | إذن التخصيص | غير مربوط | غير مختبر |
+| أجواء حية / Atmosphere | `SettingsActivity.java:478` (`AtmosphereActivity`) | `On` / `Off` + المشهد | جهاز | إذن التخصيص | غير مربوط | غير مختبر |
+| الخلفية تتبع الوقت / Background follows time | `SettingsActivity.java:479` (`bg_time`) | `0` / `1` | جهاز | إذن التخصيص | غير مربوط | غير مختبر |
+| إذاعات القرآن / Quran Radio | `SettingsActivity.java:481` (`RADIO`) | قائمة الإذاعات + إيقاف | جهاز | Token اقتران | مربوط (`stations`, `radio`, `stop`) | `TV1 /api/stations` رد `200 {"ok":false,"auth":true}` |
+| تشغيل قارئ أو سورة / Play reciter or surah | `SettingsActivity.java:482` (`QURAN`) | القراء والسور | جهاز | Token اقتران | غير مربوط | غير مختبر |
+| خلطة الأصوات / Sound mixer | `SettingsActivity.java:488` (`MixerActivity`) | مطر/بحر/طيور/نار | جهاز | — | غير مربوط | غير مختبر |
+| النوم الهادئ / Calm sleep | `SettingsActivity.java:489` (`SleepActivity`) | صوت خافت + تعتيم | جهاز | — | غير مربوط | غير مختبر |
+| الصلاة / Prayer | `SettingsActivity.java:491` (`PLACE`) | المدينة + طريقة الحساب + التنبيه | جهاز | — | غير مربوط | غير مختبر |
+| حجم الخط / Text size | `SettingsActivity.java:274` (`fontRow`) | نسبة مئوية | جهاز | — | غير مربوط | غير مختبر |
+| صوت شاشة التوقف / Saver sound | `SettingsActivity.java:395` (`SaverSound`) | طبيعة / إذاعة / قارئ | جهاز | Token اقتران | موجود جزئيًا (`sound`) | غير مختبر على TV1 |
+
+## نتائج الاختبار الفعلية على TV1 و emulator-5554 (2026-12-18)
+- **TV1 (`192.168.80.150:8765`):**
+  - `/api/admin?probe=1` -> `200 {"ok":false,"auth":true}`
+  - `/api/apps` -> `200 {"ok":false,"auth":true}`
+  - `/api/stations` -> `200 {"ok":false,"auth":true}`
+  - `/api/vol?d=up` -> `200 {"ok":false,"auth":true}`
+  - **الخلاصة:** خدمة `PhoneService` على `TV1` (`0.17.1-mobile-preview`) متاحة وترد وتفرض التحقق بالـ Token (`auth: true`).
+- **emulator-5554 (`SidraMobile.avd`):**
+  - تم تثبيت وتشغيل `app-debug.apk` (`com.sidra.mobile/.MainActivity`) بنجاح.
+- **ما لم يُختبر بعد:**
+  - الاختبار المصادق عليه (Authenticated) بـ PIN الاقتران من `emulator-5554` إلى `TV1` لتأكيد `launch`, `radio`, `stop`, `send`, `message`, `photo`, `backup` بعد الاقتران.
+
+### دفعة التحقق والأنيميشن وجسر الإضافات (2026-12-18)
+- **اختبار الرفض والمصادقة على `TV1` (`192.168.80.150:8765`):**
+  - `/api/pair?code=0000` -> `200 {"ok":false}` (رفض رمز خاطئ).
+  - `/api/apps`, `/api/stations`, `/api/launch`, `/api/radio`, `/api/stop`, `/api/backup` -> `200 {"ok":false,"auth":true}` (حماية المصادقة تعمل).
+  - محاولة فتح `SettingsActivity` عبر `adb` رُفضت بـ `SecurityException` (الشاشة غير مصدّرة `not exported`، مما يتطلب فتح صفحة الاقتران من ريموت التلفزيون لقراءة الـ PIN).
+- **التعديلات الجديدة:**
+  - `MainActivity.java`: إضافة جسر `addons` و`addon_toggle` لبداية ربط `Addons.ALL`.
+  - `index.html`: إضافة انتقال سلس (`.24s cubic-bezier`) لـ `.cardBox,.slot` عند تحريك/تحجيم الكارت، مع احترام `@media(prefers-reduced-motion:reduce)` لكل الحركات الجديدة.
+- **البناء:** `.\gradlew.bat assembleDebug --quiet` قيد التشغيل/الاعتماد.
+- **الخطوة التالية:** إدخال PIN الاقتران من شاشة `TV1` لاختبار المسارات المصادق عليها فعليًا، وإضافة `/api/addons` و`/api/addon` في `PhoneService.java` بـ `mobile-tv-preview`.
+
+### دفعة الإضافات والمصحف وحزمة tv.bin (2026-12-18)
+- **سورس التلفزيون (`D:\TV\mobile-tv-preview`):**
+  - `PhoneService.java`: إضافة `/api/addons` (قائمة `Addons.ALL` وحالتها) و`/api/addon` (تفعيل/تعطيل أو فتح الإضافة) و`/api/mushaf` (قراءة الموضع الحالي وفتح المصحف على سورة/صفحة).
+  - البناء: `.\gradlew.bat assembleDebug --quiet` نجح، وتم تحديث `D:\TV\sidra-mobile\app\src\main\assets\tv.bin`.
+- **تطبيق الموبايل (`D:\TV\sidra-mobile`):**
+  - `MainActivity.java`: ربط `addons`, `addon_toggle`, `addon_open`, `mushaf`.
+  - `index.html`: إضافة أزرار **الإضافات** و**المصحف** مع واجهة تفعيل/تعطيل `Addons.ALL` وفتح السور/الصفحات وقراءة الموضع الحالي.
+- **الحالة:** `IMPLEMENTED` ومبني محليًا؛ بانتظار التثبيت والاقتران بـ PIN على `TV1` لاختبار `TV_E2E_PASS`.
+
+### دفعة الصلاة والأذان والجهاز والمظهر (2026-12-18)
+- **سورس التلفزيون (`D:\TV\mobile-tv-preview`):**
+  - `PhoneService.java`: إضافة `/api/prayer` (قراءة المدينة + تعديل صوت الأذان `0..4` ونمط التنبيه `full`/`banner`) و`/api/device` (قراءة وتعديل ضبابية الزجاج `glass_blur`، شاشة الترحيب `welcome_on`، الخلفية تتبع الوقت `bg_time`، ولغة التلفزيون `lang`).
+  - البناء: `.\gradlew.bat assembleDebug --quiet` نجح، وتم تحديث `D:\TV\sidra-mobile\app\src\main\assets\tv.bin`.
+- **تطبيق الموبايل (`D:\TV\sidra-mobile`):**
+  - `MainActivity.java`: ربط `prayer` و`device`.
+  - `index.html`: إضافة أزرار **الصلاة والأذان** و**الجهاز والمظهر** مع واجهة تفاعلية لقراءة الحالة وتعديلها.
+- **الحالة:** `IMPLEMENTED` ومبني محليًا؛ بانتظار الاقتران بـ PIN على `TV1` للاختبار الفعلي `TV_E2E_PASS`.
+
+
+## دفعة الاستعادة الشاملة وبناء الطبقة الموحدة (2026-12-18 — Multi-Agent Recovery)
+
+### 1. تصحيح الأخطاء الحرجة المكتشفة في الجرد المتوازي
+- **إصلاح `Mushaf` في التلفزيون:** استبدال القيم الخاطئة (`0`/`1`) بالقيم الحقيقية (`plain`/`print`)، وقراءة `mushaf_ayah` (`surah*1000+ayah`) بدل المفتاح غير الموجود `mushaf_surah`، وتمرير `surah`/`from`/`listen` إلى `MushafActivity`، وربط تنزيل المصحف الاحترافي (`MushafPrint.download`).
+- **إصلاح `Prayer` في التلفزيون:** استخدام المفاتيح الحقيقية (`method`, `asr`, `adj_0..adj_5`, `hijri_adj`, `alert_on`, `alert_style`, `notice_glass`, `notice_light`, `alert_secs`, `alert_media`, `alert_sound`, `adhan_voice`, `reminder_voice`, `adhan_len`, `alert_fajr..isha`, `alert_pre`, `alert_iqama`, `alert_iqama_min`, `dhikr_*`, `mode_*`, `suhoor_alert`) مع استدعاء الآثار الفعلية (`PrayerAlarm.schedule`, `DhikrAlarm.schedule`, `Prefs.bump`).
+- **إصلاح `Language` و `Stop`:** استخدام `L.setLang(c, lg)` (نطاق الجهاز `"sidra"`) بدل كتابة `lang` على البروفايل، وإيقاف كلٍّ من `QuranPlayer` و `IbtihalPlayer` في `/api/stop` و `stop_all`.
+- **إصلاح تكرار JS في `index.html`:** إزالة التكرار الذي كان قد كسر دالة `back()` عند السطر 657.
+
+### 2. المعمارية الجديدة المضافة
+- **`D:\TV\mobile-tv-preview\app\src\main\java\com\sidra\tv\PhoneControl.java`:** طبقة تحكم موحدة (`/api/control?domain=home|scenes|quran|prayer|device`) محمية بضوابط الضيف وPIN وتنفّذ الآثار الجانبية الأصلية للتلفزيون (`Atmosphere.changed`, `PrayerAlarm.schedule`, `DhikrAlarm.schedule`, `Khatma`, `Addons`, `Scenes`, `Sources`).
+- **`D:\TV\sidra-mobile\app\src\main\assets\control.js`:** واجهة مركز تحكم كاملة ومستقلة (`openControlHub`) بخمسة تبويبات (الرئيسية والكروت، المشاهد والتوقف، المصحف والقرآن، الصلاة والأذكار، الإضافات والجهاز) مع احترام `prefers-reduced-motion` وRTL/LTR.
+- **`PARITY_MATRIX.json` (v2) و `parity_check.py`:** مصفوفة حقيقية من **64 وظيفة** عبر 15 مجالًا، مع تحقق آلي من وجود أدلة الكود الفعلية في طرفي التلفزيون والموبايل (`EVIDENCE_FAILURES: 0`).
+
+### 3. نتائج البناء و `parity_check.py`
+- `mobile-tv-preview` (`assembleDebug`): نجح، وتم تحديث `D:\TV\sidra-mobile\app\src\main\assets\tv.bin`.
+- `sidra-mobile` (`assembleDebug`): نجح وأنتج `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`.
+- نتيجة `parity_check.py`:
+  - `TOTAL_FEATURES: 64` | `ACTIONABLE_FEATURES: 63`
+  - `IMPLEMENTED: 57` (بأدلة كود متحققة في الطرفين)
+  - `PARTIAL: 2` (`remote.backup_probe`, `prayer.offsets`)
+  - `NOT_IMPLEMENTED: 4` (`dock.app_custom_meta`, `bg.library_download`, `mixer.levels`, `quran.lib_playlists`)
+  - `BLOCKED_EXTERNAL: 1` (`device.profiles_parental` — يتطلب PIN المدير على التلفزيون / صلاحية النظام)
+  - `FAILED: 0` | `IMPLEMENTATION_COVERAGE_PERCENT: 90.5%`
+- **الخطوة التالية:** إكمال البنود الـ 6 المتبقية (`prayer.offsets` UI، `remote.backup_probe` download/restore، `dock.app_custom_meta`، `bg.library_download`، `mixer.levels`، `quran.lib_playlists`)، ثم إجراء الاختبار المصادق عليه (`TV_E2E_PASS`) على `TV1` بعد إدخال PIN الاقتران.
+
+
+## دفعة الإغلاق الكامل والتحقق النهائي (2026-12-18 — Final Parity Closure)
+
+### 1. البنود السبعة التي تم إغلاقها بالكامل
+1. **`remote.backup_probe` (النسخ الاحتياطي والاستعادة):** إضافة `backup_save` (بشرط `PhoneService.adminLeft() > 0 && !Scenes.guests(c)`) ورفع `.zip` عبر `restore` (`/api/restore`) في `MainActivity.java` و`control.js`.
+2. **`prayer.offsets` (فروق المواقيت):** إضافة أزرار تعديل الفروق (`-5 / -1 / 0 / +1 / +5` دقيقة ضمن `-30..+30`) للصلوات الخمس (`adj_0..adj_5`) مع إعادة الجدولة (`PrayerAlarm.schedule`).
+3. **`dock.app_custom_meta` (تخصيص التطبيقات):** إضافة `app_meta` في `PhoneControl.java:home` و`control.js` لتغيير الاسم أو الاستعادة للأصل مع `AppIcons.drop()` و`Prefs.bump(c)`.
+4. **`bg.library_download` (مكتبة مشاهد العمق):** عرض `depth_catalog` مع حالة `ready`، وتشغيل التنزيل في الخلفية (`DepthScenes.download`) أو حذف ملفات المشهد بأمان (`depth_delete`).
+5. **`mixer.levels` (خلطة الأصوات):** قراءة وحفظ مستويات الأصوات (`rain, sea, birds, fire, wind, night` من `0..100` وبحد أقصى 5 مسارات نشطة) في `Prefs["mix"]`.
+6. **`quran.lib_playlists` (قوائم القرآن والابتهالات):** قراءة وإنشاء وحذف `quran_lists` و`ibtihal_lists`، بالإضافة إلى التحكم في `IbtihalPlayer.shuffle` و`IbtihalPlayer.repeat (0..3)`.
+7. **`device.profiles_guest_safe` مقابل `device.parental_pin_dns`:** فصل الوظائف الآمنة (عرض البروفايلات، التبديل فقط عند عدم وجود PIN `!Guard.hasPin(c)`، تطبيقات الضيوف، حالة الأمان) عن العمليات التي تبقى حصرًا على التلفزيون لأسباب أمنية (`Guard.setPin` و`AdDns` بصلاحية النظام `WRITE_SECURE_SETTINGS`).
+
+### 2. نتائج البناء والاختبارات الآلية والمحاكي
+- **`mobile-tv-preview` (`assembleDebug`):** نجح (exit code 0)، وتم تحديث `D:\TV\sidra-mobile\app\src\main\assets\tv.bin`.
+- **`sidra-mobile` (`assembleDebug`):** نجح (exit code 0)، وأنتج `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`.
+- **`test_sidra_mobile.py`:** `LOCAL_TEST_FAILURES: 0` (يشمل `node -c control.js` وفحص CSP وتطابق المسارات وضوابط الأمان).
+- **`parity_check.py`:**
+  - `TOTAL_FEATURES: 65` | `ACTIONABLE_FEATURES: 64`
+  - `IMPLEMENTED: 64` | `PARTIAL: 0` | `NOT_IMPLEMENTED: 0` | `FAILED: 0` | `EVIDENCE_FAILURES: 0`
+  - `BLOCKED_EXTERNAL: 1` (`device.parental_pin_dns` — محمي على التلفزيون بالـ PIN/النظام)
+  - `IMPLEMENTATION_COVERAGE_PERCENT: 100.0%`
+- **`emulator-5554` (`SidraMobile.avd`):** تم التثبيت والتشغيل بنجاح مع `0` أخطاء `CONSOLE` أو `Uncaught` أو `Refused` في `logcat`.
+- **العائق الخارجي الوحيد للاختبار المصادق عليه على `TV1` (`TV_E2E_PASS`):** يتطلب إدخال رمز PIN الاقتران من شاشة التلفزيون `TV1` مرة واحدة لبدء جولة الاختبار الحي على التلفزيون.
+
+
+## جولة الاختبار الفعلي والمراجعة البصرية والأمنية (2026-12-18 — Live Audit)
+
+### 1. الأخطاء الحرجة التي اكتشفها الاختبار التفاعلي على `emulator-5554` وتم إصلاحها
+1. **`localStorage` Null Crash:** WebView بدون DOM storage كان يرمي `Uncaught TypeError: Cannot read property 'getItem' of null` عند فتح شاشة الريموت — تم تأمينه في `index.html`.
+2. **متغيرات الألوان `--gold` و`--ink`:** لم تكن معرّفة في `:root` مما أخفى نص الأزرار الذهبية — تم تعريفها (`--gold:#edc478; --ink:#e8f5f2`) وتأكيدها بصريًا.
+3. **`MainActivity.shouldInterceptRequest`:** لم يكن يسمح بتحميل `control.js` — تم إضافة `application/javascript` لـ `control.js` وفحصه في `test_sidra_mobile.py`.
+4. **`wireRemote()` Overwriting `onclick`:** كانت تربط `onclick` على كل `.remoteFace button` وتلغي أزرار النوافذ الجديدة — تم حصرها في `.remoteFace button[data-op]` وفحصها في `test_sidra_mobile.py`.
+5. **توافق CSS و`$()`:** استبدال `inset:0` بـ `top/right/bottom/left:0`، واستخدام `document.querySelector` لـ `#chModal` بدل `$` المحصورة بـ `root`، وإصلاح `tv` → `ip` + `!demo` في `rmAsk`، وضبط عرض `#chClose` و`#chTabs button`.
+
+### 2. حالة التلفزيون `TV1` والأمان
+- تم تثبيت النسخة المحدثة من `mobile-tv-preview` (`app-debug.apk` المحتوية على `PhoneControl.java`) بنجاح على **`TV1` (`192.168.80.150:5555`)**.
+- تشغيل `e2e_tv1_test.py` (اختبارات الأمان غير المصادق عليها على `TV1`):
+  - `6/6 PASS`: رفض الرمز الخاطئ (`0000`) ورفض الوصول غير المصادق عليه لـ `/api/control`, `/api/apps`, `/api/stations`, `/api/vol`, `/api/backup`.
+- **الاختبار المصادق عليه (`TV_E2E_PASS`):** السكربت غير التدميري `D:\TV\sidra-mobile\e2e_tv1_test.py --pin XXXX` جاهز للتشغيل الفوري فور إدخال رمز PIN الاقتران من شاشة `TV1`.
+
+### 3. لقطات المراجعة البصرية
+- `D:\TV\sidra-mobile\audit_screen_1_home.png` (شاشة البداية — مطابقة لهوية سِدرة)
+- `D:\TV\sidra-mobile\audit_screen_2_remote.png` (الريموت وأزرار الأقسام ورسائل البيت — بعد إصلاح الألوان)
+- `D:\TV\sidra-mobile\audit_screen_3_hub.png` (مركز التحكم الكامل — بعد إصلاح `wireRemote` وعرض زر الإغلاق والتبويبات)
+
+
+## الاختبار الحي المصادق عليه الكامل والمراجعة النهائية (2026-12-18 — Live Authenticated E2E)
+
+### 1. تحسينات إضافية أثناء الاختبار الحي
+- **تفعيل التخزين المحلي (`MainActivity.java`):** تفعيل `setDomStorageEnabled(true)` لثبات `localStorage` بعد إغلاق التطبيق وإعادة تشغيله.
+- **تحسين شارات الاختيار (`index.html`):** ضبط `.rmChips button { width:auto; flex:0 0 auto; }` لتصطف الشارات أفقيًا بنسق مريح بدل التكدس الرأسي.
+
+### 2. نتائج الاختبارات المفصولة بدقة (بدون دمج)
+- **`STATIC_CHECK_PASS`:** 64/64 وظيفة قابلة للتنفيذ في `PARITY_MATRIX.json` (`parity_check.py` exit 0, `EVIDENCE_FAILURES=0`) + 18/18 فحص في `test_sidra_mobile.py` + `node -c control.js`.
+- **`SECURITY_TEST_PASS`:** 7/7 على `TV1` (`wrong_pin_rejected`, 5x unauth rejection, `invalid_domain`).
+- **`API_FUNCTIONAL_PASS`:** 24/24 على `TV1` (`pair_live`, `apps`, `stations`, `sound`, واختبار القراءة + التعديل + تأكيد الاستمرار + استعادة القيمة الأصلية لكل النطاقات الخمسة `home`, `scenes`, `quran`, `prayer`, `device` -> `e2e_tv1_test.py`: **31/31 PASS, 0 FAIL**).
+- **`MOBILE_UI_E2E_PASS`:** فتح التطبيق على `emulator-5554` متصلًا بـ `TV1` (`192.168.80.150`)، والتحقق البصري والتفاعلي من شاشة البداية، والريموت، وجميع التبويبات الخمسة لمركز التحكم (`الرئيسية والكروت`، `المشاهد والتوقف`، `المصحف والقرآن`، `الصلاة والأذكار`، `الإضافات والجهاز`) باللغتين العربية (RTL) والإنجليزية (LTR)، مع 0 أخطاء في `logcat`.
+- **`TV_FUNCTIONAL_E2E_PASS`:** قراءة البيانات الحية الفعلية من `TV1` وتأكيد التعديلات واستعادتها في النطاقات الخمسة (`pure_after`, `saver_after`, `mushaf_tafsir`, `adj_0`, `clock24`) بالإضافة إلى قراءة موضع المصحف الحي (`سورة 4 · ص 103`) وكتالوج `Addons.ALL` (13 إضافة).
+- **`NOT_TESTED` (بشكل تفاعلي لكل خيار فردي على TV1):** العمليات طويلة الأمد/التدميرية التي تم تجنبها لحماية بيانات المستخدم (مثل `depth_delete`, `khatma_delete`, `backup_save` / `restore` بملف zip، وتثبيت `tv.bin` الكامل من الصفر).
+- **`FAILED`:** 0
+- **`UI_ISSUES`:** 0 (بعد إصلاح `localStorage`, `--gold/--ink`, `shouldInterceptRequest`, `wireRemote`, `$()`, `#chClose`, `.rmChips`).
+- **`BLOCKED_EXTERNAL`:** 1 (`device.parental_pin_dns` — محمي على التلفزيون بـ PIN المدير وصلاحية النظام `WRITE_SECURE_SETTINGS`).
+
+### 3. المخرجات النهائية للمراجعة الشخصية
+- **APK النهائي:** `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk` (مدمج معه `assets/tv.bin` المتوافق والمثبت على `TV1`).
+- **فيديو التحكم الحي:** `D:\TV\sidra-mobile\sidra_mobile_live_e2e.mp4` (1.12 MB).
+- **لقطات الشاشة الحية:**
+  - `audit_screen_1_home.png`, `e2e_step1.png` (الريموت المتصل بـ TV1)
+  - `live_tab_home_polished.png`, `live_tab_scenes.png`, `live_tab_quran.png`, `live_tab_prayer.png`, `live_tab_device.png`, `live_tab_home_en.png` (LTR).
+
+
+## إعادة التصميم الكاملة للواجهة وتجربة المستخدم (2026-12-18 — Premium Frosted Glass Redesign)
+
+### 1. المعمارية الجديدة للواجهة
+- **`app/src/main/assets/ui.css`:** نظام تصميم موحد بأسلوب Premium Frosted Glass مستوحى من iOS (ألوان داكنة + ذهبي هادئ `#edc478`، خط `SidraPro`، مفاتيح Toggle Switches، شرائط تمرير Range Sliders، شريط تنقل سفلي عائم، دعم RTL/LTR و`prefers-reduced-motion`).
+- **`app/src/main/assets/app_ui.js`:** هيكل تطبيق كامل بشاشات مستقلة وشريط تنقل سفلي بـ 4 أقسام (**الرئيسية · الريموت · المكتبة · الإعدادات**) وصفحات فرعية كاملة الشاشة بدل النافذة الضيقة، مع أيقونات Vector SVG متناسقة وإزالة كل الأسماء البرمجية مثل `Addons.ALL`.
+- **`MainActivity.java` و `index.html`:** تقديم `ui.css` و`app_ui.js` عبر `shouldInterceptRequest` وتحديث CSP (`style-src 'self' 'unsafe-inline'`) مع الحفاظ الكامل على التثبيت والاقتران ومحرر الكروت المرئي `design.open()`.
+
+### 2. التحقق والبناء والاختبارات
+- `assembleDebug`: نجح وأنتج `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`.
+- `test_sidra_mobile.py`: **18/18 PASS, 0 FAIL** (بما في ذلك `node -c app_ui.js` و`node -c control.js` و`ui.css`).
+- `parity_check.py`: **64/64 IMPLEMENTED (`100.0%`), `PARTIAL=0`, `NOT_IMPLEMENTED=0`, `EVIDENCE_FAILURES=0`, `BLOCKED_EXTERNAL=1`**.
+- `emulator-5554` متصل فعليًا بـ `TV1` (`192.168.80.150`): `0` أخطاء `CONSOLE` أو `Uncaught` أو `Refused` في `logcat`.
+
+### 3. صور قبل/بعد وفيديو الجولة الحية
+- **فيديو الجولة الحية للتصميم الجديد:** `D:\TV\sidra-mobile\sidra_mobile_redesign_tour.mp4` (`1.55 MB`).
+- **صور التصميم الجديد (متصل بـ TV1):**
+  - الرئيسية (عربي RTL): `D:\TV\sidra-mobile\redesign_5_prayer_ar.png`
+  - الرئيسية (إنجليزي LTR): `D:\TV\sidra-mobile\redesign_6_prayer_en.png`
+  - الريموت بيد واحدة: `D:\TV\sidra-mobile\redesign_2_remote.png`
+  - المكتبة (المصحف والقرآن): `D:\TV\sidra-mobile\redesign_3_library.png`
+  - الإضافات والإعدادات: `D:\TV\sidra-mobile\redesign_4_settings.png`
+- **صور قبل التطوير (للمقارنة):** `audit_screen_2_remote.png`, `live_tab_home_polished.png`.
+
+
+## الثيمات الزجاجية الثلاثة والـ Liquid Glass Dock (2026-12-18 — Approved Mobile Themes Only)
+
+### 1. نطاق التعديلات (تطبيق الموبايل فقط)
+- جميع تعديلات الثيمات الثلاثة واللوجو التكيفي والدوك الزجاجي محلية داخل `D:\TV\sidra-mobile` فقط (`localStorage['sidra_mobile_theme']`).
+- **لا يوجد أي تعديل** على `D:\TV\sidra-tv` أو `D:\TV\mobile-tv-preview`، ولا يُرسل اختيار ثيم الموبايل إلى التلفزيون.
+- الثيم الافتراضي عند أول تشغيل: **`iOS Glass`** (`#101318` / `#1C2027` / `#E0E3E9`).
+- الثيمان الاختياريان من قسم **«المظهر»** داخل الإعدادات: **`Midnight Blue`** (`#061525` / `#92CBFA`) و **`Amethyst Glass`** (`#100D1C` / `#BD91F4`) مع خيار استعادة المظهر الافتراضي.
+
+### 2. التحسينات البصرية والأداء
+- **Liquid Glass Bottom Dock:** كبسولة زجاجية عائمة بمؤشر متحرك (`transform: translateX`) بدون الإطار التركوازي السميك، مع بديل خفيف عند غياب `backdrop-filter` و`padding-bottom` ديناميكي يحترم Safe Areas.
+- **تلوين أشرطة أندرويد:** إضافة `Phone.setThemeColor(hex)` في `MainActivity.java` لتلوين شريط الحالة وشريط التنقل وفق الثيم النشط.
+- **لوجو SVG تكيفي:** شعار سِدرة الهندسي يتلون تلقائيًا حسب الثيم (`var(--sg-accent)`).
+- **تبسيط الهيدر وStale-While-Revalidate:** نقل لغة الموبايل إلى الإعدادات وعرض البيانات المؤكدة فورًا أثناء التحديث في الخلفية.
+- **الأداء والذاكرة (`dumpsys meminfo com.sidra.mobile`):** `TOTAL PSS = 84,525 KB (~82.5 MB)`، مع `0` أخطاء `CONSOLE`/`Uncaught`/`Refused` في `logcat`.
+
+### 3. المخرجات النهائية للمراجعة
+- **APK الموبايل النهائي:** `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`
+- **فيديو تغيير الثيمات وحركة Liquid Glass Dock:** `D:\TV\sidra-mobile\sidra_themes_dock.mp4` (`3.04 MB`)
+- **صور الثيمات الثلاثة (متصل حيًا بـ `TV1`):**
+  - `iOS Glass`: `t_ios_home.png`, `t_ios_remote.png`, `t_ios_lib.png`, `t_ios_set.png` (شاشة اختيار المظهر)
+  - `Midnight Blue`: `t_mid_home.png`, `t_mid_lib.png`, `t_mid_set.png`
+  - `Amethyst Glass`: `t_ame_home.png`, `t_ame_remote.png`, `t_ame_set.png`
+- **نتائج الاختبارات:** `test_sidra_mobile.py` (`18/18 PASS`)، `parity_check.py` (`64/64 IMPLEMENTED — 100.0%, PARTIAL=0, NOT_IMPLEMENTED=0, FAILED=0, BLOCKED_EXTERNAL=1`).
+
+
+## نظام التصميم الموحد SIDRA Glass ومحرك لون التمييز (2026-12-18 — Single Design System)
+
+### 1. التصحيح الجوهري للهوية (تطبيق الموبايل فقط)
+- **إلغاء الثيمات الثلاثة المنفصلة** والانتقال إلى نظام تصميم واحد موحد **`SIDRA Glass`** بخلفية Dark Graphite محايدة ثابتة (`#101116` / `#17191F`)، مع **Accent Color Engine** يشتق تلقائيًا `--accent-rgb`, `--accent-soft`, `--accent-glass`, `--accent-border`, `--accent-active`, `--accent-highlight`, `--accent-fg` بتلوين خفيف ومدروس للخامات الزجاجية (4%–12%) دون تغيير الخلفية الأساسية.
+- **منتقي «لون التمييز» في الإعدادات:** 8 دوائر زجاجية (الفضي الافتراضي `#DCE1E9`، الأزرق، البنفسجي، السماوي، الأخضر، الوردي، البرتقالي، الأحمر) + منتقي لون مخصص (`مخصص`) + استعادة اللون الافتراضي، مع ترحيل تلقائي لقيم `sidra_mobile_theme` القديمة إلى `sidra_mobile_accent` (محليًا فقط دون إرسال أي شيء للتلفزيون).
+
+### 2. التحسينات الشاملة التي تم تنفيذها وإثباتها بصريًا
+- **خامات زجاجية متدرجة (6 مستويات):** Surface, Elevated, Interactive, Floating (Liquid Glass Dock), Selected, Modal Glass.
+- **الشاشة الرئيسية:** إضافة تمثيل بصري للتلفزيون داخل بطاقة التلفزيون المتصل مع ثبات الهوية المحايدة عبر كل ألوان التمييز.
+- **الريموت:** نقل إرسال رسائل البيت إلى نافذة زجاجية مستقلة (`#sgModal`) لإبقاء الريموت مريحًا بيد واحدة.
+- **المكتبة والمصحف:** عرض اسم السورة الفعلي من جدول الـ 114 سورة (`سورة النساء · صفحة 103`) بدل رقمها فقط، ومعاينات لونية دائرية لثيمات المصحف.
+- **الإضافات:** تقسيم الإضافات إلى 3 مجموعات منطقية (القرآن والذكر، العائلة والمنزل، المظهر والأدوات) مع أيقونة Vector ووصف مختصر لكل إضافة.
+- **Skeleton Loading + إصلاح تداخل الدوك:** استبدال شاشات الانتظار الفارغة بـ `.sg-skel-card`، وزيادة `padding-bottom` الديناميكي في `.sg-main` لإزالة أي تداخل للدوك مع آخر عنصر (`sg_set_bottom.png`).
+- **إصلاحات Visual QA المكتشفة:** إصلاح شكل `<input type="color">` الدائري داخل زر «مخصص» ونقل `ui.css` بعد `</style>`.
+
+### 3. نتائج الاختبارات والأداء والمخرجات
+- `test_sidra_mobile.py`: **18/18 PASS** | `parity_check.py`: **64/64 IMPLEMENTED (100.0%), PARTIAL=0, NOT_IMPLEMENTED=0, BLOCKED_EXTERNAL=1**.
+- `dumpsys meminfo com.sidra.mobile`: `TOTAL PSS = 91,609 KB (~89.4 MB)` (قبل التعديل: `~82.5 MB`) مع `0` أخطاء في `logcat`.
+- **APK النهائي:** `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`
+- **فيديو الجولة الحية والـ QA:** `D:\TV\sidra-mobile\sidra_glass_qa.mp4` (`4.10 MB`)
+- **الصور المسلّمة:** `sg_final_home.png` (فضي), `sg_blue_clean.png` (بنفسجي على نفس الخلفية المحايدة), `sg_silver_remote.png`, `sg_silver_library.png`, `sg_final_settings.png`, `sg_set_bottom.png`.
+- **ملاحظة متبقية صريحة:** زر الدوك النشط يظهر حوله إطار تركيز WebView خفيف عند النقر عبر `adb input tap` (يحتاج إزالة `button:focus-visible` المضمنة داخل `<style>` في `index.html` إن رغبت بإلغائه بالكامل).
+
+
+## إعادة بناء طبقة Liquid Glass واستعادة هوية سِدرة الأصلية + الريموت الاحترافي (2026-12-18 — Liquid Glass Rebuild)
+
+### 1. استعادة هوية سِدرة الأصلية وبناء Liquid Glass من الصفر
+- **استعادة الخلفية الأصلية (`#08191e` + `#164043` radial ambient glow):** ثابتة كخلفية افتراضية لا تتغير بتغيير لون التمييز، مع استعادة `SidraPro` (`font-family: s`) في كل الواجهات وشريط النظام `#08191e`.
+- **إلغاء الكتل المصمتة تمامًا:** جميع الأزرار (حتى الزر الرئيسي) بخامة Liquid Glass شبه شفافة مع انعكاس علوي خفيف (`inset 0 1px 0 rgba(255,255,255,0.30)`) وتلوين Accent Tint خفيف (5%–18%).
+- **Glass Toggle الحقيقي:** مسار زجاجي شفاف + مقبض زجاجي مضيء (بدون أي مقبض أسود مصمت).
+- **Liquid Glass Bottom Dock + Glass Lens:** كبسولة واحدة متكاملة بعدسة زجاجية منزلقة، وإزالة قاعدة `button:focus` التركوازية القديمة من `index.html` (مقصورة على `:focus-visible` للوصول فقط).
+- **إزالة تكرار الـ IP من الرئيسية:** عرض حالة مختصرة (`متصل` / `متصل الآن`) في الرئيسية والهيدر، والـ IP ومعلومات الجهاز داخل صفحة «الجهاز والمساحة والنسخ الاحتياطي».
+
+### 2. الريموت الاحترافي وتخصيص الاختصارات (`remote.custom_buttons`)
+- دائرة اتجاهات Liquid Glass متساوية الأبعاد (`236×236px` متوافقة مع WebView القديم) + زر OK زجاجي + أزرار الوسائط (`Prev / Play-Pause / Stop / Next`) + التطبيقات والإذاعة والرسائل.
+- **نظام تخصيص أزرار الريموت (`openCustomManager`):** يقرأ التطبيقات المثبتة فعليًا من `TV1` عبر `/api/apps`، يتيح اختبار فتح التطبيق قبل حفظه، الحذف، والاستعادة للافتراضي، ويُحفظ لكل تلفزيون على حدة (`sidra_custom_btns_<ip>`).
+
+### 3. الإعدادات النظيفة بصفحات فرعية
+- تقسيم الإعدادات إلى فهرس نظيف (تطبيق الموبايل: لون التمييز + اللغة؛ إدارة التلفزيون: إضافات سِدرة + لغة التلفزيون والوصول + الجهاز والمساحة والنسخ الاحتياطي) بدل صفحة واحدة طويلة.
+
+### 4. نتائج الاختبارات والأداء والمخرجات
+- **`test_sidra_mobile.py`:** `18/18 PASS` | **`parity_check.py`:** `65/65 IMPLEMENTED (100.0%)`, `PARTIAL=0`, `NOT_IMPLEMENTED=0`, `BLOCKED_EXTERNAL=1`.
+- **الأداء (`dumpsys meminfo com.sidra.mobile`):** `TOTAL PSS = 92,796 KB (~90.6 MB)` | `logcat`: `0` أخطاء `CONSOLE`/`Uncaught`/`Refused`.
+- **APK النهائي:** `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`
+- **فيديو الجولة الحية والـ Liquid Glass Dock:** `D:\TV\sidra-mobile\sidra_liquid_glass_tour.mp4` (`2.81 MB`)
+- **الصور المسلّمة:** `lg_7_accent_blue.png` (الرئيسية)، `lg_2_remote.png` (الريموت الدائري + الاختصارات)، `lg_4_library.png` (المكتبة والمصحف)، `lg_5_settings.png` (فهرس الإعدادات)، `lg_6_addons.png` (معلومات الجهاز والـ IP والمساحة).
+
+
+## الصقل البصري الاحترافي ونظام أيقونات Phosphor (2026-12-18 — Premium UI/UX Refinement & Icon Overhaul)
+
+### 1. استبدال جميع الأيقونات بمكتبة Phosphor Icons الرسمية (Offline)
+- تم تنزيل ودمج 43 أيقونة SVG أصلية من `phosphor-icons/core` (بأوزان Regular وDuotone وFill) في حزمة محلية خفيفة بدون CDN:
+  - `app/src/main/assets/icons.js` (`window.PH_ICONS` و`window.phIcon(name)`، حجم ~19 KB)
+  - `app/src/main/assets/PHOSPHOR_LICENSE.txt` (ترخيص MIT الرسمي)
+  - تقديم `icons.js` عبر `MainActivity.shouldInterceptRequest` وتحميله قبل `control.js` و`app_ui.js` في `index.html`.
+- استبدال جميع الأيقونات اليدوية وعلامات `‹`/`›` النصية بأيقونات Phosphor موحدة (`caret-left`/`caret-right`، `duotone` لتبويب الدوك النشط، `fill` لأزرار المشغّل الصوتي).
+
+### 2. حل مشكلة التلاصق في WebView القديم وتطابق العينات المرجعية
+- **اكتشاف حاسم أثناء الفحص البصري:** WebView على المحاكي يدعم `gap` في CSS Grid لكنه يتجاهل Flexbox `gap`؛ تم استبدال كل مسافات Flexbox بهوامش منطقية (`margin-inline-end`, `margin-inline-start`, `margin-top`, `margin-bottom`) وفق نظام المسافات الصارم (`4/8/12/16/20/24px`).
+- **الرئيسية (مطابقة للعينة المرجعية 2):** بطاقة التلفزيون المتصل بأيقونة `television` + زر CTA عريض بشكل كبسولة `تخصيص الشاشة` + شبكة Bento 2×2 بأيقونات Phosphor + دوك Liquid Glass سفلي.
+- **الإعدادات والقوائم (مطابقة للعينة المرجعية 1):** بطاقات زجاجية عائمة منفصلة بمسافات واضحة (`.sg-stack` + `.sg-item-card`، حاوية أيقونة 42×42px، مسافة 14px بين الأيقونة والنص، وسهم Phosphor نظيف) بدل الإطار الكبير ذي الخطوط الفاصلة.
+- **المكتبة والمصحف (مطابقة للعينة المرجعية 1):** شبكة ألوان المصحف 3×2 (`.sg-mushaf-grid` + دوائر 30×30px)، أزرار Segmented Control متصلة لنوع المصحف ومصدر التفسير (`.sg-seg-track`)، وبطاقة مشغّل صوتي متكاملة (`.sg-player-card`).
+- **الجهاز والمساحة:** شريط تقدم مرئي للمساحة (`2526 / 4447 MB`) مع عزل `<bdi>` للأرقام وعنوان IP ومداخل `HDMI`.
+- **الريموت وتخصيص الاختصارات:** أزرار إعادة الترتيب لأعلى/لأسفل (`arrow-up`/`arrow-down`) وحذف وإضافة وتجربة تطبيقات التلفزيون الحية من `/api/apps` مع الحفظ لكل تلفزيون.
+
+### 3. نتائج الاختبار والبناء والأداء
+- `test_sidra_mobile.py`: **22/22 PASS, 0 FAIL** (شامل `node -c icons.js`, `app_ui.js`, `control.js`, `PHOSPHOR_LICENSE.txt`, و`MainActivity.java`).
+- `parity_check.py`: **65/65 IMPLEMENTED (`100.0%`), `PARTIAL=0`, `NOT_IMPLEMENTED=0`, `FAILED=0`, `BLOCKED_EXTERNAL=1`**.
+- `assembleDebug`: نجح وأنتج `D:\TV\sidra-mobile\app\build\outputs\apk\debug\app-debug.apk`.
+- **الذاكرة (`dumpsys meminfo com.sidra.mobile`):** `TOTAL PSS = 95,770 KB (~93.5 MB)` مع `0` أخطاء JS/Crash في `logcat`.
+- **المعاينة البصرية الحية (`D:\TV\sidra-mobile\qa_refined\`):** تم فحص 10 لقطات كاملة الدقة (`ref_01_home.png` حتى `ref_10_home_blue.png` تشمل العربي RTL والإنجليزي LTR واللون الأزرق) + فيديوهين حيين (`sidra_refined_tour.mp4` و`sidra_custom_remote.mp4`).
+- **الهوية:** خلفية سِدرة الأصلية (`#08191e` + `#164043`) محفوظة، ولم يتم تعديل سورس التلفزيون (`sidra-tv` / `mobile-tv-preview`).

@@ -1,0 +1,9 @@
+.gradle/
+app/build/
+build/
+local.properties
+*.png
+*.mp4
+qa_refined/
+.idea/
+*.iml
