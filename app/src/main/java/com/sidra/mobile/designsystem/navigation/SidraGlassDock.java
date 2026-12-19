@@ -120,6 +120,7 @@ public final class SidraGlassDock extends FrameLayout {
     public void setActive(int idx, boolean animate) {
         int next = Math.max(0, Math.min(3, idx));
         int prev = this.activeIdx;
+        if (next == prev) return;
         this.activeIdx = next;
         for (int i = 0; i < 4; i++) {
             if (prev >= 0 && i != prev && i != next) continue;

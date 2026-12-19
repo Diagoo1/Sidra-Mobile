@@ -50,10 +50,10 @@ public final class SidraMotion {
             v.setTranslationY(0f);
             return;
         }
-        v.setAlpha(0f);
-        v.setTranslationY(6f);
-        v.animate().alpha(1f).translationY(0f).withLayer()
-            .setDuration(110).setInterpolator(DECEL).start();
+        v.setAlpha(0.78f);
+        v.setTranslationY(4f);
+        v.animate().alpha(1f).translationY(0f)
+            .setDuration(90).setInterpolator(DECEL).start();
     }
 
     public static void animateX(View v, float targetX, SidraTheme theme) {
@@ -62,7 +62,9 @@ public final class SidraMotion {
             v.setTranslationX(targetX);
             return;
         }
-        v.animate().translationX(targetX).withLayer()
-            .setDuration(210).setInterpolator(SPRING).start();
+        android.view.ViewPropertyAnimator anim = v.animate().translationX(targetX)
+            .setDuration(200).setInterpolator(SPRING);
+        if (v.getLayerType() == View.LAYER_TYPE_NONE) anim.withLayer();
+        anim.start();
     }
 }

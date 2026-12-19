@@ -694,7 +694,8 @@ public final class HomeScreen {
         private final Paint txtSub = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF dstRect = new RectF();
         private final RectF tmpRect = new RectF();
-        private final android.graphics.Path clipPath = new android.graphics.Path();
+        private final RectF rimRect = new RectF();
+        private float outerRadiusPx;
 
         private Bitmap backdrop;
         private boolean tvAr = true;
@@ -719,6 +720,14 @@ public final class HomeScreen {
             txtBold.setColor(0xFFF5F8F8);
             txtSub.setTypeface(theme.semibold());
             txtSub.setColor(0xD8E8EFEF);
+            outerRadiusPx = SidraTokens.dpf(ctx, 14);
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), outerRadiusPx);
+                }
+            });
+            setClipToOutline(true);
         }
 
         void setBackdrop(Bitmap bmp) {
@@ -752,10 +761,8 @@ public final class HomeScreen {
 
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            float rad = SidraTokens.dpf(getContext(), 14);
-            clipPath.reset();
-            tmpRect.set(0, 0, w, h);
-            clipPath.addRoundRect(tmpRect, rad, rad, android.graphics.Path.Direction.CW);
+            float half = cardRim.getStrokeWidth() * 0.5f;
+            rimRect.set(half, half, w - half, h - half);
             bgPaint.setShader(new LinearGradient(0, 0, w, h, 0xFF1A474E, 0xFF0A1D22, Shader.TileMode.CLAMP));
             scrimPaint.setShader(new LinearGradient(0, 0, 0, h, 0x26061419, 0x66061419, Shader.TileMode.CLAMP));
         }
@@ -765,10 +772,7 @@ public final class HomeScreen {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
 
-            c.save();
-            c.clipPath(clipPath);
-
-            // 1. Live TV Backdrop (center-crop)
+            // 1. Live TV Backdrop (center-crop; clipped natively via hardware ViewOutlineProvider)
             if (backdrop != null && !backdrop.isRecycled()) {
                 float bw = backdrop.getWidth(), bh = backdrop.getHeight();
                 float sc = Math.max(w / bw, h / bh);
@@ -844,9 +848,8 @@ public final class HomeScreen {
                 }
             }
 
-            c.restore();
             // Subtle crisp outer rim
-            c.drawPath(clipPath, cardRim);
+            c.drawRoundRect(rimRect, outerRadiusPx, outerRadiusPx, cardRim);
         }
 
         private void drawMiniCard(Canvas c, float x, float y, float w, float h, float r, String label) {

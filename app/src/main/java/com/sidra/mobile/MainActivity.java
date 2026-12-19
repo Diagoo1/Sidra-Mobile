@@ -68,6 +68,7 @@ public final class MainActivity extends Activity implements AppController {
     private int lastNavInsetPx = 0;
     private final Map<String, JSONObject> domainCache = new HashMap<>();
     private final View[] tabCache = new View[4];
+    private View activeSubView = null;
 
     private int resolveContentMaxWidth() {
         int pxW = getResources().getDisplayMetrics().widthPixels;
@@ -102,6 +103,8 @@ public final class MainActivity extends Activity implements AppController {
 
     private void invalidateTabCache() {
         for (int i = 0; i < tabCache.length; i++) tabCache[i] = null;
+        activeSubView = null;
+        if (mainContent != null) mainContent.removeAllViews();
     }
 
     @Override
@@ -284,35 +287,48 @@ public final class MainActivity extends Activity implements AppController {
     }
 
     private void renderCurrentScreen() {
-        mainContent.removeAllViews();
         mainScroll.scrollTo(0, 0);
+        if (activeSubView != null) {
+            mainContent.removeView(activeSubView);
+            activeSubView = null;
+        }
         View screen;
-        if ("home_cfg".equals(currentSub)) screen = HomeConfigScreen.create(this, this);
-        else if ("scenes_cfg".equals(currentSub)) screen = ScenesScreen.create(this, this);
-        else if ("saver_cfg".equals(currentSub)) screen = SaverScreen.create(this, this);
-        else if ("prayer_cfg".equals(currentSub)) screen = PrayerScreen.create(this, this);
-        else if ("set_accent".equals(currentSub)) screen = SettingsScreen.createAccent(this, this);
-        else if ("set_lang".equals(currentSub)) screen = SettingsScreen.createLanguage(this, this);
-        else if ("set_addons".equals(currentSub)) screen = AddonsScreen.create(this, this);
-        else if ("set_a11y".equals(currentSub)) screen = MaintenanceScreens.createAccessibility(this, this);
-        else if ("set_device".equals(currentSub)) screen = MaintenanceScreens.createDevice(this, this);
-        else {
-            // Reuse cached primary tab views for 60fps zero-rebuild tab transitions
+        if (currentSub != null) {
+            for (View tv : tabCache) {
+                if (tv != null && tv.getVisibility() != View.GONE) tv.setVisibility(View.GONE);
+            }
+            if ("home_cfg".equals(currentSub)) screen = HomeConfigScreen.create(this, this);
+            else if ("scenes_cfg".equals(currentSub)) screen = ScenesScreen.create(this, this);
+            else if ("saver_cfg".equals(currentSub)) screen = SaverScreen.create(this, this);
+            else if ("prayer_cfg".equals(currentSub)) screen = PrayerScreen.create(this, this);
+            else if ("set_accent".equals(currentSub)) screen = SettingsScreen.createAccent(this, this);
+            else if ("set_lang".equals(currentSub)) screen = SettingsScreen.createLanguage(this, this);
+            else if ("set_addons".equals(currentSub)) screen = AddonsScreen.create(this, this);
+            else if ("set_a11y".equals(currentSub)) screen = MaintenanceScreens.createAccessibility(this, this);
+            else if ("set_device".equals(currentSub)) screen = MaintenanceScreens.createDevice(this, this);
+            else screen = HomeScreen.create(this, this);
+            activeSubView = screen;
+            mainContent.addView(screen, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            // Keep cached primary tab views attached and toggle visibility for zero-detach 60fps transitions
             int t = Math.max(0, Math.min(3, currentTab));
             if (tabCache[t] == null) {
                 if (t == 1) tabCache[t] = RemoteScreen.create(this, this);
                 else if (t == 2) tabCache[t] = LibraryScreen.create(this, this);
                 else if (t == 3) tabCache[t] = SettingsScreen.create(this, this);
                 else tabCache[t] = HomeScreen.create(this, this);
+                mainContent.addView(tabCache[t], new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            for (int i = 0; i < tabCache.length; i++) {
+                if (tabCache[i] != null) {
+                    int want = (i == t) ? View.VISIBLE : View.GONE;
+                    if (tabCache[i].getVisibility() != want) tabCache[i].setVisibility(want);
+                }
             }
             screen = tabCache[t];
-            if (screen.getParent() instanceof ViewGroup) {
-                ((ViewGroup) screen.getParent()).removeView(screen);
-            }
         }
-
-        mainContent.addView(screen, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         SidraMotion.fadeIn(screen, theme);
         if (dock != null) dock.setActive(currentTab, true);
     }

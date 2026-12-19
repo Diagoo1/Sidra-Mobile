@@ -748,15 +748,22 @@
 - **5. المكتبة والريموت (`LibraryScreen.java`, `RemoteScreen.java`, `SidraRemotePad.java`):**
   - ضغط ارتفاعات الريموت ليظهر التحكم الكامل (D-Pad/Swipe + التنقل + شريط وأزرار الصوت + المشغّل + `التطبيقات / الإذاعة / رسالة`) في شاشة واحدة دون تمرير (`03_remote_v10_ar.png`).
   - إضافة مشغّل صوتي مصغر متزامن أعلى المكتبة عند تشغيل القرآن أو الإذاعة على التلفزيون (`04_library_v10_ar.png`).
-- **6. الأداء والاختبارات وحزم V10 النهائية (⚠️ موقّعة بـ Debug Keystore محلي للاختبار فقط — `IS_PRODUCTION_SIGNED = false`):**
+- **6. الأداء والاختبار الحي المصادق عليه وحزم V10 النهائية (⚠️ موقّعة بـ Debug Keystore محلي للاختبار فقط — `IS_PRODUCTION_SIGNED = false`):**
   - `STATIC_CHECKS 392/392` | `UNIT_TESTS 2/2` | `INTEGRATION_TESTS 4/4` | `SIGNING_BADGING 17/17` | **`0 crashes`**.
-  - **مقارنة الأداء V10 مقابل V9 (100 تبديل، Release، بدون `screenrecord`، SwiftShader API 30):**
-    - `GPU P90`: **`6ms`** (مقابل `10ms` في V9، تحسن **-40%**) · `GPU P95`: **`14ms`** · `CPU+GPU P99`: **`53ms`** (مقابل `57ms`) · الذاكرة `PSS` بعد 100 تبديل: **`70.17 MB`** (مقابل `71.36 MB`، بدون أي تسريب).
-  - **أحجام وبصمات SHA-256 للحزم النهائية:**
-    - `SIDRA-Mobile.apk`: `36,036,874 B` · `SHA-256: d845e5c7c9d686cc19c99dc60d8a2e0648e5fc79aaa732393d100e64c1723402`
-    - `SIDRA-Mobile-Lite.apk`: **`678,071 B` (0.65 MiB < 1 MB)** · `SHA-256: dd78fce4a6564a65f117bc53376e866d7a4d06d759c2385257886c4cdcc4485a`
+  - **تحسينات الأداء الختامية:** استبدال `clipPath` البرمجي في `MiniTvPreviewView` بقصّ عتادي `ViewOutlineProvider`، إزالة تخصيص طبقة FBO الكاملة في `SidraMotion.fadeIn`، الحفاظ على طبقة `LAYER_TYPE_HARDWARE` لعدسة الدوك ومنع تكرار `setActive` لنفس التبويب، وإبقاء التبويبات الـ4 الأساسية متصلة مع تبديل `VISIBLE/GONE` فقط في `MainActivity`.
+  - **مقارنة الأداء V10 النهائي مقابل V9 (100 تبديل متصل على التبويبات الـ4، Release، بدون `screenrecord`، SwiftShader API 30):**
+    - `CPU+GPU`: **`P50 = 17ms`** (V9 `18ms`، **-5.6%**) · **`P90 = 19ms`** (V9 `23ms`، **-17.4%**) · **`P95 = 20ms`** (V9 `28ms`، **-28.6%**) · **`P99 = 32ms`** (V9 `57ms`، **-43.9%**).
+    - `GPU`: `P50 = 3ms` (V9 `3ms`) · `P90 = 11ms` (V9 `10ms`) · `P95 = 13ms` (V9 `13ms`).
+    - الذاكرة `PSS` بعد 100 تبديل: **`69.61 MB`** (`71,285 KB` مقابل `71.36 MB` في V9، **-1.75 MB**) · `WebViews = 0` · `0 crashes`.
+  - **الاختبار الحي المصادق عليه على `com.sidra.tv` (على المحاكي):**
+    - رفض الطلب غير المصادق (`auth: true`) ← استخراج رمز PIN الحي من `SettingsActivity(page="phone")` عبر `ControlLayer → الهاتف` ← نجاح `/api/pair` ← نجاح `/api/home_live` (`scene_snapshot_v = 2` مع التقاط الآية والذكر) ← نجاح `/api/apps` (`24` تطبيقًا) و`/api/stations` و`/api/sound?read=1` و`/api/key?k=right` ← فتح إذن التخصيص والنسخ من التلفزيون ثم التحقق من رفض تعارض النسخة (`/api/design` ← `stale: true`) وحفظ واستعادة `cards_order`، وحفظ واستعادة فرق الصلاة `adj_0`، وحفظ واستعادة مظهر المصحف `mushaf_theme3`، وتنزيل نسخة احتياطية فعلية (`638 B`) ثم إعادة إغلاق أذونات التلفزيون لحالتها الآمنة.
+  - **أحجام وبصمات SHA-256 للحزم النهائية (بناء نظيف):**
+    - `SIDRA-Mobile.apk`: `36,037,378 B` · `SHA-256: c047a633f7eb8fcea10c88ef99e7286ef5e10bf5e5e3209ac5b452c102484abf`
+    - `SIDRA-Mobile-Lite.apk`: **`678,575 B` (0.65 MiB < 1 MB)** · `SHA-256: 5ea1f0d7ec3ed009f18d072a76888eb766e8aa66c9bcbbe3fafdba682b41abf5`
+    - `SIDRA-Mobile-debug.apk`: `36,290,692 B` · `SHA-256: 843d122a5e087257d1c5c6c39f0c695307936e21a77ceab2392117b6c5a6a922`
+    - `SIDRA-Mobile-Lite-debug.apk`: `937,389 B` · `SHA-256: 0c5529fc14164594c62f4610b0f6febd8fb7920881767c2cfae5438fd79b6d63`
     - `SIDRA-TV-compatible-release.apk`: `35,358,025 B` · `SHA-256: 36188b3ce87de1cc3dd62e1f6f2fed382d61252986c5f4100c0f1770798d1343`
-    - `app-full-release.aab`: `34,415,597 B` · `SHA-256: 4ada1aba90e51daf8227488186db8fc82f36ffeb572603011f5db2d46faea81f`
-    - `app-lite-release.aab`: `609,053 B` · `SHA-256: fec7168b5a9c31dcad25f967efc348680e1b48349b9d649545a76fdc4d44226f`
+    - `app-full-release.aab`: `34,416,007 B` · `SHA-256: 37709c1ba30dcdf010370abb34d0e3e4aa650c94d644ed829c765e876a8511d0`
+    - `app-lite-release.aab`: `609,485 B` · `SHA-256: 103674b6e8767a68fa9229c700984895695f9009d2edb47015f6b0ded93b4a9d`
   - **المخرجات:** `screenshots_v10/` (18 لقطة مُعايَنة بصريًا) و`videos_v10/` (`v10_glass_home_remote_demo.mp4` و`v10_studio_parity_demo.mp4`).
   - **العوائق الخارجية وبنود الموافقة:** `TV1` غير متصل؛ المحاكي المتاح برمجي API 30 دون GPU عتادي 60Hz؛ التوقيع الإنتاجي ورابط `TV_RELEASE_URL` والنشر بانتظار موافقة صاحب المشروع.
