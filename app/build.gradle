@@ -41,8 +41,8 @@ android {
   targetSdk 34
   versionCode 20
   versionName "0.1.0"
-  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.17.3/Sidra.apk\""
-  buildConfigField "String", "TV_EXPECTED_SHA256", "\"99ec27a5f00686477474cb03c9345ec8fdf4b7616d87ed4322a33f1307644125\""
+  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.17.4/Sidra.apk\""
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"0228bef890be6beb0592045213fc27f1aa206b4c4f37394752375964d56c142d\""
   buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890\""
   buildConfigField "int", "TV_MIN_VERSION_CODE", "1703"
   buildConfigField "boolean", "IS_PRODUCTION_SIGNED", hasProdSigning ? "true" : "false"
