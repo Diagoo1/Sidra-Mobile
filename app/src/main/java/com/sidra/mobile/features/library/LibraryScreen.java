@@ -96,9 +96,19 @@ public final class LibraryScreen {
             jumpRow.addView(btnJuz, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             hero.addAction(jumpRow, 10);
 
+            // 0. Synced Top Mini Audio Player (shown live ONLY when TV is actively playing Quran/Radio/Ibtihal)
+            boolean qActiveNow = d.optBoolean("quran_active") || d.optBoolean("ibtihal_active");
+            if (qActiveNow) {
+                String activeTitle = d.optBoolean("quran_active") ? d.optString("quran_label", "") : d.optString("ibtihal_title", "");
+                boolean pausedNow = d.optBoolean("quran_paused", d.optBoolean("ibtihal_paused", false));
+                addSpaced(ctx, root, com.sidra.mobile.features.home.HomeScreen.buildMiniPlayer(ctx, app, theme,
+                    activeTitle.isEmpty() ? theme.t("جاري التشغيل على التلفزيون", "Playing on TV") : activeTitle,
+                    pausedNow, () -> app.openTab(2)), 12);
+            }
+
             // 1. Mushaf & Reading
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المصحف والقراءة", "Mushaf & Reading"), true));
-            addSpaced(ctx, root, hero, 16);
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المصحف والقراءة", "Mushaf & Reading"), !qActiveNow));
+            addSpaced(ctx, root, hero, 14);
 
             // 2. Reciters & Recitations (Horizontal Portrait Carousel + Searchable Full Gallery)
             root.addView(SidraSectionHeader.create(ctx, theme, theme.t("القراء والتلاوات", "Reciters & Recitations"), false));

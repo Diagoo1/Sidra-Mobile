@@ -20,8 +20,9 @@ public final class SidraGlassButton extends LinearLayout {
         setGravity(Gravity.CENTER);
         setClickable(true);
         setFocusable(true);
-        int hPad = SidraTokens.dp(ctx, primary ? 18 : 14);
-        int vPad = SidraTokens.dp(ctx, 8);
+        float fontScale = ctx.getResources().getConfiguration().fontScale;
+        int hPad = SidraTokens.dp(ctx, fontScale >= 1.5f ? 12 : (primary ? 16 : 13));
+        int vPad = SidraTokens.dp(ctx, fontScale >= 1.5f ? 10 : 8);
         setPaddingRelative(hPad, vPad, hPad, vPad);
         setMinimumHeight(SidraTokens.dp(ctx, SidraTokens.MIN_TOUCH));
         setBackground(new SidraGlassDrawable(
@@ -32,7 +33,7 @@ public final class SidraGlassButton extends LinearLayout {
         ));
 
         if (iconName != null && !iconName.isEmpty()) {
-            ImageView iv = SidraIcons.view(ctx, iconName, 20, primary ? theme.accent() : SidraTokens.INK);
+            ImageView iv = SidraIcons.view(ctx, iconName, 19, primary ? theme.accent() : SidraTokens.INK);
             LayoutParams ilp = (LayoutParams) iv.getLayoutParams();
             ilp.setMarginEnd(SidraTokens.dp(ctx, 8));
             addView(iv, ilp);
@@ -43,9 +44,11 @@ public final class SidraGlassButton extends LinearLayout {
         labelTv.setTextColor(SidraTokens.INK);
         labelTv.setTextSize(primary ? 14.5f : 13.5f);
         labelTv.setTypeface(primary ? theme.bold() : theme.semibold());
-        labelTv.setSingleLine(true);
+        labelTv.setGravity(Gravity.CENTER);
+        // Never truncate critical labels at 320dp or 1.5x-2.0x Font Scale: allow graceful 2-line wrap!
+        labelTv.setMaxLines(fontScale >= 1.35f ? 2 : 1);
         labelTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        addView(labelTv);
+        addView(labelTv, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
         SidraMotion.attachPressScale(this, theme);
     }

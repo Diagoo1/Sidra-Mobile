@@ -67,7 +67,7 @@ gradle_txt = open(os.path.join(BASE, "app/build.gradle"), encoding="utf-8").read
 s_check(expected_sha in gradle_txt, "build.gradle TV_EXPECTED_SHA256 mismatch")
 s_check("TV_TRUSTED_CERT_SHA256" in gradle_txt, "build.gradle missing TV_TRUSTED_CERT_SHA256 cert pin")
 s_check("IS_PRODUCTION_SIGNED" in gradle_txt and "releaseProd" in gradle_txt, "build.gradle missing signing separation")
-s_check('versionCode 17' in gradle_txt and 'versionName "1.0.0"' in gradle_txt, "build.gradle versionCode/versionName mismatch")
+s_check('versionCode 18' in gradle_txt and 'versionName "1.0.0"' in gradle_txt, "build.gradle versionCode/versionName mismatch")
 s_check('applicationId "com.sidra.mobile"' in gradle_txt and 'applicationId "com.sidra.mobile.lite"' in gradle_txt,
         "build.gradle must use official com.sidra.mobile & com.sidra.mobile.lite applicationIds")
 s_check("com.sidra.mobile.buy" not in gradle_txt and "buy2" not in gradle_txt, "build.gradle must not contain legacy buy/buy2 IDs")
@@ -274,7 +274,7 @@ for label, rel, _, expected_pkg, expected_lbl in apks:
         ap = subprocess.run([aapt2, "dump", "badging", p], capture_output=True, text=True, encoding="utf-8", errors="ignore")
         sig_check(f"package: name='{expected_pkg}'" in ap.stdout, f"{label} badging pkg mismatch")
         sig_check(f"application-label:'{expected_lbl}'" in ap.stdout, f"{label} badging EN label mismatch")
-        sig_check("versionCode='17'" in ap.stdout and "versionName='1.0.0'" in ap.stdout, f"{label} badging version mismatch")
+        sig_check("versionCode='18'" in ap.stdout and "versionName='1.0.0'" in ap.stdout, f"{label} badging version mismatch")
 
 tv_apk = os.path.join(BASE, "dist/SIDRA-TV-compatible-release.apk")
 if os.path.exists(tv_apk) and os.path.exists(apksigner):

@@ -23,6 +23,7 @@ public final class TvApiClient {
     private final SidraPrefs prefs;
     private final ExecutorService executor = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile boolean closed = false;
 
     public TvApiClient(SidraPrefs prefs) {
         this.prefs = prefs;
@@ -41,6 +42,8 @@ public final class TvApiClient {
     }
 
     public void shutdown() {
+        closed = true;
+        main.removeCallbacksAndMessages(null);
         executor.shutdownNow();
     }
 
@@ -141,17 +144,23 @@ public final class TvApiClient {
     }
 
     private void callAsync(String ip, String op, String arg, byte[] rawBody, Callback cb) {
-        executor.execute(() -> {
-            JSONObject res;
-            try {
-                res = callSync(ip, op, arg == null ? "" : arg, rawBody);
-            } catch (Exception e) {
-                res = new JSONObject();
-                try { res.put("offline", true); } catch (Exception ignored) {}
-            }
-            JSONObject finalRes = res;
-            if (cb != null) main.post(() -> cb.onResult(finalRes));
-        });
+        if (closed || executor.isShutdown()) return;
+        try {
+            executor.execute(() -> {
+                if (closed) return;
+                JSONObject res;
+                try {
+                    res = callSync(ip, op, arg == null ? "" : arg, rawBody);
+                } catch (Exception e) {
+                    res = new JSONObject();
+                    try { res.put("offline", true); } catch (Exception ignored) {}
+                }
+                JSONObject finalRes = res;
+                if (cb != null && !closed) {
+                    main.post(() -> { if (!closed) cb.onResult(finalRes); });
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {}
     }
 
     private JSONObject callSync(String ip, String op, String arg, byte[] rawBody) throws Exception {

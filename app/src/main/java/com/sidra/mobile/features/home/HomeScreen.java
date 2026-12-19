@@ -2,6 +2,12 @@ package com.sidra.mobile.features.home;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -30,88 +36,43 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Smart Home Control Center V4:
- * - Editable custom TV name (saved directly to TV Prefs tv_name)
- * - Clean status summary without IP/hardware clutter (detailed diagnostics live in Device screen)
- * - Real active TV services status pills (Adhan, Adhkar, Cinema, Guest) — zero fake data
- * - Synced Mini Audio Player bar (Play/Pause + Stop) shown live whenever TV is playing
- * - Editable Favorite TV Apps strip (Add / Remove / Reorder favorites synced to TV fav) with REAL TV icons
- * - Refined 2x2 Bento customization grid
+ * Sidra Mobile V10 — Compact Smart Home Control Center:
+ * - Compact Hero Card with authentic live Miniature TV Layout Preview (backdrop + actual TV cards + clock + weather)
+ * - Responsive side-by-side CTAs ("Customize Screen" + "Devices") stacking gracefully at 320dp or 2.0x Font Scale
+ * - Complete Favorite TV Apps strip in exact TV order (no dropped apps) with real icons + '+' Add-ons badge
+ * - Synced Live Mini Audio Player (shown only when TV audio is active)
+ * - Equal-height compact 2x2 Bento Customization Grid (measureWithLargestChildEnabled = true)
+ * - True 2-column adaptive Tablet dashboard at >= 780dp
  */
 public final class HomeScreen {
     public static View create(Context ctx, AppController app) {
         SidraTheme theme = app.theme();
+        int screenDp = Math.round(ctx.getResources().getDisplayMetrics().widthPixels / ctx.getResources().getDisplayMetrics().density);
+        float fontScale = ctx.getResources().getConfiguration().fontScale;
+        boolean compactWidth = screenDp < 350;
+
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        // 1. Live TV Control Center Hero Card
+        // 1. Compact Live TV Hero Card (Image 2 Reference Layout)
         LinearLayout hero = new LinearLayout(ctx);
         hero.setOrientation(LinearLayout.VERTICAL);
-        int pad = SidraTokens.dp(ctx, 16);
+        int pad = SidraTokens.dp(ctx, compactWidth ? 12 : 14);
         hero.setPadding(pad, pad, pad, pad);
         hero.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ELEVATED, theme.accent(), SidraTokens.R_HERO));
 
-        FrameLayout tvFrame = new FrameLayout(ctx);
-        tvFrame.setClipToOutline(true);
-        GradientDrawable frameBg = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, new int[]{0xFF194248, 0xFF0A1D22});
-        frameBg.setCornerRadius(SidraTokens.dpf(ctx, 16));
-        tvFrame.setBackground(frameBg);
-        tvFrame.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), SidraTokens.dpf(ctx, 16));
-            }
-        });
+        // Miniature Live TV Layout Preview (authentic real TV backdrop + current cards + clock + temp)
+        MiniTvPreviewView miniPreview = new MiniTvPreviewView(ctx, theme);
+        miniPreview.setContentDescription(theme.t("معاينة مصغرة لتخطيط التلفزيون الحالي", "Miniature preview of current TV layout"));
+        miniPreview.setClickable(true);
+        miniPreview.setOnClickListener(v -> app.openStudio());
+        int previewH = SidraTokens.dp(ctx, compactWidth ? 104 : 118);
+        LinearLayout.LayoutParams mplp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, previewH);
+        mplp.bottomMargin = SidraTokens.dp(ctx, 10);
+        hero.addView(miniPreview, mplp);
 
-        ImageView backdropIv = new ImageView(ctx);
-        backdropIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        tvFrame.addView(backdropIv, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        View scrim = new View(ctx);
-        scrim.setBackground(new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x3808191E, 0xD808191E}));
-        tvFrame.addView(scrim, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        // Unified vertical flow inside tvFrame (WRAP_CONTENT + minHeight 142dp):
-        // Guarantees ZERO overlap between Clock, Hijri Date, TV Name, Rename pill, and Next Prayer from 1.0x to 2.0x Font Scale!
-        LinearLayout heroFlow = new LinearLayout(ctx);
-        heroFlow.setOrientation(LinearLayout.VERTICAL);
-        heroFlow.setMinimumHeight(SidraTokens.dp(ctx, 142));
-        int fp = SidraTokens.dp(ctx, 14);
-        heroFlow.setPadding(fp, SidraTokens.dp(ctx, 12), fp, SidraTokens.dp(ctx, 14));
-
-        // Top row: Live TV Clock + Hijri Date aligned cleanly to start/end without colliding with title below
-        LinearLayout topOverlay = new LinearLayout(ctx);
-        topOverlay.setOrientation(LinearLayout.VERTICAL);
-        topOverlay.setGravity(Gravity.TOP | Gravity.END);
-        TextView liveClockTv = new TextView(ctx);
-        liveClockTv.setText("");
-        liveClockTv.setTextColor(SidraTokens.INK);
-        liveClockTv.setTextSize(20f);
-        liveClockTv.setTypeface(theme.bold());
-        liveClockTv.setMaxLines(1);
-        liveClockTv.setVisibility(View.GONE);
-        topOverlay.addView(liveClockTv);
-        TextView liveDateTv = new TextView(ctx);
-        liveDateTv.setText("");
-        liveDateTv.setTextColor(SidraTokens.INK_2);
-        liveDateTv.setTextSize(11f);
-        liveDateTv.setTypeface(theme.regular());
-        liveDateTv.setMaxLines(1);
-        liveDateTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        liveDateTv.setVisibility(View.GONE);
-        topOverlay.addView(liveDateTv);
-        LinearLayout.LayoutParams tolp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tolp.bottomMargin = SidraTokens.dp(ctx, 12);
-        heroFlow.addView(topOverlay, tolp);
-
-        // Flexible spacer pushes TV name to bottom cleanly at 1.0x while keeping gap at 2.0x
-        View flexGap = new View(ctx);
-        heroFlow.addView(flexGap, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
+        // Compact TV Name + Edit Icon + Status Subtitle
         LinearLayout nameRow = new LinearLayout(ctx);
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -121,7 +82,7 @@ public final class HomeScreen {
         TextView tvTitle = new TextView(ctx);
         tvTitle.setText(currentTvName[0]);
         tvTitle.setTextColor(SidraTokens.INK);
-        tvTitle.setTextSize(18.5f);
+        tvTitle.setTextSize(17.5f);
         tvTitle.setTypeface(theme.bold());
         tvTitle.setMaxLines(2);
         tvTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -131,23 +92,22 @@ public final class HomeScreen {
         nameRow.addView(tvTitle, tvTlp);
 
         if (app.isConnected()) {
-            // Compact edit icon button (pencil/sliders) instead of bulky text pill!
             FrameLayout editBtn = new FrameLayout(ctx);
-            editBtn.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 11));
+            editBtn.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 10));
             editBtn.setClickable(true);
             editBtn.setFocusable(true);
             editBtn.setContentDescription(theme.t("تعديل اسم التلفزيون", "Rename TV"));
-            editBtn.addView(SidraIcons.view(ctx, "sliders_horizontal", 16, SidraTokens.INK),
-                new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 16), SidraTokens.dp(ctx, 16), Gravity.CENTER));
+            editBtn.addView(SidraIcons.view(ctx, "sliders_horizontal", 15, SidraTokens.INK),
+                new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 15), SidraTokens.dp(ctx, 15), Gravity.CENTER));
             editBtn.setOnClickListener(v -> openRenameSheet(ctx, app, currentTvName[0], newName -> {
                 app.prefs().setSavedTvName(app.currentIp(), newName);
                 currentTvName[0] = newName.isEmpty() ? theme.t("تلفزيون سِدرة", "Sidra TV") : newName;
                 tvTitle.setText(currentTvName[0]);
             }));
             SidraMotion.attachPressScale(editBtn, theme);
-            nameRow.addView(editBtn, new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 34), SidraTokens.dp(ctx, 34)));
+            nameRow.addView(editBtn, new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 32), SidraTokens.dp(ctx, 32)));
         }
-        heroFlow.addView(nameRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        hero.addView(nameRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView tvSub = new TextView(ctx);
         tvSub.setText(app.isConnected()
@@ -160,49 +120,43 @@ public final class HomeScreen {
         tvSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tvSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams tslp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tslp.topMargin = SidraTokens.dp(ctx, 4);
-        heroFlow.addView(tvSub, tslp);
+        tslp.topMargin = SidraTokens.dp(ctx, 2);
+        tslp.bottomMargin = SidraTokens.dp(ctx, 10);
+        hero.addView(tvSub, tslp);
 
-        tvFrame.addView(heroFlow, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        flp.bottomMargin = SidraTokens.dp(ctx, 12);
-        hero.addView(tvFrame, flp);
-
-        // Live TV Services Pills Strip (real active states only)
+        // Live TV Active Services Pills (real active states only, hidden if none)
         LinearLayout serviceStrip = new LinearLayout(ctx);
         serviceStrip.setOrientation(LinearLayout.HORIZONTAL);
         serviceStrip.setVisibility(View.GONE);
         LinearLayout.LayoutParams svlp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        svlp.bottomMargin = SidraTokens.dp(ctx, 12);
+        svlp.bottomMargin = SidraTokens.dp(ctx, 10);
         hero.addView(serviceStrip, svlp);
 
-        // Primary & Secondary CTAs (adaptive row on tablets >=600dp, clean stack on narrow phones)
-        int screenDp = Math.round(ctx.getResources().getDisplayMetrics().widthPixels / ctx.getResources().getDisplayMetrics().density);
+        // Side-by-side Compact CTAs ("تخصيص الشاشة" + "الأجهزة") — stacks cleanly ONLY on ultra-narrow or >= 1.65x font scale!
         SidraGlassButton btnCustomize = new SidraGlassButton(ctx, theme,
-            theme.t("تخصيص الشاشة", "Customize Screen"), "sliders_horizontal", true);
+            theme.t("تخصيص الشاشة", "Customize"), "sliders_horizontal", true);
         btnCustomize.setOnClickListener(v -> app.openStudio());
 
         SidraGlassButton btnDevices = new SidraGlassButton(ctx, theme,
-            theme.t("الأجهزة وتبديل التلفزيون", "Devices & Switch TV"), "television", false);
+            theme.t("الأجهزة", "Devices"), "television", false);
         btnDevices.setOnClickListener(v -> app.openDiscovery());
 
-        if (screenDp >= 600) {
+        boolean stackCtas = compactWidth || fontScale >= 1.45f;
+        if (!stackCtas) {
             LinearLayout ctaRow = new LinearLayout(ctx);
             ctaRow.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.35f);
-            clp1.setMarginEnd(SidraTokens.dp(ctx, 10));
+            ctaRow.setMeasureWithLargestChildEnabled(true);
+            LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.35f);
+            clp1.setMarginEnd(SidraTokens.dp(ctx, 8));
             ctaRow.addView(btnCustomize, clp1);
-            ctaRow.addView(btnDevices, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            ctaRow.addView(btnDevices, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.92f));
             hero.addView(ctaRow, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         } else {
             LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            clp1.bottomMargin = SidraTokens.dp(ctx, 10);
+            clp1.bottomMargin = SidraTokens.dp(ctx, 8);
             hero.addView(btnCustomize, clp1);
             hero.addView(btnDevices, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -210,7 +164,7 @@ public final class HomeScreen {
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 16);
+        hlp.bottomMargin = SidraTokens.dp(ctx, 14);
         root.addView(hero, hlp);
 
         // 2. Synced Mini Audio Player Slot (shown ONLY when TV audio is active)
@@ -219,7 +173,7 @@ public final class HomeScreen {
         root.addView(nowPlayingSlot, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // 3. Favorite TV Apps Strip (Editable Add/Remove/Reorder + REAL TV icons)
+        // 3. Complete Favorite TV Apps Strip (exact TV order, no arbitrary drops, real TV icons + '+' Add-ons)
         LinearLayout appsSection = new LinearLayout(ctx);
         appsSection.setOrientation(LinearLayout.VERTICAL);
         root.addView(appsSection, new LinearLayout.LayoutParams(
@@ -227,32 +181,20 @@ public final class HomeScreen {
 
         if (app.isConnected()) {
             app.assets().loadBackdrop(app.currentIp(), false, bmp -> {
-                if (bmp != null) backdropIv.setImageBitmap(bmp);
+                if (bmp != null) miniPreview.setBackdrop(bmp);
             });
 
             Runnable refreshLive = new Runnable() {
                 @Override public void run() {
                     app.api().homeLive(app.currentIp(), live -> {
                         if (live == null || !live.optBoolean("ok")) return;
+                        miniPreview.updateLive(live);
+
                         String customName = live.optString("tv_name", "").trim();
                         if (!customName.isEmpty()) {
                             currentTvName[0] = customName;
                             app.prefs().setSavedTvName(app.currentIp(), customName);
                             tvTitle.setText(customName);
-                        }
-                        String clk = theme.isArabic()
-                            ? live.optString("clock", "")
-                            : live.optString("clock_en", live.optString("clock", ""));
-                        if (!clk.isEmpty()) {
-                            liveClockTv.setText(clk);
-                            liveClockTv.setVisibility(View.VISIBLE);
-                        }
-                        String hj = theme.isArabic()
-                            ? live.optString("hijri", "")
-                            : live.optString("hijri_en", live.optString("hijri", ""));
-                        if (!hj.isEmpty()) {
-                            liveDateTv.setText(hj);
-                            liveDateTv.setVisibility(View.VISIBLE);
                         }
                         String nextAr = live.optString("next_prayer_ar", "");
                         String nextEn = live.optString("next_prayer_en", "");
@@ -284,7 +226,7 @@ public final class HomeScreen {
                                     pill.setTextColor(SidraTokens.INK_2);
                                     pill.setTextSize(11f);
                                     pill.setTypeface(theme.semibold());
-                                    pill.setPadding(SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4));
+                                    pill.setPadding(SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 3), SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 3));
                                     pill.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
                                     LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                                         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -307,7 +249,7 @@ public final class HomeScreen {
                                 paused, this);
                             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                            nlp.bottomMargin = SidraTokens.dp(ctx, 14);
+                            nlp.bottomMargin = SidraTokens.dp(ctx, 12);
                             nowPlayingSlot.addView(mini, nlp);
                         }
                     });
@@ -315,14 +257,21 @@ public final class HomeScreen {
             };
             refreshLive.run();
 
-            // Load TV Apps + Saved Favorites Order
+            // Load TV layout toggles for exact miniature preview visibility
+            app.api().designGet(app.currentIp(), dr -> {
+                if (dr != null && !dr.optBoolean("offline") && dr.optJSONObject("values") != null) {
+                    miniPreview.updateDesignValues(dr.optJSONObject("values"));
+                }
+            });
+
+            // Load ALL TV Apps + Saved Favorites Order
             loadAppsStrip(ctx, app, theme, appsSection);
         }
 
-        // 4. 2x2 Bento Customization Grid (Adaptive 2-Column Tablet Split when >= 780dp!)
+        // 4. Equal-Height Compact 2x2 Bento Customization Grid (Adaptive 2-Column Tablet Split >= 780dp)
         LinearLayout bentoSection = new LinearLayout(ctx);
         bentoSection.setOrientation(LinearLayout.VERTICAL);
-        bentoSection.addView(SidraSectionHeader.create(ctx, theme, theme.t("أقسام التحكم والتخصيص", "Control & Customization"), screenDp >= 780));
+        bentoSection.addView(SidraSectionHeader.create(ctx, theme, theme.t("التحكم والتخصيص", "Control & Customization"), screenDp >= 780));
         String[][] cards = {
             {"home_cfg", "squares_four", theme.t("الرئيسية والكروت", "Home & Cards"), theme.t("تخصيص شاشتك", "Customize layout")},
             {"scenes_cfg", "image", theme.t("الخلفيات والمشاهد", "Scenes & Photos"), theme.t("المشاهد والأجواء", "Scenes & moods")},
@@ -333,21 +282,22 @@ public final class HomeScreen {
         for (int r = 0; r < 2; r++) {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            // Guarantee IDENTICAL heights for both cards in each row at every screen width & font scale!
+            row.setMeasureWithLargestChildEnabled(true);
             for (int c = 0; c < 2; c++) {
                 String[] item = cards[r * 2 + c];
                 View card = buildBentoCard(ctx, theme, item[1], item[2], item[3], v -> app.openSub(item[0]));
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                if (c == 1) clp.setMarginStart(SidraTokens.dp(ctx, 12));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                if (c == 1) clp.setMarginStart(SidraTokens.dp(ctx, 10));
                 row.addView(card, clp);
             }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = SidraTokens.dp(ctx, 12);
+            rlp.bottomMargin = SidraTokens.dp(ctx, 10);
             bentoSection.addView(row, rlp);
         }
 
         if (screenDp >= 780) {
-            // Re-parent hero, nowPlaying, appsSection into Left column and bentoSection into Right column
             root.removeAllViews();
             LinearLayout split = new LinearLayout(ctx);
             split.setOrientation(LinearLayout.HORIZONTAL);
@@ -368,20 +318,20 @@ public final class HomeScreen {
         return root;
     }
 
-    private static View buildMiniPlayer(Context ctx, AppController app, SidraTheme theme, String title, boolean paused, Runnable onRefresh) {
+    public static View buildMiniPlayer(Context ctx, AppController app, SidraTheme theme, String title, boolean paused, Runnable onRefresh) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        int hp = SidraTokens.dp(ctx, 14), vp = SidraTokens.dp(ctx, 12);
+        int hp = SidraTokens.dp(ctx, 14), vp = SidraTokens.dp(ctx, 10);
         card.setPaddingRelative(hp, vp, hp, vp);
         card.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.INTERACTIVE, theme.accent(), SidraTokens.R_CARD));
 
         FrameLayout badge = new FrameLayout(ctx);
-        badge.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 12));
-        badge.addView(SidraIcons.view(ctx, "waveform", 20, theme.accent()),
-            new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 20), SidraTokens.dp(ctx, 20), Gravity.CENTER));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 40), SidraTokens.dp(ctx, 40));
-        blp.setMarginEnd(SidraTokens.dp(ctx, 12));
+        badge.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 11));
+        badge.addView(SidraIcons.view(ctx, "waveform", 19, theme.accent()),
+            new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 19), SidraTokens.dp(ctx, 19), Gravity.CENTER));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 38), SidraTokens.dp(ctx, 38));
+        blp.setMarginEnd(SidraTokens.dp(ctx, 10));
         card.addView(badge, blp);
 
         LinearLayout col = new LinearLayout(ctx);
@@ -389,9 +339,10 @@ public final class HomeScreen {
         TextView t = new TextView(ctx);
         t.setText(title);
         t.setTextColor(SidraTokens.INK);
-        t.setTextSize(14f);
+        t.setTextSize(13.5f);
         t.setTypeface(theme.bold());
-        t.setSingleLine(true);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         col.addView(t);
         TextView s = new TextView(ctx);
@@ -409,7 +360,7 @@ public final class HomeScreen {
                     paused ? theme.t("استئناف التشغيل", "Resumed") : theme.t("إيقاف مؤقت", "Paused"), onRefresh);
             } catch (Exception ignored) {}
         });
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 40), SidraTokens.dp(ctx, 40));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 38), SidraTokens.dp(ctx, 38));
         plp.setMarginStart(SidraTokens.dp(ctx, 8));
         card.addView(btnPlay, plp);
 
@@ -419,7 +370,7 @@ public final class HomeScreen {
                     theme.t("تم إيقاف التشغيل", "Stopped"), onRefresh);
             } catch (Exception ignored) {}
         });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 40), SidraTokens.dp(ctx, 40));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 38), SidraTokens.dp(ctx, 38));
         slp.setMarginStart(SidraTokens.dp(ctx, 6));
         card.addView(btnStop, slp);
         return card;
@@ -427,10 +378,10 @@ public final class HomeScreen {
 
     private static FrameLayout miniIconBtn(Context ctx, SidraTheme theme, String icon, View.OnClickListener click) {
         FrameLayout f = new FrameLayout(ctx);
-        f.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 12));
+        f.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 11));
         f.setClickable(true);
-        f.addView(SidraIcons.view(ctx, icon, 18, SidraTokens.INK),
-            new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 18), SidraTokens.dp(ctx, 18), Gravity.CENTER));
+        f.addView(SidraIcons.view(ctx, icon, 17, SidraTokens.INK),
+            new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 17), SidraTokens.dp(ctx, 17), Gravity.CENTER));
         f.setOnClickListener(click);
         SidraMotion.attachPressScale(f, theme);
         return f;
@@ -457,7 +408,7 @@ public final class HomeScreen {
         box.addView(et, elp);
 
         final Dialog[] dlg = {null};
-        SidraGlassButton save = new SidraGlassButton(ctx, theme, theme.t("حفظ الاسم", "Save TV Name"), "check", true);
+        SidraGlassButton save = new SidraGlassButton(ctx, theme, theme.t("حفظ الاسم", "Save TV Name"), "check_bold", true);
         save.setOnClickListener(v -> {
             String nm = et.getText().toString().trim();
             try {
@@ -492,12 +443,10 @@ public final class HomeScreen {
                         if (!t.isEmpty() && allMap.containsKey(t) && !favList.contains(t)) favList.add(t);
                     }
                 }
+                // Show ALL favorites in exact TV order without dropping apps due to width limits!
                 List<String> shown = new ArrayList<>(favList);
                 if (shown.isEmpty()) {
-                    for (String p : allMap.keySet()) {
-                        shown.add(p);
-                        if (shown.size() >= 10) break;
-                    }
+                    shown.addAll(allMap.keySet());
                 }
                 renderAppsStrip(ctx, app, theme, appsSection, allMap, favList, shown);
             });
@@ -511,9 +460,9 @@ public final class HomeScreen {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(ctx);
-        title.setText(theme.t("تطبيقات التلفزيون المفضلة", "Favorite TV Apps"));
+        title.setText(theme.t("التطبيقات المفضلة", "Favorite Apps"));
         title.setTextColor(SidraTokens.INK_2);
-        title.setTextSize(13.5f);
+        title.setTextSize(13f);
         title.setTypeface(theme.bold());
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -521,7 +470,7 @@ public final class HomeScreen {
         TextView manage = new TextView(ctx);
         manage.setText(theme.t("ترتيب وتعديل", "Manage"));
         manage.setTextColor(theme.accent());
-        manage.setTextSize(12f);
+        manage.setTextSize(11.5f);
         manage.setTypeface(theme.semibold());
         manage.setPadding(SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4));
         manage.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
@@ -530,7 +479,7 @@ public final class HomeScreen {
         head.addView(manage);
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 10);
+        hlp.bottomMargin = SidraTokens.dp(ctx, 8);
         appsSection.addView(head, hlp);
 
         HorizontalScrollView hsv = new HorizontalScrollView(ctx);
@@ -541,14 +490,14 @@ public final class HomeScreen {
             String pkg = shown.get(i);
             String name = allMap.get(pkg);
             View tile = buildAppTile(ctx, app, theme, name != null ? name : pkg, pkg);
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 82), LinearLayout.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 76), LinearLayout.LayoutParams.WRAP_CONTENT);
             if (i > 0) tlp.setMarginStart(SidraTokens.dp(ctx, 8));
             strip.addView(tile, tlp);
         }
         hsv.addView(strip);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.bottomMargin = SidraTokens.dp(ctx, 18);
+        slp.bottomMargin = SidraTokens.dp(ctx, 14);
         appsSection.addView(hsv, slp);
     }
 
@@ -608,7 +557,7 @@ public final class HomeScreen {
                 clp.bottomMargin = SidraTokens.dp(ctx, 8);
                 box.addView(r, clp);
             }
-            SidraGlassButton save = new SidraGlassButton(ctx, theme, theme.t("حفظ ترتيب المفضلة", "Save Favorites"), "check", true);
+            SidraGlassButton save = new SidraGlassButton(ctx, theme, theme.t("حفظ ترتيب المفضلة", "Save Favorites"), "check_bold", true);
             save.setOnClickListener(v -> {
                 StringBuilder csv = new StringBuilder();
                 for (int i = 0; i < favs.size(); i++) {
@@ -637,32 +586,35 @@ public final class HomeScreen {
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
         tile.setClickable(true);
 
+        boolean isAddons = pkg.contains("addons") || "الإضافات".equals(name);
         FrameLayout box = new FrameLayout(ctx);
-        box.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 16));
-        int boxSz = SidraTokens.dp(ctx, 56);
+        box.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 15));
+        int boxSz = SidraTokens.dp(ctx, 50);
 
         ImageView iv = new ImageView(ctx);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iv.setImageDrawable(SidraIcons.get(ctx, "squares_four", theme.accent()));
-        int pad = SidraTokens.dp(ctx, 10);
+        iv.setImageDrawable(SidraIcons.get(ctx, isAddons ? "plus" : "squares_four", isAddons ? SidraTokens.INK : theme.accent()));
+        int pad = SidraTokens.dp(ctx, 11);
         iv.setPadding(pad, pad, pad, pad);
         box.addView(iv, new FrameLayout.LayoutParams(boxSz, boxSz, Gravity.CENTER));
 
-        app.assets().loadAppIcon(app.currentIp(), pkg, bmp -> {
-            if (bmp != null) {
-                iv.setPadding(SidraTokens.dp(ctx, 7), SidraTokens.dp(ctx, 7), SidraTokens.dp(ctx, 7), SidraTokens.dp(ctx, 7));
-                iv.setImageBitmap(bmp);
-            }
-        });
+        if (!isAddons) {
+            app.assets().loadAppIcon(app.currentIp(), pkg, bmp -> {
+                if (bmp != null) {
+                    iv.setPadding(SidraTokens.dp(ctx, 6), SidraTokens.dp(ctx, 6), SidraTokens.dp(ctx, 6), SidraTokens.dp(ctx, 6));
+                    iv.setImageBitmap(bmp);
+                }
+            });
+        }
 
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(boxSz, boxSz);
-        blp.bottomMargin = SidraTokens.dp(ctx, 6);
+        blp.bottomMargin = SidraTokens.dp(ctx, 5);
         tile.addView(box, blp);
 
         TextView tv = new TextView(ctx);
         tv.setText(name);
         tv.setTextColor(SidraTokens.INK_2);
-        tv.setTextSize(11.5f);
+        tv.setTextSize(11f);
         tv.setTypeface(theme.semibold());
         tv.setGravity(Gravity.CENTER);
         tv.setMaxLines(2);
@@ -680,44 +632,235 @@ public final class HomeScreen {
     private static View buildBentoCard(Context ctx, SidraTheme theme, String iconName, String title, String sub, View.OnClickListener click) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.START);
-        int pad = SidraTokens.dp(ctx, 16);
-        card.setPadding(pad, pad, pad, pad);
-        card.setMinimumHeight(SidraTokens.dp(ctx, 118));
+        card.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        int hp = SidraTokens.dp(ctx, 14), vp = SidraTokens.dp(ctx, 12);
+        card.setPadding(hp, vp, hp, vp);
+        card.setMinimumHeight(SidraTokens.dp(ctx, 88));
         card.setClickable(true);
         card.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_CARD));
 
         FrameLayout badge = new FrameLayout(ctx);
-        badge.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 12));
+        badge.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 10));
         ImageView iv = new ImageView(ctx);
-        int isz = SidraTokens.dp(ctx, 21);
+        int isz = SidraTokens.dp(ctx, 19);
         iv.setImageDrawable(SidraIcons.get(ctx, iconName, theme.accent()));
         badge.addView(iv, new FrameLayout.LayoutParams(isz, isz, Gravity.CENTER));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 40), SidraTokens.dp(ctx, 40));
-        blp.bottomMargin = SidraTokens.dp(ctx, 14);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 34), SidraTokens.dp(ctx, 34));
+        blp.bottomMargin = SidraTokens.dp(ctx, 9);
         card.addView(badge, blp);
 
         TextView t = new TextView(ctx);
         t.setText(title);
         t.setTextColor(SidraTokens.INK);
-        t.setTextSize(15f);
+        t.setTextSize(14f);
         t.setTypeface(theme.bold());
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         card.addView(t);
 
         TextView s = new TextView(ctx);
         s.setText(sub);
         s.setTextColor(SidraTokens.INK_2);
-        s.setTextSize(12f);
+        s.setTextSize(11.5f);
         s.setTypeface(theme.regular());
+        s.setMaxLines(2);
+        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
         s.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = SidraTokens.dp(ctx, 3);
+        slp.topMargin = SidraTokens.dp(ctx, 2);
         card.addView(s, slp);
 
         card.setOnClickListener(click);
         SidraMotion.attachPressScale(card, theme);
         return card;
+    }
+
+    /**
+     * Authentic Live Miniature TV Layout Preview inside the Home Hero Card.
+     * Renders actual TV backdrop + current TV cards (Prayer, Mushaf, Adhkar, Weather, Clock)
+     * matching the live TV layout (Normal or Depth) with ZERO per-frame allocations!
+     */
+    private static final class MiniTvPreviewView extends View {
+        private final SidraTheme theme;
+        private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint cardFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint cardRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sunPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint txtBold = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint txtSub = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF dstRect = new RectF();
+        private final RectF tmpRect = new RectF();
+        private final android.graphics.Path clipPath = new android.graphics.Path();
+
+        private Bitmap backdrop;
+        private boolean tvAr = true;
+        private boolean depthMode = false;
+        private boolean showPrayer = true, showVerse = true, showAdhkar = true, showWeather = true;
+        private int cardsOrder = 0;
+        private String clockStr = "";
+        private String tempStr = "";
+
+        MiniTvPreviewView(Context ctx, SidraTheme theme) {
+            super(ctx);
+            this.theme = theme;
+            this.tvAr = theme.isArabic();
+            cardFill.setStyle(Paint.Style.FILL);
+            cardFill.setColor(0x5218262E);
+            cardRim.setStyle(Paint.Style.STROKE);
+            cardRim.setStrokeWidth(SidraTokens.dpf(ctx, 0.9f));
+            cardRim.setColor(0x40FFFFFF);
+            sunPaint.setStyle(Paint.Style.FILL);
+            sunPaint.setColor(0xFFF6C244);
+            txtBold.setTypeface(theme.bold());
+            txtBold.setColor(0xFFF5F8F8);
+            txtSub.setTypeface(theme.semibold());
+            txtSub.setColor(0xD8E8EFEF);
+        }
+
+        void setBackdrop(Bitmap bmp) {
+            this.backdrop = bmp;
+            invalidate();
+        }
+
+        void updateLive(JSONObject live) {
+            if (live == null) return;
+            tvAr = live.optBoolean("tv_ar", tvAr);
+            depthMode = !live.optString("depth_home", "").isEmpty();
+            try { cardsOrder = Integer.parseInt(live.optString("cards_order", "0")); } catch (Exception ignored) {}
+            clockStr = tvAr ? live.optString("clock", "") : live.optString("clock_en", live.optString("clock", ""));
+            JSONObject wx = live.optJSONObject("weather");
+            if (wx != null) {
+                tempStr = tvAr ? wx.optString("temp_str", wx.optInt("temp", 0) + "°") : (wx.optInt("temp", 0) + "°");
+            }
+            invalidate();
+        }
+
+        void updateDesignValues(JSONObject vals) {
+            if (vals == null) return;
+            showPrayer = !"0".equals(vals.optString("show_prayer", "1"));
+            showVerse = !"0".equals(vals.optString("show_verse", "1"));
+            showAdhkar = !"0".equals(vals.optString("show_adhkar", "1"));
+            showWeather = !"0".equals(vals.optString("show_weather", "1"));
+            try { cardsOrder = Integer.parseInt(vals.optString("cards_order", "0")); } catch (Exception ignored) {}
+            depthMode = !vals.optString("depth_home", "").isEmpty();
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            float rad = SidraTokens.dpf(getContext(), 14);
+            clipPath.reset();
+            tmpRect.set(0, 0, w, h);
+            clipPath.addRoundRect(tmpRect, rad, rad, android.graphics.Path.Direction.CW);
+            bgPaint.setShader(new LinearGradient(0, 0, w, h, 0xFF1A474E, 0xFF0A1D22, Shader.TileMode.CLAMP));
+            scrimPaint.setShader(new LinearGradient(0, 0, 0, h, 0x26061419, 0x66061419, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            c.save();
+            c.clipPath(clipPath);
+
+            // 1. Live TV Backdrop (center-crop)
+            if (backdrop != null && !backdrop.isRecycled()) {
+                float bw = backdrop.getWidth(), bh = backdrop.getHeight();
+                float sc = Math.max(w / bw, h / bh);
+                float dw = bw * sc, dh = bh * sc;
+                dstRect.set((w - dw) * 0.5f, (h - dh) * 0.5f, (w + dw) * 0.5f, (h + dh) * 0.5f);
+                c.drawBitmap(backdrop, null, dstRect, bmpPaint);
+            } else {
+                c.drawRect(0, 0, w, h, bgPaint);
+            }
+            c.drawRect(0, 0, w, h, scrimPaint);
+
+            float pad = SidraTokens.dpf(getContext(), 10);
+            float gap = SidraTokens.dpf(getContext(), 6);
+            float cardR = SidraTokens.dpf(getContext(), 9);
+            boolean rtl = tvAr;
+
+            if (depthMode) {
+                // Miniature Depth TV layout: centered sky clock + compact bottom row
+                txtBold.setTextAlign(Paint.Align.CENTER);
+                txtBold.setTextSize(h * 0.30f);
+                c.drawText(clockStr.isEmpty() ? (rtl ? "١١:٣٠" : "11:30") : clockStr, w * 0.5f, h * 0.48f, txtBold);
+                float rw = (w - pad * 2f - gap) * 0.5f;
+                drawMiniCard(c, pad, h * 0.62f, rw, h * 0.28f, cardR, rtl ? "مواقيت الصلاة" : "Prayer Times");
+                drawMiniCard(c, pad + rw + gap, h * 0.62f, rw, h * 0.28f, cardR, rtl ? "المصحف الشريف" : "Holy Mushaf");
+            } else {
+                // Miniature Normal TV layout matching Image 2 & real TV coordinates:
+                // Start column (~26%): Clock + Weather pill; Main area (~68%): Prayer + Mushaf top row, Adhkar wide bottom row!
+                float colW = w * 0.25f;
+                float mainW = w - colW - pad * 2f - gap * 1.4f;
+                float colX = rtl ? (w - pad - colW) : pad;
+                float mainX = rtl ? pad : (pad + colW + gap * 1.4f);
+
+                // Clock
+                txtBold.setTextAlign(Paint.Align.CENTER);
+                txtBold.setTextSize(h * 0.21f);
+                c.drawText(clockStr.isEmpty() ? (rtl ? "١١:٣٠" : "11:30") : clockStr,
+                    colX + colW * 0.5f, pad + h * 0.24f, txtBold);
+
+                // Weather pill
+                if (showWeather) {
+                    float wy = pad + h * 0.35f, wh = h * 0.32f;
+                    tmpRect.set(colX, wy, colX + colW, wy + wh);
+                    c.drawRoundRect(tmpRect, cardR, cardR, cardFill);
+                    c.drawRoundRect(tmpRect, cardR, cardR, cardRim);
+                    float sunR = wh * 0.24f;
+                    c.drawCircle(colX + colW * 0.28f, wy + wh * 0.5f, sunR, sunPaint);
+                    txtBold.setTextSize(wh * 0.44f);
+                    txtBold.setTextAlign(Paint.Align.CENTER);
+                    Paint.FontMetrics fm = txtBold.getFontMetrics();
+                    c.drawText(tempStr.isEmpty() ? (rtl ? "٢٩°" : "29°") : tempStr,
+                        colX + colW * 0.68f, wy + wh * 0.5f - (fm.ascent + fm.descent) * 0.5f, txtBold);
+                }
+
+                // Main Cards (respecting showPrayer / showVerse / showAdhkar / cardsOrder!)
+                boolean swap = (cardsOrder & 1) != 0;
+                float topY = pad, topH = (h - pad * 2f - gap) * 0.52f;
+                float botY = topY + topH + gap, botH = (h - pad * 2f - gap) * 0.48f;
+
+                if (showVerse && showPrayer) {
+                    float hw = (mainW - gap) * 0.5f;
+                    String leftLbl = swap ? (rtl ? "مواقيت الصلاة" : "Prayer") : (rtl ? "المصحف الشريف" : "Mushaf");
+                    String rightLbl = swap ? (rtl ? "المصحف الشريف" : "Mushaf") : (rtl ? "مواقيت الصلاة" : "Prayer");
+                    drawMiniCard(c, mainX, topY, hw, topH, cardR, leftLbl);
+                    drawMiniCard(c, mainX + hw + gap, topY, hw, topH, cardR, rightLbl);
+                } else if (showPrayer) {
+                    drawMiniCard(c, mainX, topY, mainW, topH, cardR, rtl ? "مواقيت الصلاة" : "Prayer Times");
+                } else if (showVerse) {
+                    drawMiniCard(c, mainX, topY, mainW, topH, cardR, rtl ? "المصحف الشريف" : "Holy Mushaf");
+                }
+
+                if (showAdhkar) {
+                    drawMiniCard(c, mainX, botY, mainW, botH, cardR, rtl ? "أذكار الصباح والمساء" : "Daily Adhkar");
+                }
+            }
+
+            c.restore();
+            // Subtle crisp outer rim
+            c.drawPath(clipPath, cardRim);
+        }
+
+        private void drawMiniCard(Canvas c, float x, float y, float w, float h, float r, String label) {
+            tmpRect.set(x, y, x + w, y + h);
+            c.drawRoundRect(tmpRect, r, r, cardFill);
+            c.drawRoundRect(tmpRect, r, r, cardRim);
+            txtSub.setTextAlign(Paint.Align.CENTER);
+            float sz = Math.min(SidraTokens.dpf(getContext(), 10.5f), h * 0.34f);
+            txtSub.setTextSize(sz);
+            float avail = Math.max(10f, w - SidraTokens.dpf(getContext(), 8));
+            float tw = txtSub.measureText(label);
+            if (tw > avail) txtSub.setTextSize(Math.max(SidraTokens.dpf(getContext(), 7.5f), sz * avail / tw));
+            Paint.FontMetrics fm = txtSub.getFontMetrics();
+            c.drawText(label, x + w * 0.5f, y + h * 0.5f - (fm.ascent + fm.descent) * 0.5f, txtSub);
+        }
     }
 }

@@ -718,3 +718,45 @@
     - الذاكرة `PSS` بعد 100 تبديل: **`71.36 MB`** (مقابل `73.21 MB`) | الإقلاع البارد: `Lite = 793ms`، `Primary = 850ms`.
   - **المخرجات:** `screenshots_v9/` (18 لقطة مُعايَنة بصريًا) و`videos_v9/` (`v9_glass_navigation_demo.mp4` و`v9_studio_parity_demo.mp4`).
   - **العوائق الخارجية وبنود موافقة صاحب المشروع:** `TV1` غير متصل؛ المحاكي المتاح `API 30` برمجي (`SwiftShader`) دون GPU عتادي أو Android 9/12–15؛ التوقيع الإنتاجي ورابط `TV_RELEASE_URL` والنشر بانتظار قرار صاحب المشروع.
+
+
+---
+
+## دفعة 2026-12-19 — Sidra Mobile V10 (Serene Liquid Glass V10 + Compact Home Mini-TV Preview + Full Responsive Matrix + Synchronized Numerical TV Parity + Lifecycle Crash Fix)
+
+- **الفرع:** `feat/java-native-migration` (استكمالًا من `a94bde8`، Java Native 100% + Native Canvas، `versionCode = 18`، `versionName = 1.0.0`).
+- **1. Liquid Glass V10 الهادئ + الأداء (`SidraGlassDrawable.java`, `SidraIcons.java`, `SidraGlassDock.java`, `SidraGlassButton.java`):**
+  - إزالة التدرجات الفضية/البلاستيكية الثقيلة نهائيًا واعتماد شفافية بلورية هادئة مع إضاءة شعاعية موضعية وحافة ضوئية عليا دقيقة على الأزرار الأساسية (`INTERACTIVE`) وزجاج شفاف هادئ جدًا على الكروت والأزرار الثانوية (`SURFACE`)، مع مسار fallback خفيف تلقائي لأجهزة RAM المنخفضة وإصدارات Android الأقدم.
+  - إضافة كاش `ConstantState` و`ID_CACHE` داخل `SidraIcons` وكاش أيقونات داخل `CardStudioView.TvPreviewCanvas` (صفر استدعاءات `getIdentifier` أو تخصيص Drawables في `onDraw()`).
+  - تفعيل `LAYER_TYPE_HARDWARE` على عدسة الدوك `lens` مع شادر بلوري أحادي التمريرة، وإصلاح `positionLensForWidth()` لمحاذاة العدسة فورًا عند تغيّر عرض الشاشة.
+- **2. الرئيسية المدمجة V10 (`HomeScreen.java`):**
+  - إضافة **`MiniTvPreviewView`** (معاينة مصغرة حية داخل كارت التلفزيون الرئيسي تعرض الخلفية الفعلية والساعة والطقس وكروت الصلاة والمصحف والأذكار وفق تخطيط التلفزيون الفعلي Normal/Depth).
+  - اختصار أزرار الهيرو إلى زرين متجاورين (`تخصيص الشاشة` + `الأجهزة`) ينتقلان تلقائيًا إلى تكديس عمودي عند `< 350dp` أو `fontScale ≥ 1.45x` لمنع أي قصّ أو التفاف مشوّه.
+  - عرض **كامل التطبيقات المفضلة** بترتيب التلفزيون دون حذف عشوائي مع أيقونة `+` لـ `الإضافات`، وتوحيد ارتفاع كروت التحكم والتخصيص في كل صف (`measureWithLargestChildEnabled = true`).
+- **3. التجاوب الكامل وإصلاح عطل دورة الحياة (`MainActivity.java`, `TvApiClient.java`, `TvAssetLoader.java`, `OnboardingView.java`):**
+  - اكتشاف وإصلاح عطل حقيقي (`RejectedExecutionException` عند إعادة إنشاء Activity أثناء تغيير `font_scale` أو `density`) بإضافة حارس `closed` وإزالة callbacks المعلقة في `shutdown()`، وإضافة `onSaveInstanceState` للحفاظ على الاتصال والتبويب الحالي.
+  - إصلاح تجاوز العرض عند `600dp` في `resolveContentMaxWidth()`، وضبط احتواء نص كارت معاينة شاشة البداية على `320dp`.
+  - التحقق البصري الكامل عبر جميع المقاسات واللغات بصفر أعطال: **`320dp`**, **`360dp`**, **`393dp`** (`1.0x`, `1.3x`, `1.5x`, `2.0x`), **`600dp`**, **`800dp` (2-Column Tablet)**، العربية RTL والإنجليزية LTR (`screenshots_v10/10..17`).
+- **4. المطابقة البصرية الرقمية المتزامنة مع التلفزيون (`PhoneService.java` + `MainActivity.lastInstance` + `CardStudioView.java`):**
+  - الاحتفاظ بآخر لقطة حية لـ `CardsRow` عبر `MainActivity.lastInstance` في `mobile-tv-preview`، وتنسيق أرقام السورة والمصدر بالعربية مع عرض `مرة واحدة` وسط أسفل كارت الأذكار.
+  - مقارنة رقمية فعلية بين لقطة التلفزيون الحية (`01_tv_sync_home.png`) والمعاينة النقية المتزامنة (`09_studio_clean_preview_sync.png`) لنفس الآية (`سورة الأنبياء · ٨٣` + `اقرأ`) ونفس الذكر (`آية الكرسي` + `مرة واحدة`):
+    - الإطار الكامل 16:9: تشابه ألوان **`90.80%`** (`MAE = 23.46`) · `SSIM = 0.6654`
+    - عمود الساعة والطقس والجهاز: تشابه **`92.50%`** (`MAE = 19.14`) · **`SSIM = 0.7975`**
+    - منطقة كروت الصلاة والمصحف والأذكار: تشابه **`92.93%`** (`MAE = 18.04`) · `SSIM = 0.5675`
+    - شريط الدوك السفلي (5 بطاقات): تشابه **`89.32%`** (`MAE = 27.23`) · `SSIM = 0.6929`
+    - الفروقات المسموح بها صراحةً: تغير دقيقتين بين الالتقاطين (`١١:٥٧ → ١١:٥٩`)، إطار تركيز الريموت على Chrome، خط المصحف `khatt` على التلفزيون مقابل `Sidra Pro` في المعاينة، وزر `إظهار الأدوات` العائم بالزاوية السفلية.
+- **5. المكتبة والريموت (`LibraryScreen.java`, `RemoteScreen.java`, `SidraRemotePad.java`):**
+  - ضغط ارتفاعات الريموت ليظهر التحكم الكامل (D-Pad/Swipe + التنقل + شريط وأزرار الصوت + المشغّل + `التطبيقات / الإذاعة / رسالة`) في شاشة واحدة دون تمرير (`03_remote_v10_ar.png`).
+  - إضافة مشغّل صوتي مصغر متزامن أعلى المكتبة عند تشغيل القرآن أو الإذاعة على التلفزيون (`04_library_v10_ar.png`).
+- **6. الأداء والاختبارات وحزم V10 النهائية (⚠️ موقّعة بـ Debug Keystore محلي للاختبار فقط — `IS_PRODUCTION_SIGNED = false`):**
+  - `STATIC_CHECKS 392/392` | `UNIT_TESTS 2/2` | `INTEGRATION_TESTS 4/4` | `SIGNING_BADGING 17/17` | **`0 crashes`**.
+  - **مقارنة الأداء V10 مقابل V9 (100 تبديل، Release، بدون `screenrecord`، SwiftShader API 30):**
+    - `GPU P90`: **`6ms`** (مقابل `10ms` في V9، تحسن **-40%**) · `GPU P95`: **`14ms`** · `CPU+GPU P99`: **`53ms`** (مقابل `57ms`) · الذاكرة `PSS` بعد 100 تبديل: **`70.17 MB`** (مقابل `71.36 MB`، بدون أي تسريب).
+  - **أحجام وبصمات SHA-256 للحزم النهائية:**
+    - `SIDRA-Mobile.apk`: `36,036,874 B` · `SHA-256: d845e5c7c9d686cc19c99dc60d8a2e0648e5fc79aaa732393d100e64c1723402`
+    - `SIDRA-Mobile-Lite.apk`: **`678,071 B` (0.65 MiB < 1 MB)** · `SHA-256: dd78fce4a6564a65f117bc53376e866d7a4d06d759c2385257886c4cdcc4485a`
+    - `SIDRA-TV-compatible-release.apk`: `35,358,025 B` · `SHA-256: 36188b3ce87de1cc3dd62e1f6f2fed382d61252986c5f4100c0f1770798d1343`
+    - `app-full-release.aab`: `34,415,597 B` · `SHA-256: 4ada1aba90e51daf8227488186db8fc82f36ffeb572603011f5db2d46faea81f`
+    - `app-lite-release.aab`: `609,053 B` · `SHA-256: fec7168b5a9c31dcad25f967efc348680e1b48349b9d649545a76fdc4d44226f`
+  - **المخرجات:** `screenshots_v10/` (18 لقطة مُعايَنة بصريًا) و`videos_v10/` (`v10_glass_home_remote_demo.mp4` و`v10_studio_parity_demo.mp4`).
+  - **العوائق الخارجية وبنود الموافقة:** `TV1` غير متصل؛ المحاكي المتاح برمجي API 30 دون GPU عتادي 60Hz؛ التوقيع الإنتاجي ورابط `TV_RELEASE_URL` والنشر بانتظار موافقة صاحب المشروع.

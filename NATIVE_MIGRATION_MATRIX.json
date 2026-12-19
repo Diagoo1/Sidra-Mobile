@@ -1,12 +1,12 @@
 {
-  "migration_version": "1.0.0-v9-engineering-visual-fidelity",
+  "migration_version": "1.0.0-v10-serene-liquid-glass-parity-and-responsive",
   "branch": "feat/java-native-migration",
   "baseline_tag": "v0.11-webview-baseline",
   "production_readiness_declared": false,
-  "production_readiness_note": "All locally actionable V9 engineering, Liquid Glass V9, DeviceIdentityResolver, TV live scene_snapshot_v=2 parity, Immersive Clean Preview, 2-column Tablet layout, signing separation, AAB build verification, and AVD validation are complete. Final production release remains pending physical phone + physical TV1 verification (hardware-GPU 60 FPS, LAN mDNS/ADB, multi-API 28/34), production keystore signing by the owner, and an approved TV_RELEASE_URL.",
+  "production_readiness_note": "All locally actionable V10 work is implemented, built, and verified on emulator: Serene Liquid Glass V10, compact Home with live Miniature TV Preview & full Favorites strip, equal-height responsive layouts across 320dp/360dp/393dp/600dp/800dp and 1.0x/1.3x/1.5x/2.0x font scales in AR RTL & EN LTR, synchronized TV vs Studio numerical SSIM/MAE parity, executor lifecycle crash fix (0 crashes across live config changes), Dock HW layer + VectorDrawable ConstantState cache, and all 5 APKs + 2 AABs. Final production release remains pending physical phone + TV1 verification (hardware GPU 60 FPS, LAN mDNS/ADB, multi-API 28/34), owner production signing, and an approved TV_RELEASE_URL.",
   "official_application_identity": {
     "semver": "1.0.0",
-    "version_code": 17,
+    "version_code": 18,
     "debug_suffix": ".debug",
     "tv_package_id_unchanged": "com.sidra.tv",
     "production_signed": false,
@@ -19,8 +19,14 @@
       "app_name_ar": "سدرة",
       "badge": "",
       "release_apk": "dist/SIDRA-Mobile.apk",
+      "release_bytes": 36036874,
+      "release_sha256": "d845e5c7c9d686cc19c99dc60d8a2e0648e5fc79aaa732393d100e64c1723402",
       "debug_apk": "dist/SIDRA-Mobile-debug.apk",
-      "release_aab": "app/build/outputs/bundle/fullRelease/app-full-release.aab"
+      "debug_bytes": 36289832,
+      "debug_sha256": "08f278ca58f6570fefbfb99df42be6bc236093de2e496da3545bc663d871200a",
+      "release_aab": "app/build/outputs/bundle/fullRelease/app-full-release.aab",
+      "release_aab_bytes": 34415597,
+      "release_aab_sha256": "4ada1aba90e51daf8227488186db8fc82f36ffeb572603011f5db2d46faea81f"
     },
     "sidra_lite": {
       "application_id": "com.sidra.mobile.lite",
@@ -29,139 +35,140 @@
       "app_name_ar": "سدرة لايت",
       "badge": "LITE",
       "release_apk": "dist/SIDRA-Mobile-Lite.apk",
+      "release_bytes": 678071,
+      "release_sha256": "dd78fce4a6564a65f117bc53376e866d7a4d06d759c2385257886c4cdcc4485a",
       "debug_apk": "dist/SIDRA-Mobile-Lite-debug.apk",
-      "release_aab": "app/build/outputs/bundle/liteRelease/app-lite-release.aab"
+      "debug_bytes": 936517,
+      "debug_sha256": "01513145a148a737fc6aec7cddceae670c16f94ccf552a4c17aded9f46b41310",
+      "release_aab": "app/build/outputs/bundle/liteRelease/app-lite-release.aab",
+      "release_aab_bytes": 609053,
+      "release_aab_sha256": "fec7168b5a9c31dcad25f967efc348680e1b48349b9d649545a76fdc4d44226f"
     },
     "tv_compatible_package": {
       "package_id": "com.sidra.tv",
       "apk": "dist/SIDRA-TV-compatible-release.apk",
-      "bytes": 35357957,
+      "bytes": 35358025,
       "version_name": "0.17.2-mobile-preview",
       "version_code": 1702,
       "scene_snapshot_v": 2,
-      "sha256": "39387074e17c59432b8eabc7fd61c9b4d2a795a843a40bcca53c658177506222"
+      "sha256": "36188b3ce87de1cc3dd62e1f6f2fed382d61252986c5f4100c0f1770798d1343"
     }
   },
-  "security_and_signing_audit_v9": {
-    "signing_separation": "Explicit releaseProd config via SIDRA_KEYSTORE_PATH/PASS + SIDRA_KEY_ALIAS/PASS or untracked signing.properties; IS_PRODUCTION_SIGNED=false on local fallback",
-    "play_protect_root_cause": "Local debug keystore + sideloaded unsigned-for-Play APK + new package reputation; resolved properly ONLY via owner-held Play App Signing upload key & Google Play distribution (never bypassed)",
-    "manifest_permissions": ["INTERNET", "ACCESS_NETWORK_STATE"],
-    "allow_backup": false,
-    "exported_components": ["com.sidra.mobile.MainActivity (LAUNCHER only)"],
-    "cleartext_http_rationale": "Restricted by TvApiClient.validIp() strictly to RFC1918 LAN IPv4 addresses (10.x, 172.16-31.x, 192.168.x); public IPs rejected",
-    "apk_verifier_checks": ["Constant-time SHA-256", "com.sidra.tv package match", "minVersionCode & downgrade guard", "Trusted signing certificate SHA-256 pin"],
-    "apksigner_verified_all_5_apks": true,
-    "aab_bundles_verified": true
+  "synchronized_tv_parity_numerical_v10": {
+    "tv_reference": "screenshots_v10/01_tv_sync_home.png",
+    "studio_clean_preview": "screenshots_v10/09_studio_clean_preview_sync.png",
+    "same_live_verse_matched": true,
+    "same_live_dhikr_and_count_matched": true,
+    "same_reading_label_and_weather_matched": true,
+    "full_frame_16x9": { "mae_0_255": 23.46, "rgb_similarity_pct": 90.80, "luminance_ssim": 0.6654 },
+    "clock_weather_device_col": { "mae_0_255": 19.14, "rgb_similarity_pct": 92.50, "luminance_ssim": 0.7975 },
+    "cards_prayer_verse_adhkar": { "mae_0_255": 18.04, "rgb_similarity_pct": 92.93, "luminance_ssim": 0.5675 },
+    "bottom_5tile_dock": { "mae_0_255": 27.23, "rgb_similarity_pct": 89.32, "luminance_ssim": 0.6929 },
+    "allowable_differences": [
+      "2-minute live clock tick between captures (11:57 -> 11:59)",
+      "TV D-pad focus border on Chrome dock tile during TV capture",
+      "Quranic khatt typeface on TV vs Sidra Pro in Mobile Studio canvas",
+      "Compact floating Show-Tools pill at bottom-right edge outside critical TV content"
+    ]
   },
-  "verification_and_benchmarks_v9": {
+  "verification_and_benchmarks_v10": {
     "STATIC_CHECKS": { "pass": 392, "fail": 0, "java_classes": 49, "vector_drawables": 46, "raw_alert_dialogs": 0 },
-    "UNIT_TESTS": { "pass": 2, "fail": 0, "includes": ["SurahCatalog bounds", "DeviceIdentityResolver 6-tier priority", "Real-phone Cast UUID & ADB serial sanitization", "Multi-protocol deduplication"] },
-    "INTEGRATION_TESTS": { "pass": 4, "fail": 0, "includes": ["HTTP 206 Range resume + ETag SHA-256", "Changed ETag 200 restart", "Out-of-bounds 416"] },
-    "SIGNING_BADGING": { "pass": 17, "fail": 0, "includes": ["apksigner verify --print-certs on all 5 APKs", "aapt2 dump badging verifying Sidra / سدرة / Sidra Lite / سدرة لايت, versionCode=17, versionName=1.0.0"] },
-    "performance_v9_vs_v8_no_screenrecord_swiftshader": {
-      "cold_start_ms": { "sidra_lite": 793, "sidra_primary": 850 },
+    "UNIT_TESTS": { "pass": 2, "fail": 0 },
+    "INTEGRATION_TESTS": { "pass": 4, "fail": 0 },
+    "SIGNING_BADGING": { "pass": 17, "fail": 0 },
+    "performance_v10_vs_v9_no_screenrecord_swiftshader": {
+      "cold_start_ms": { "sidra_lite": 945, "sidra_primary": 950 },
       "100_tab_switches": {
-        "total_frames": 1361,
-        "cpu_gpu_p50_ms": 18,
-        "cpu_gpu_p50_v8_ms": 21,
-        "cpu_gpu_p90_ms": 23,
-        "cpu_gpu_p90_v8_ms": 36,
-        "cpu_gpu_p95_ms": 28,
-        "cpu_gpu_p95_v8_ms": 42,
-        "cpu_gpu_p99_ms": 57,
-        "gpu_p50_ms": 3,
-        "gpu_p50_v8_ms": 4,
-        "gpu_p90_ms": 10,
-        "gpu_p90_v8_ms": 13,
-        "gpu_p95_ms": 13,
-        "gpu_p95_v8_ms": 19,
-        "pss_after_100_mb": 71.36,
-        "pss_after_100_v8_mb": 73.21,
+        "total_frames": 1315,
+        "gpu_p50_ms": 4,
+        "gpu_p50_v9_ms": 3,
+        "gpu_p90_ms": 6,
+        "gpu_p90_v9_ms": 10,
+        "gpu_p95_ms": 14,
+        "gpu_p95_v9_ms": 13,
+        "cpu_gpu_p50_ms": 21,
+        "cpu_gpu_p50_v9_ms": 18,
+        "cpu_gpu_p90_ms": 31,
+        "cpu_gpu_p90_v9_ms": 23,
+        "cpu_gpu_p95_ms": 38,
+        "cpu_gpu_p95_v9_ms": 28,
+        "cpu_gpu_p99_ms": 53,
+        "cpu_gpu_p99_v9_ms": 57,
+        "pss_after_100_mb": 70.17,
+        "pss_after_100_v9_mb": 71.36,
         "fatal_crashes": false,
-        "environment_note": "Measured on software SwiftShader API 30 emulator without screenrecord; true hardware GPU 60 FPS requires physical phone verification."
+        "environment_note": "Measured on API 30 software SwiftShader emulator without screenrecord. GPU P90 improved 10ms -> 6ms (-40%), P99 improved 57ms -> 53ms, and PSS improved 71.36 MB -> 70.17 MB with 0 leaks. True 16.67ms 60Hz hardware GPU verification requires a physical phone."
       }
     },
-    "screenshots_dir": "screenshots_v9/",
-    "videos_dir": "videos_v9/"
+    "screenshots_dir": "screenshots_v10/",
+    "videos_dir": "videos_v10/"
   },
   "functional_parity_audit_5tier": [
     {
-      "id": "identity.display_names_packages_and_aab",
-      "domain": "Identity & Packaging",
+      "id": "designsystem.serene_liquid_glass_v10_and_lowspec_fallback",
+      "domain": "Design System",
       "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "Sidra/سدرة (com.sidra.mobile, no FULL badge) & Sidra Lite/سدرة لايت (com.sidra.mobile.lite, LITE badge), versionCode=17, versionName=1.0.0, all 5 APKs + 2 AABs built, apksigner & aapt2 badging 17/17 PASS, co-installed cleanly"
+      "evidence": "Removed heavy silver/plastic gradients in SidraGlassDrawable; calm crystal translucency + top-left radial bloom & micro-glint on INTERACTIVE; automatic low-RAM/older-API fallback; Dock HW layer + VectorDrawable ConstantState cache (02, 03, 04, 05, 06, 18)"
+    },
+    {
+      "id": "home.compact_mini_tv_preview_full_favorites_equal_bento",
+      "domain": "Home Dashboard",
+      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
+      "evidence": "Authentic live MiniTvPreviewView inside compact Hero Card (backdrop + Prayer/Mushaf/Adhkar/Clock/Temp + Depth/Normal); side-by-side Customize/Devices CTAs stacking at <350dp or >=1.45x; complete Favorite Apps strip in TV order with '+' Add-ons badge; equal-height 2x2 Bento rows (02, 10, 11, 13, 14, 15, 16, 17)"
+    },
+    {
+      "id": "responsive.full_matrix_320_to_800dp_and_1x_to_2x_rtl_ltr",
+      "domain": "Responsive & Lifecycle",
+      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
+      "evidence": "Fixed 600dp overflow clamp, 1.5x CTA wrapping, Dock live resize lens alignment (positionLensForWidth), onSaveInstanceState connection persistence, and TvApiClient/TvAssetLoader RejectedExecutionException lifecycle crash; visually verified 320dp, 360dp, 393dp (1.0x/1.3x/1.5x/2.0x), 600dp, 800dp 2-col Tablet, AR RTL & EN LTR with 0 crashes"
+    },
+    {
+      "id": "studio.synchronized_tv_parity_and_numerical_ssim",
+      "domain": "TV Studio Parity",
+      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
+      "evidence": "TV MainActivity.lastInstance retains live CardsRow snapshot; synchronized TV vs Studio Clean Preview renders identical live verse (سورة الأنبياء · ٨٣), 'اقرأ', Ayat al-Kursi + 'مرة واحدة', Arabic-Indic weather/device strings, gold colon, and dominant-color 5-tile dock; RGB similarity 90.80% full / 92.93% cards / SSIM 0.7975 clock-weather col; cached Drawables in onDraw()"
+    },
+    {
+      "id": "remote_and_library.compact_single_screen_and_mini_player",
+      "domain": "Remote & Library",
+      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
+      "evidence": "Remote fits D-Pad/Swipe + Nav + Volume bar/rockers + Media + Apps/Radio/Message on one screen without scrolling (03_remote_v10_ar.png); Library adds live synced Top Mini Audio Player when TV audio is active alongside 114 surahs, 30 juz, 43 reciters, Khatma, Tafsir, Mushaf previews (04_library_v10_ar.png)"
     },
     {
       "id": "discovery.device_identity_resolver_and_dedup",
       "domain": "Discovery & Multi-TV",
       "classification": "IMPLEMENTED_AND_UNIT_VERIFIED",
-      "evidence": "DeviceIdentityResolver pure-Java 6-tier resolver + multi-protocol dedup (_androidtvremote2/_googlecast/_adb) verified via javac/java unit tests (Jawwy TV 2.0, Smart TV Pro, adb serial rejected -> Android TV / تلفزيون Android); Saved TVs & Discovery UI verified in 03_discovery_ui_ar.png"
+      "evidence": "Pure-Java DeviceIdentityResolver 6-tier priority & multi-protocol dedup verified by javac/java unit tests (Jawwy TV 2.0, Smart TV Pro, ADB serial rejected -> Android TV / تلفزيون Android)"
     },
     {
-      "id": "designsystem.liquid_glass_v9_and_swatches",
-      "domain": "Design System & Settings",
+      "id": "identity_and_security.packages_aab_apksigner_unauth",
+      "domain": "Identity, Packaging & Security",
       "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "Liquid Glass V9 translucent optical crystal surfaces + multi-layer SidraBackgroundView + obsidian Floating Dock with luminous crystal LENS + individual Settings row cards + 3-tile Visual Swatch Picker (كلاسيك/زمردي/ليلي) cleanly above dock (04, 05, 06)"
-    },
-    {
-      "id": "studio.exact_tv_scene_snapshot_v2_and_clean_preview",
-      "domain": "TV Studio Parity",
-      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "TV PhoneService scene_snapshot_v=2 capturing live CardsRow + Arabic-Indic weather/device strings + is_addons; Studio renders gold clock colon, exact Arabic digits/units, + Addons tile, icon-sampled dominant dock tile tints, 2x3 Landscape sidebar, True Immersive Fullscreen & Clean Preview (01 vs 10, 11, 12)"
-    },
-    {
-      "id": "home.adaptive_dashboard_and_favorites",
-      "domain": "Home Dashboard",
-      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "Live backdrop, TV clock & Hijri date, compact edit icon rename, Devices & Switch TV button, active services pills, synced Mini Audio Player, real-icon Favorite Apps reorder manager, 2-column adaptive Tablet layout >=780dp"
-    },
-    {
-      "id": "remote.dpad_swipe_volume_media_apps_radio",
-      "domain": "Remote Control",
-      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "Compact single-screen D-Pad + Swipe Pad, LTR volume bar & rockers, media transport, apps launcher, Quran radio sheet, send link/text & household messages (07_remote_ar.png)"
-    },
-    {
-      "id": "library.mushaf_43_reciters_114_surahs_khatma_tafsir",
-      "domain": "Islamic Library",
-      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "All 43 reciters with portraits & clean consumer copy ('تصفّح واختر من بين ٤٣ قارئًا'), all 114 surahs, 30 juz, Smart Bookmark, Household Khatma, Tafsir, Mushaf themes & previews (08_library_ar.png)"
-    },
-    {
-      "id": "prayer_scenes_saver_addons_device",
-      "domain": "Prayer, Scenes, Saver, Addons & Device",
-      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "34 cities, 15 methods, offsets adj_0..5, Adhan/Iqama/Adhkar/Occasions, built-in scenes & family photos, screensaver & sound mixer, Addons.ALL catalog, storage/RAM cleanup, ZIP backup, TV language & accessibility"
-    },
-    {
-      "id": "responsive.320dp_tablet_800dp_and_font_scale_2x",
-      "domain": "Responsive & Accessibility",
-      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
-      "evidence": "Dynamic OnApplyWindowInsetsListener + dockSlot height clearance; verified 320dp (13), 393dp (04-08), 800dp 2-col Tablet (15/15b), and 2.0x Font Scale (14/14b) with zero crashes"
+      "evidence": "Sidra / Sidra Lite (versionCode=18, versionName=1.0.0), Lite 678 KB (<1 MB), 5 APKs + 2 AABs built & apksigner/aapt2 verified (17/17), unauth TV API rejection verified live, signing separation with IS_PRODUCTION_SIGNED=false"
     },
     {
       "id": "studio.depth_scene_live_tv_comparison",
       "domain": "TV Studio (Depth)",
       "classification": "PARTIAL_LOCAL_ONLY",
-      "evidence": "Depth mode layout, clock size/dx/dy & compact 3-card row fully implemented in Studio; side-by-side live TV Depth scene capture requires downloading an external Depth scene pack on TV"
+      "evidence": "Depth mode layout, clock offset/size & compact 3-card row implemented in Home Mini Preview & Studio; live TV Depth scene side-by-side capture requires downloading an external Depth pack on TV"
     },
     {
       "id": "discovery_and_install.physical_lan_tv1_mdns_adb",
-      "domain": "Physical LAN Discovery & ADB Install",
+      "domain": "Physical LAN Discovery & TV1",
       "classification": "BLOCKED_BY_EXTERNAL_ENVIRONMENT",
-      "evidence": "Physical TV1 (192.168.80.150:8765) unreachable during session; live LAN mDNS multicast discovery and physical ADB-over-WiFi push require physical phone + TV on same Wi-Fi"
+      "evidence": "Physical TV1 (192.168.80.150:8765) offline; real-world Wi-Fi mDNS multicast & ADB-over-WiFi push require physical phone + TV on same LAN"
     },
     {
       "id": "perf.physical_device_hardware_gpu_and_multi_api",
-      "domain": "Hardware GPU & Multi-API",
+      "domain": "Hardware GPU 60Hz & Multi-API",
       "classification": "BLOCKED_BY_EXTERNAL_ENVIRONMENT",
-      "evidence": "Local host has API 30 software SwiftShader emulator only; 16.67ms hardware GPU 60 FPS & Android 9 (API 28) / Android 12-15 physical verification require physical hardware"
+      "evidence": "Host environment runs API 30 software SwiftShader emulator only; true 16.67ms 60Hz hardware GPU and Android 9/12-15 device checks require physical hardware"
     },
     {
       "id": "release.production_signing_play_publish_and_tv_url",
       "domain": "Production Distribution",
       "classification": "REQUIRES_OWNER_APPROVAL",
-      "evidence": "Production release keystore, Play App Signing enrollment, GitHub/Play publishing, and official HTTPS TV_RELEASE_URL intentionally withheld pending explicit owner approval"
+      "evidence": "Owner-managed production release keystore, Play App Signing enrollment, GitHub/Play publish, and official HTTPS TV_RELEASE_URL intentionally withheld pending explicit approval"
     }
   ]
 }

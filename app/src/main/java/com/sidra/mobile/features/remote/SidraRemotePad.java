@@ -96,19 +96,20 @@ public final class SidraRemotePad extends View {
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
-        int size = SidraTokens.dp(getContext(), 228);
+        int size = SidraTokens.dp(getContext(), 202);
         setMeasuredDimension(size, size);
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         float cx = w * 0.5f, cy = h * 0.5f, r = Math.min(w, h) * 0.5f - SidraTokens.dpf(getContext(), 2);
-        outerPaint.setShader(new RadialGradient(cx, cy * 0.44f, r * 1.18f,
-            0x6E164149, 0xCC06161B, Shader.TileMode.CLAMP));
-        okPaint.setShader(new RadialGradient(cx, cy * 0.82f, r * 0.46f,
-            0x961F5861, 0x760C262C, Shader.TileMode.CLAMP));
+        // Serene V10 Liquid Glass D-pad depth (calm crystal teal instead of heavy glossy ring)
+        outerPaint.setShader(new RadialGradient(cx * 0.72f, cy * 0.42f, r * 1.32f,
+            0x44194A52, 0xA8051419, Shader.TileMode.CLAMP));
+        okPaint.setShader(new RadialGradient(cx * 0.84f, cy * 0.76f, r * 0.50f,
+            0x621E5760, 0x6A092026, Shader.TileMode.CLAMP));
         float midR = r * 0.68f;
-        wedgePaint.setStrokeWidth(r * 0.58f);
+        wedgePaint.setStrokeWidth(r * 0.56f);
         ringArcRect.set(cx - midR, cy - midR, cx + midR, cy + midR);
     }
 

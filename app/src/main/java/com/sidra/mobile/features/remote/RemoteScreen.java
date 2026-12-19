@@ -65,12 +65,12 @@ public final class RemoteScreen {
                 swipePad.setVisibility(sw ? View.VISIBLE : View.GONE);
             });
         LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        mslp.bottomMargin = SidraTokens.dp(ctx, 10);
+        mslp.bottomMargin = SidraTokens.dp(ctx, 8);
         root.addView(modeSwitch, mslp);
 
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        plp.bottomMargin = SidraTokens.dp(ctx, 10);
+        plp.bottomMargin = SidraTokens.dp(ctx, 8);
         root.addView(padHolder, plp);
 
         // Nav Row: Back / Home / Menu
@@ -136,11 +136,11 @@ public final class RemoteScreen {
         };
         for (int i = 0; i < 4; i++) {
             FrameLayout b = new FrameLayout(ctx);
-            b.setMinimumHeight(SidraTokens.dp(ctx, 48));
+            b.setMinimumHeight(SidraTokens.dp(ctx, 44));
             b.setClickable(true);
-            b.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 16));
+            b.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
             ImageView iv = new ImageView(ctx);
-            int sz = SidraTokens.dp(ctx, 21);
+            int sz = SidraTokens.dp(ctx, 20);
             iv.setImageDrawable(SidraIcons.get(ctx, mIcons[i], SidraTokens.INK));
             if (i == 1) playPauseIv[0] = iv;
             b.addView(iv, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
@@ -150,12 +150,12 @@ public final class RemoteScreen {
                 mClicks[idx].onClick(v);
             });
             SidraMotion.attachPressScale(b, theme);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 48), 1f);
-            if (i > 0) lp.leftMargin = SidraTokens.dp(ctx, 10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 44), 1f);
+            if (i > 0) lp.leftMargin = SidraTokens.dp(ctx, 8);
             mediaRow.addView(b, lp);
         }
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        mlp.bottomMargin = SidraTokens.dp(ctx, 10);
+        mlp.bottomMargin = SidraTokens.dp(ctx, 8);
         root.addView(mediaRow, mlp);
         syncMedia[0].run();
 
@@ -235,11 +235,11 @@ public final class RemoteScreen {
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int i = 0; i < icons.length; i++) {
             FrameLayout b = new FrameLayout(ctx);
-            b.setMinimumHeight(SidraTokens.dp(ctx, 48));
+            b.setMinimumHeight(SidraTokens.dp(ctx, 44));
             b.setClickable(true);
-            b.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 16));
+            b.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
             ImageView iv = new ImageView(ctx);
-            int sz = SidraTokens.dp(ctx, 21);
+            int sz = SidraTokens.dp(ctx, 20);
             iv.setImageDrawable(SidraIcons.get(ctx, icons[i], SidraTokens.INK));
             b.addView(iv, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
             final int idx = i;
@@ -248,12 +248,12 @@ public final class RemoteScreen {
                 clicks[idx].onClick(v);
             });
             SidraMotion.attachPressScale(b, theme);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 48), 1f);
-            if (i > 0) lp.leftMargin = SidraTokens.dp(ctx, 10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 44), 1f);
+            if (i > 0) lp.leftMargin = SidraTokens.dp(ctx, 8);
             row.addView(b, lp);
         }
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rlp.bottomMargin = SidraTokens.dp(ctx, 10);
+        rlp.bottomMargin = SidraTokens.dp(ctx, 8);
         row.setLayoutParams(rlp);
         return row;
     }

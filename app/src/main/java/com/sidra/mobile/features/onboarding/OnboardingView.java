@@ -769,14 +769,19 @@ public final class OnboardingView extends LinearLayout {
             }
             strokePaint.setStyle(Paint.Style.STROKE);
 
-            // Miniature Glass Mushaf / Adhkar Card (Middle-left)
+            // Miniature Glass Mushaf / Adhkar Card (Middle-left) — fit text strictly inside card width for 320dp!
             card2.set(tvL + tvW * 0.06f, tvT + tvH * 0.50f, tvL + tvW * 0.62f, tvT + tvH * 0.72f);
             c.drawRoundRect(card2, 10f, 10f, cardPaint);
             strokePaint.setColor(0x26FFFFFF);
             c.drawRoundRect(card2, 10f, 10f, strokePaint);
             subTxt.setColor(0xDDF4F8F7);
-            subTxt.setTextSize(tvH * 0.072f);
-            c.drawText(theme.t("المصحف الشريف · الأذكار", "Noble Mushaf · Adhkar"), card2.centerX(), card2.centerY() + tvH * 0.025f, subTxt);
+            String c2Txt = theme.t("المصحف الشريف · الأذكار", "Noble Mushaf · Adhkar");
+            float c2Sz = tvH * 0.070f;
+            subTxt.setTextSize(c2Sz);
+            float c2Avail = Math.max(20f, card2.width() - 16f);
+            float c2Meas = subTxt.measureText(c2Txt);
+            if (c2Meas > c2Avail) subTxt.setTextSize(c2Sz * c2Avail / c2Meas);
+            c.drawText(c2Txt, card2.centerX(), card2.centerY() + subTxt.getTextSize() * 0.35f, subTxt);
 
             // Miniature TV Bottom Glass Dock (Rectangular tinted tiles matching real TV)
             dockRect.set(tvL + tvW * 0.08f, tvB - tvH * 0.21f, tvL + tvW * 0.68f, tvB - tvH * 0.06f);

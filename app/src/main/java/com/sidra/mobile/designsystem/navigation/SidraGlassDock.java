@@ -28,7 +28,7 @@ public final class SidraGlassDock extends FrameLayout {
     private final LinearLayout row;
     private final ImageView[] icons = new ImageView[4];
     private final TextView[] labels = new TextView[4];
-    private int activeIdx = 0;
+    private int activeIdx = -1;
 
     public SidraGlassDock(Context ctx, SidraTheme theme, OnTabSelected listener) {
         super(ctx);
@@ -40,6 +40,7 @@ public final class SidraGlassDock extends FrameLayout {
 
         lens = new View(ctx);
         lens.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.LENS, theme.accent(), 24));
+        lens.setLayerType(LAYER_TYPE_HARDWARE, null);
         addView(lens, new LayoutParams(SidraTokens.dp(ctx, 80), SidraTokens.dp(ctx, 56), Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         row = new LinearLayout(ctx);
@@ -111,15 +112,17 @@ public final class SidraGlassDock extends FrameLayout {
             int slotW = innerW / 4;
             int pl = getPaddingLeft();
             int pt = getPaddingTop();
-            // Always lay out lens at slot 0 (leftmost) with exact slotW, then position via translationX
             lens.layout(pl, pt, pl + slotW, pt + innerH);
-            positionLens(false);
+            positionLensForWidth(innerW, false);
         }
     }
 
     public void setActive(int idx, boolean animate) {
-        this.activeIdx = Math.max(0, Math.min(3, idx));
+        int next = Math.max(0, Math.min(3, idx));
+        int prev = this.activeIdx;
+        this.activeIdx = next;
         for (int i = 0; i < 4; i++) {
+            if (prev >= 0 && i != prev && i != next) continue;
             boolean on = (i == activeIdx);
             icons[i].setImageDrawable(SidraIcons.get(getContext(), on ? DUO_ICONS[i] : REG_ICONS[i], on ? 0xFFFFFFFF : SidraTokens.INK_2));
             labels[i].setTextColor(on ? 0xFFFFFFFF : SidraTokens.INK_2);
@@ -129,7 +132,10 @@ public final class SidraGlassDock extends FrameLayout {
     }
 
     private void positionLens(boolean animate) {
-        int innerW = getWidth() - getPaddingLeft() - getPaddingRight();
+        positionLensForWidth(getWidth() - getPaddingLeft() - getPaddingRight(), animate);
+    }
+
+    private void positionLensForWidth(int innerW, boolean animate) {
         if (innerW <= 0) return;
         float slotW = innerW / 4f;
         boolean rtl = theme.isArabic();

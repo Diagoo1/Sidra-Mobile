@@ -131,6 +131,7 @@ public final class CardStudioView extends LinearLayout {
     private String liveAdhkarWhenAr = "حتى الضحى", liveAdhkarWhenEn = "Until Duha";
     private String liveAdhkarText = "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ";
     private String liveAdhkarSource = "سورة البقرة · ٢٥٥";
+    private String liveAdhkarCount = "";
     private String liveWeatherDesc = "صافي", livePlaceAr = "مكة المكرمة", livePlaceEn = "Makkah";
     private String liveTempStrAr = "", liveHiLoStrAr = "", liveHiLoStrEn = "";
     private String liveRamLabelAr = "", liveDiskLabelAr = "";
@@ -604,6 +605,7 @@ public final class CardStudioView extends LinearLayout {
             String at = live.optString("adhkar_text", ""), as = live.optString("adhkar_source", "");
             if (!at.isEmpty()) liveAdhkarText = at;
             if (!as.isEmpty()) liveAdhkarSource = as;
+            liveAdhkarCount = live.optString("adhkar_count", liveAdhkarCount);
 
             livePlaceAr = live.optString("place_ar", livePlaceAr);
             livePlaceEn = live.optString("place_en", livePlaceEn);
@@ -1125,6 +1127,7 @@ public final class CardStudioView extends LinearLayout {
         private final Path clipPath = new Path();
         private final RectF[] hitPool = new RectF[16];
         private final int[] hitIds = new int[16];
+        private final Map<String, Drawable> vecCache = new HashMap<>();
         private int hitCount = 0;
         private StaticLayout cachedAdhkarLayout;
         private String cachedAdhkarKey = "";
@@ -1502,12 +1505,12 @@ public final class CardStudioView extends LinearLayout {
             // Center Verse Text
             drawFittedText(c, liveVerseText, x + 16f, y + 48f, w - 32f, h - 78f, 22f, TvLayoutEngine.TV_TEXT, true, true);
 
-            // Footer Surah Ref
+            // Footer Surah Ref (Arabic-Indic digits in Arabic mode matching TV!)
             tp.setTypeface(theme.regular());
             tp.setTextSize(12f);
             tp.setColor(TvLayoutEngine.TV_SUB);
             tp.setTextAlign(ar ? Paint.Align.RIGHT : Paint.Align.LEFT);
-            c.drawText(liveVerseRef, ar ? (x + w - 16f) : (x + 16f), y + h - 14f, tp);
+            c.drawText(ar ? toArabicDigits(liveVerseRef) : liveVerseRef, ar ? (x + w - 16f) : (x + 16f), y + h - 14f, tp);
         }
 
         private void drawTvPrayerCard(Canvas c, float x, float y, float w, float h, boolean ar, int tvGold, boolean sel) {
@@ -1582,7 +1585,7 @@ public final class CardStudioView extends LinearLayout {
             cachedAdhkarLayout.draw(c);
             c.restore();
 
-            // Bottom pagination dots + source
+            // Bottom pagination dots + centered count ("مرة واحدة") + source
             float dotX = ar ? (x + 22f) : (x + w - 88f);
             p.setStyle(Paint.Style.FILL);
             for (int d = 0; d < 8; d++) {
@@ -1592,8 +1595,12 @@ public final class CardStudioView extends LinearLayout {
             tp.setTypeface(theme.regular());
             tp.setTextSize(11.5f);
             tp.setColor(TvLayoutEngine.TV_SUB);
+            if (!liveAdhkarCount.isEmpty()) {
+                tp.setTextAlign(Paint.Align.CENTER);
+                c.drawText(ar ? toArabicDigits(liveAdhkarCount) : liveAdhkarCount, x + w * 0.5f, y + h - 14f, tp);
+            }
             tp.setTextAlign(ar ? Paint.Align.RIGHT : Paint.Align.LEFT);
-            c.drawText(liveAdhkarSource, ar ? (x + w - 18f) : (x + 18f), y + h - 14f, tp);
+            c.drawText(ar ? toArabicDigits(liveAdhkarSource) : liveAdhkarSource, ar ? (x + w - 18f) : (x + 18f), y + h - 14f, tp);
         }
 
         private void drawTvWeatherCard(Canvas c, float x, float y, float w, float h, boolean ar, int tvGold, boolean sel) {
@@ -1760,7 +1767,12 @@ public final class CardStudioView extends LinearLayout {
         }
 
         private void drawVecIcon(Canvas c, String name, float x, float y, int size, int color) {
-            Drawable d = SidraIcons.get(getContext(), name, color);
+            String key = name + "#" + color;
+            Drawable d = vecCache.get(key);
+            if (d == null) {
+                d = SidraIcons.get(getContext(), name, color);
+                if (d != null) vecCache.put(key, d);
+            }
             if (d != null) {
                 d.setBounds(Math.round(x), Math.round(y), Math.round(x + size), Math.round(y + size));
                 d.draw(c);

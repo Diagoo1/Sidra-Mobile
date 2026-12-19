@@ -31,6 +31,7 @@ public final class TvAssetLoader {
     private final SidraPrefs prefs;
     private final ExecutorService exec = Executors.newFixedThreadPool(3);
     private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile boolean closed = false;
     private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(6 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
     };
@@ -101,37 +102,43 @@ public final class TvAssetLoader {
     }
 
     private void fetchAsync(String key, String urlStr, boolean noProxy, int maxBytes, BitmapCallback cb) {
-        exec.execute(() -> {
-            Bitmap bmp = null;
-            HttpURLConnection c = null;
-            try {
-                URL url = new URL(urlStr);
-                c = (HttpURLConnection) (noProxy ? url.openConnection(Proxy.NO_PROXY) : url.openConnection());
-                c.setConnectTimeout(3500);
-                c.setReadTimeout(4500);
-                c.setUseCaches(false);
-                String ct = c.getContentType();
-                if (c.getResponseCode() == 200 && (ct == null || ct.startsWith("image/") || ct.contains("octet-stream"))) {
-                    try (InputStream in = c.getInputStream()) {
-                        byte[] buf = new byte[maxBytes];
-                        int n = 0, r;
-                        while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
-                        if (n > 0) bmp = BitmapFactory.decodeByteArray(buf, 0, n);
+        if (closed || exec.isShutdown()) return;
+        try {
+            exec.execute(() -> {
+                if (closed) return;
+                Bitmap bmp = null;
+                HttpURLConnection c = null;
+                try {
+                    URL url = new URL(urlStr);
+                    c = (HttpURLConnection) (noProxy ? url.openConnection(Proxy.NO_PROXY) : url.openConnection());
+                    c.setConnectTimeout(3500);
+                    c.setReadTimeout(4500);
+                    c.setUseCaches(false);
+                    String ct = c.getContentType();
+                    if (c.getResponseCode() == 200 && (ct == null || ct.startsWith("image/") || ct.contains("octet-stream"))) {
+                        try (InputStream in = c.getInputStream()) {
+                            byte[] buf = new byte[maxBytes];
+                            int n = 0, r;
+                            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+                            if (n > 0) bmp = BitmapFactory.decodeByteArray(buf, 0, n);
+                        }
                     }
+                } catch (Exception ignored) {
+                } finally {
+                    if (c != null) c.disconnect();
                 }
-            } catch (Exception ignored) {
-            } finally {
-                if (c != null) c.disconnect();
-            }
-            if (bmp != null) {
-                cache.put(key, bmp);
-                Bitmap finalBmp = bmp;
-                if (cb != null) main.post(() -> cb.onBitmap(finalBmp));
-            }
-        });
+                if (bmp != null && !closed) {
+                    cache.put(key, bmp);
+                    Bitmap finalBmp = bmp;
+                    if (cb != null) main.post(() -> { if (!closed) cb.onBitmap(finalBmp); });
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {}
     }
 
     public void shutdown() {
+        closed = true;
+        main.removeCallbacksAndMessages(null);
         exec.shutdownNow();
     }
 }

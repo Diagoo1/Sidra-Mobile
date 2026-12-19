@@ -70,9 +70,9 @@ public final class MainActivity extends Activity implements AppController {
     private final View[] tabCache = new View[4];
 
     private int resolveContentMaxWidth() {
-        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-        if (screenDp >= 840) return SidraTokens.dp(this, 880);
-        if (screenDp >= 600) return SidraTokens.dp(this, 760);
+        int pxW = getResources().getDisplayMetrics().widthPixels;
+        int screenDp = Math.round(pxW / getResources().getDisplayMetrics().density);
+        if (screenDp >= 780) return Math.min(pxW, SidraTokens.dp(this, 880));
         return ViewGroup.LayoutParams.MATCH_PARENT;
     }
 
@@ -162,6 +162,7 @@ public final class MainActivity extends Activity implements AppController {
             return insets;
         });
 
+        // Remove redundant opaque background on fullOverlay when hidden to reduce overdraw
         fullOverlay = new FrameLayout(this);
         fullOverlay.setVisibility(View.GONE);
         rootBg.addView(fullOverlay, new FrameLayout.LayoutParams(
@@ -170,8 +171,28 @@ public final class MainActivity extends Activity implements AppController {
         setContentView(rootBg);
         rebuildChrome();
 
-        // Start on Onboarding welcome screen (matching original flow), ready to connect to last TV or discover
+        // Start on Onboarding welcome screen, or seamlessly restore connected state across font-scale/density changes!
+        if (savedInstanceState != null) {
+            activeIp = savedInstanceState.getString("activeIp", "");
+            previewMode = savedInstanceState.getBoolean("previewMode", false);
+            currentTab = savedInstanceState.getInt("currentTab", 0);
+            currentSub = savedInstanceState.getString("currentSub", null);
+            if (!activeIp.isEmpty() || previewMode) {
+                rebuildChrome();
+                renderCurrentScreen();
+                return;
+            }
+        }
         openOnboarding(false);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("activeIp", activeIp);
+        outState.putBoolean("previewMode", previewMode);
+        outState.putInt("currentTab", currentTab);
+        outState.putString("currentSub", currentSub);
     }
 
     private void rebuildChrome() {
@@ -497,6 +518,7 @@ public final class MainActivity extends Activity implements AppController {
             return;
         }
         api.controlGet(activeIp, domain, fresh -> {
+            if (isDestroyed() || isFinishing()) return;
             if (fresh != null && fresh.optBoolean("ok")) domainCache.put(domain, fresh);
             cb.onResult(fresh);
         });
