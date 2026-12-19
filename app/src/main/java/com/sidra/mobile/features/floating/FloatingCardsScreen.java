@@ -516,8 +516,8 @@ public final class FloatingCardsScreen {
                 onChanged.run();
             }), 8);
 
-        int scalePct = Math.round((float) card.optDouble("scale", 1.0) * 100f);
-        addSpaced(ctx, box, new SidraGlassSlider(ctx, theme, theme.t("حجم الكارت", "Card Size"), scalePct, 70, 160, 5, "%", val -> {
+        int scalePct = Math.round((float) card.optDouble("scale", 0.75) * 100f);
+        addSpaced(ctx, box, new SidraGlassSlider(ctx, theme, theme.t("حجم الكارت", "Card Size"), scalePct, 55, 160, 5, "%", val -> {
             try { card.put("scale", val / 100.0); } catch (Exception ignored) {}
             onChanged.run();
         }), 8);
@@ -697,7 +697,7 @@ public final class FloatingCardsScreen {
             c.put("type", type);
             c.put("x_pct", x);
             c.put("y_pct", y);
-            c.put("scale", 1.0);
+            c.put("scale", 0.75);
             c.put("opacity", 88);
             c.put("font_scale", 1.0);
             c.put("text_color", "#F5F1E8");
