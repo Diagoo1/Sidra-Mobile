@@ -20,14 +20,121 @@ import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-// Only the selected TV and the bundled Sidra release. No general shell bridge.
+/**
+ * Targeted TV installer & unified Home-launcher activator over local ADB (port 5555).
+ * Only sends fixed, safe commands to the selected TV — no arbitrary shell bridge.
+ */
 public final class TvInstaller implements Closeable {
     public interface Progress {
         void update(int phase, int percent);
     }
+
+    public static final class ActivationResult {
+        public static final int OK = 0;
+        public static final int REFUSED = -1;
+        public static final int WIFI_AT_RISK = -2;
+        public static final int SIDRA_MISSING = -3;
+        public static final int DISABLE_REFUSED = -4;
+        public static final int HOME_INTERCEPTED = -5;
+        public static final int ERROR = -6;
+
+        public final int code;
+        public final List<String> disabled;
+        public final List<String> refused;
+        public final String wifiBlocker;
+        public final String actualHome;
+        public final String errorDetail;
+        public final boolean verifiedByKey;
+
+        public ActivationResult(int code, List<String> disabled, List<String> refused,
+                                String wifiBlocker, String actualHome, String errorDetail, boolean verifiedByKey) {
+            this.code = code;
+            this.disabled = disabled == null ? new ArrayList<>() : disabled;
+            this.refused = refused == null ? new ArrayList<>() : refused;
+            this.wifiBlocker = wifiBlocker == null ? "" : wifiBlocker;
+            this.actualHome = actualHome == null ? "" : actualHome;
+            this.errorDetail = errorDetail == null ? "" : errorDetail;
+            this.verifiedByKey = verifiedByKey;
+        }
+
+        public boolean success() { return code == OK; }
+
+        public String message(boolean ar) {
+            switch (code) {
+                case OK:
+                    if (disabled.isEmpty()) {
+                        return ar
+                            ? (verifiedByKey ? "تم التفعيل والتحقق: زر الهوم يفتح سِدرة مباشرة." : "تم تعيين سِدرة كشاشة رئيسية افتراضية.")
+                            : (verifiedByKey ? "Activated & verified: Home key opens Sidra directly." : "Sidra is set as the default home screen.");
+                    }
+                    return ar
+                        ? ("تم التفعيل والتحقق: زر الهوم يفتح سِدرة، وعُطّل اللانشر المنافس (" + join(disabled, "، ") + ").")
+                        : ("Activated & verified: Home opens Sidra. Disabled competing launcher(s): " + join(disabled, ", ") + ".");
+                case WIFI_AT_RISK:
+                    return ar
+                        ? ("لم نغيّر الواجهة لحماية الواي فاي: معالج الإعداد (" + wifiBlocker + ") مالك الشبكة الحالية. انسَ الشبكة واتصل بها من جديد على التلفزيون ثم أعد المحاولة.")
+                        : ("Home left unchanged to protect Wi-Fi: setup wizard (" + wifiBlocker + ") owns the saved network. Forget and reconnect Wi-Fi on TV, then retry.");
+                case SIDRA_MISSING:
+                    return ar
+                        ? "لم يتم العثور على سِدرة كواجهة رئيسية صالحة على التلفزيون، فتم الإلغاء دون تعطيل أي تطبيق."
+                        : "Sidra is not registered as a valid HOME activity on this TV; aborted without disabling anything.";
+                case DISABLE_REFUSED:
+                    return ar
+                        ? ("رفض التلفزيون تعطيل اللانشر الأصلي وتم استرجاع الحالة السابقة. السبب: " + shortReason())
+                        : ("The TV refused to disable the stock launcher; previous state restored. Reason: " + shortReason());
+                case HOME_INTERCEPTED:
+                    String act = actualHome.isEmpty() ? (ar ? "لانشر غير معروف" : "unknown launcher") : actualHome;
+                    return ar
+                        ? ("رغم تعيين سِدرة افتراضيًا، زر الهوم ما زال يفتح (" + act + "). تم استرجاع اللانشر القديم تلقائيًا."
+                            + (errorDetail.isEmpty() ? "" : "\nالسبب: " + errorDetail))
+                        : ("Even after setting Sidra default, Home still opened (" + act + "). Previous launcher restored."
+                            + (errorDetail.isEmpty() ? "" : "\nReason: " + errorDetail));
+                case ERROR:
+                    return ar
+                        ? ("تعذّر إكمال إصلاح زر الهوم. السبب: " + (errorDetail.isEmpty() ? "تأكد من تفعيل تصحيح الشبكة والموافقة على شاشة التلفزيون" : errorDetail))
+                        : ("Could not complete Home repair. Reason: " + (errorDetail.isEmpty() ? "ensure Network Debugging is enabled and approved on TV" : errorDetail));
+                default:
+                    return ar
+                        ? ("لم يقبل التلفزيون تغيير الشاشة الرئيسية وتم استرجاع اللانشر القديم تلقائيًا."
+                            + (errorDetail.isEmpty() ? "" : " السبب: " + errorDetail))
+                        : ("The TV refused to switch Home; previous launcher restored."
+                            + (errorDetail.isEmpty() ? "" : " Reason: " + errorDetail));
+            }
+        }
+
+        private String shortReason() {
+            if (!errorDetail.isEmpty()) return errorDetail;
+            if (!refused.isEmpty()) return join(refused, " | ");
+            return actualHome;
+        }
+
+        private static String join(List<String> list, String sep) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) sb.append(sep);
+                sb.append(list.get(i));
+            }
+            return sb.toString();
+        }
+    }
+
+    private static final String PKG = "com.sidra.tv";
+    private static final String MAIN_ACT = "com.sidra.tv/.MainActivity";
+    private static final String SERVICE = "com.sidra.tv/com.sidra.tv.RemoteAccess";
+    private static final String HOME_QUERY = " -a android.intent.action.MAIN -c android.intent.category.HOME";
+    private static final Pattern KEEP_HOME = Pattern.compile(
+        "^(android|com\\.sidra\\..*|com\\.cvte\\..*|.*settings.*|.*fallback.*|com\\.android\\.systemui|.*packageinstaller.*|.*permissioncontroller.*)$",
+        Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern WIZARD = Pattern.compile(".*(setup|wraith|provision).*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern COMPONENT_LINE = Pattern.compile("([A-Za-z0-9_.-]+/[A-Za-z0-9_.$]+)");
 
     private final Socket socket = new Socket();
     private final Progress progress;
@@ -63,10 +170,10 @@ public final class TvInstaller implements Closeable {
         ByteBuffer b = ByteBuffer.wrap(h).order(ByteOrder.LITTLE_ENDIAN);
         command = b.getInt(); arg = b.getInt(); local = b.getInt();
         int n = b.getInt(), check = b.getInt();
-        if (b.getInt() != ~command || n < 0 || n > 262144) throw new IOException();
+        if (b.getInt() != ~command || n < 0 || n > 262144) throw new IOException("bad header");
         data = new byte[n];
         d.readFully(data);
-        if (check != sum(data)) throw new IOException();
+        if (check != sum(data)) throw new IOException("checksum mismatch");
     }
 
     private static void little(ByteBuffer b, BigInteger x) {
@@ -80,11 +187,20 @@ public final class TvInstaller implements Closeable {
         return (Base64.getEncoder().encodeToString(b.array()) + " Sidra@Mobile\0").getBytes(StandardCharsets.UTF_8);
     }
 
+    private void connectAndAuthorize(String ip) throws Exception {
+        socket.connect(new InetSocketAddress(ip, 5555), 6000);
+        socket.setTcpNoDelay(true);
+        socket.setSoTimeout(12000);
+        in = socket.getInputStream();
+        out = socket.getOutputStream();
+        authorize();
+    }
+
     private void authorize() throws Exception {
         write("CNXN", 0x01000000, 262144, "host::\0".getBytes(StandardCharsets.UTF_8));
         read();
         if (command == tag("AUTH")) {
-            if (arg != 1 || data.length != 20) throw new IOException();
+            if (arg != 1 || data.length != 20) throw new IOException("bad auth");
             KeyStore store = KeyStore.getInstance("AndroidKeyStore");
             store.load(null);
             if (!store.containsAlias(ALIAS)) {
@@ -101,13 +217,13 @@ public final class TvInstaller implements Closeable {
             write("AUTH", 2, 0, sig.sign());
             read();
             if (command == tag("AUTH")) {
-                progress.update(1, 0);
+                if (progress != null) progress.update(1, 0);
                 write("AUTH", 3, 0, publicKey((RSAPublicKey) store.getCertificate(ALIAS).getPublicKey()));
                 socket.setSoTimeout(90000);
                 read();
             }
         }
-        if (command != tag("CNXN") || local < 4096) throw new IOException();
+        if (command != tag("CNXN") || local < 4096) throw new IOException("auth refused");
         limit = Math.min(65536, local);
         socket.setSoTimeout(60000);
     }
@@ -135,34 +251,299 @@ public final class TvInstaller implements Closeable {
             if (local != id || arg != remote) throw new IOException("channel mismatch");
             if (command == tag("CLSE")) { write("CLSE", id, remote, EMPTY); break; }
             if (command == tag("WRTE")) {
-                if (result.size() + data.length > 32768) throw new IOException();
+                if (result.size() + data.length > 131072) throw new IOException("output too large");
                 result.write(data);
                 write("OKAY", id, remote, EMPTY);
-            } else if (command == tag("OKAY") && size > 0) {
-                int pct = (int) (100 * sent / size);
-                if (pct != last) { progress.update(pct == 100 ? 3 : 2, pct); last = pct; }
-            } else throw new IOException();
+            } else if (command == tag("OKAY")) {
+                if (size > 0 && progress != null) {
+                    int pct = (int) (100 * sent / size);
+                    if (pct != last) { progress.update(pct == 100 ? 3 : 2, pct); last = pct; }
+                }
+            } else throw new IOException("unexpected cmd");
         }
-        if (sent != size) throw new IOException();
+        if (sent != size) throw new IOException("incomplete transfer");
         return result.toString("UTF-8").trim();
     }
 
-    public void install(String ip, InputStream apk, long size) throws Exception {
-        socket.connect(new InetSocketAddress(ip, 5555), 6000);
-        socket.setTcpNoDelay(true);
-        socket.setSoTimeout(12000);
-        in = socket.getInputStream();
-        out = socket.getOutputStream();
-        authorize();
-        if (!execute("shell:pm list features", null, 0).contains("android.software.leanback")) {
+    private String shell(String cmd) throws Exception {
+        return execute("shell:" + cmd, null, 0);
+    }
+
+    private void grantPermissionsAndService() {
+        String[] cmds = {
+            "appops set " + PKG + " SYSTEM_ALERT_WINDOW allow",
+            "appops set " + PKG + " REQUEST_INSTALL_PACKAGES allow",
+            "appops set " + PKG + " SCHEDULE_EXACT_ALARM allow",
+            "pm grant " + PKG + " android.permission.POST_NOTIFICATIONS",
+            "dumpsys deviceidle whitelist +" + PKG,
+            "pm grant " + PKG + " android.permission.WRITE_SECURE_SETTINGS",
+            "cmd notification allow_listener " + PKG + "/" + PKG + ".Keeper"
+        };
+        for (String c : cmds) {
+            try { shell(c); } catch (Exception ignored) {}
+        }
+        try {
+            String cur = shell("settings get secure enabled_accessibility_services").trim();
+            if (!cur.contains(SERVICE)) {
+                String next = (cur.isEmpty() || "null".equals(cur)) ? SERVICE : (cur + ":" + SERVICE);
+                shell("settings put secure enabled_accessibility_services '" + next + "'");
+                shell("settings put secure accessibility_enabled 1");
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private String claimHome() throws Exception {
+        String r1 = shell("cmd role add-role-holder --user 0 android.app.role.HOME " + PKG);
+        String r2 = shell("cmd package set-home-activity " + MAIN_ACT);
+        StringBuilder sb = new StringBuilder();
+        if (r1.contains("Error") || r1.contains("Exception") || r1.contains("denied")) {
+            sb.append("role:").append(compact(r1));
+        }
+        if (r2.contains("Error") || r2.contains("Exception") || r2.contains("denied")) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append("set-home:").append(compact(r2));
+        }
+        return sb.toString();
+    }
+
+    private String resolveHomeComponent() throws Exception {
+        String out = shell("cmd package resolve-activity --brief" + HOME_QUERY);
+        String found = "";
+        for (String line : out.split("\n")) {
+            String c = extractComponent(line);
+            if (!c.isEmpty()) found = c;
+        }
+        return found;
+    }
+
+    private boolean homeResolvesToSidra() throws Exception {
+        return resolveHomeComponent().contains(PKG + "/");
+    }
+
+    private String topComponent() throws Exception {
+        String out = shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity|mFocusedActivity' | head -n 6");
+        for (String line : out.split("\n")) {
+            String c = extractComponent(line);
+            if (!c.isEmpty()) return c;
+        }
+        String win = shell("dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6");
+        for (String line : win.split("\n")) {
+            String c = extractComponent(line);
+            if (!c.isEmpty()) return c;
+        }
+        return "";
+    }
+
+    private String testHomeKey() throws Exception {
+        // If already on Sidra MainActivity, step into Android Settings first so KEYCODE_HOME is a real test.
+        String before = topComponent();
+        if (before.contains(PKG + "/.MainActivity") || before.contains(PKG + "/" + PKG + ".MainActivity")) {
+            try { shell("am start -a android.settings.SETTINGS"); Thread.sleep(600L); } catch (Exception ignored) {}
+        }
+        shell("input keyevent KEYCODE_HOME");
+        String lastSeen = "";
+        for (int i = 0; i < 6; i++) {
+            try { Thread.sleep(450L); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+            String act = topComponent();
+            if (!act.isEmpty()) lastSeen = act;
+            if (act.contains(PKG + "/.MainActivity") || act.contains(PKG + "/" + PKG + ".MainActivity")) {
+                return act;
+            }
+            if (i >= 2 && !act.isEmpty() && !act.contains(PKG + "/")) {
+                return act;
+            }
+        }
+        return lastSeen;
+    }
+
+    private boolean safeForWifi(String pkg) throws Exception {
+        String dump = shell("dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname=' | head -n 80");
+        if (!dump.contains("cname=" + pkg)) return true;
+        Matcher now = Pattern.compile("mWifiInfo.*Net ID: (-?\\d+)").matcher(dump);
+        if (!now.find() || "-1".equals(now.group(1))) {
+            return shell("ip route").contains("dev eth");
+        }
+        Matcher saved = Pattern.compile("\\bID: " + now.group(1) + " SSID[\\s\\S]*?cname=(\\S+)").matcher(dump);
+        return saved.find() && !saved.group(1).equals(pkg);
+    }
+
+    private void rollback(List<String> disabledNow, String prevHome) {
+        for (String p : disabledNow) {
+            try { shell("pm enable --user 0 " + p); } catch (Exception ignored) {}
+        }
+        String prevPkg = pkgOf(prevHome);
+        if (!prevPkg.isEmpty() && !prevPkg.equals(PKG) && !KEEP_HOME.matcher(prevPkg).matches()
+                && !prevHome.contains("ResolverActivity")) {
+            try {
+                shell("cmd role add-role-holder --user 0 android.app.role.HOME " + prevPkg);
+                shell("cmd package set-home-activity " + prevHome);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private ActivationResult activateHomeAndVerify() throws Exception {
+        List<String> launchers = new ArrayList<>();
+        List<String> wizards = new ArrayList<>();
+        List<String> disabledNow = new ArrayList<>();
+        List<String> refused = new ArrayList<>();
+        StringBuilder reasons = new StringBuilder();
+
+        String queryOut = shell("cmd package query-activities --brief" + HOME_QUERY);
+        if (!queryOut.contains(PKG + "/")) {
+            return new ActivationResult(ActivationResult.SIDRA_MISSING, disabledNow, refused, "", "",
+                "query-activities missing " + PKG, false);
+        }
+
+        String prevHome = resolveHomeComponent();
+        for (String raw : queryOut.split("\n")) {
+            String comp = extractComponent(raw);
+            if (comp.isEmpty()) continue;
+            String p = pkgOf(comp);
+            if (p.isEmpty() || KEEP_HOME.matcher(p).matches()) continue;
+            if (WIZARD.matcher(p).matches()) {
+                if (!wizards.contains(p)) wizards.add(p);
+            } else {
+                if (!launchers.contains(p)) launchers.add(p);
+            }
+        }
+
+        if (shell("pm path com.smartdevice.global.service").contains("package:")) {
+            launchers.remove("com.google.android.apps.tv.launcherx");
+        }
+
+        String claimErr = claimHome();
+        String wakeOut = shell("dumpsys power | grep -E 'mWakefulness=' | head -n 2");
+        boolean screenAwake = wakeOut.isEmpty() || wakeOut.contains("Awake");
+
+        if (homeResolvesToSidra()) {
+            String opened = screenAwake ? testHomeKey() : MAIN_ACT;
+            if (opened.contains(PKG + "/")) {
+                return new ActivationResult(ActivationResult.OK, disabledNow, refused, "", opened, "", screenAwake);
+            }
+            if (!opened.isEmpty()) {
+                appendReason(reasons, "before_disable_opened=" + opened);
+                String openedPkg = pkgOf(opened);
+                if (!openedPkg.isEmpty() && !KEEP_HOME.matcher(openedPkg).matches()
+                        && !WIZARD.matcher(openedPkg).matches() && !launchers.contains(openedPkg)) {
+                    launchers.add(0, openedPkg);
+                }
+            }
+        }
+
+        for (String p : launchers) {
+            String out = shell("pm disable-user --user 0 " + p);
+            if (out.contains("disabled")) disabledNow.add(p);
+            else {
+                String clean = compact(out);
+                refused.add(p + (clean.isEmpty() ? "" : ": " + clean));
+                appendReason(reasons, p + "=>" + (clean.isEmpty() ? "refused" : clean));
+            }
+        }
+        String claimErr2 = claimHome();
+        if (!claimErr2.isEmpty()) appendReason(reasons, claimErr2);
+        else if (!claimErr.isEmpty() && disabledNow.isEmpty()) appendReason(reasons, claimErr);
+
+        boolean wifiRisk = false;
+        String wifiBlocker = "";
+        if (!homeResolvesToSidra()) {
+            for (String p : wizards) {
+                if (!safeForWifi(p)) {
+                    wifiRisk = true;
+                    wifiBlocker = p;
+                } else {
+                    String out = shell("pm disable-user --user 0 " + p);
+                    if (out.contains("disabled")) disabledNow.add(p);
+                    else {
+                        String clean = compact(out);
+                        refused.add(p + (clean.isEmpty() ? "" : ": " + clean));
+                        appendReason(reasons, p + "=>" + (clean.isEmpty() ? "refused" : clean));
+                    }
+                }
+            }
+            claimHome();
+        }
+
+        boolean finalResolved = homeResolvesToSidra();
+        String actualOpened = finalResolved ? (screenAwake ? testHomeKey() : MAIN_ACT) : resolveHomeComponent();
+        boolean keyOk = finalResolved && actualOpened.contains(PKG + "/");
+
+        if (keyOk) {
+            return new ActivationResult(ActivationResult.OK, disabledNow, refused, "", actualOpened, "", screenAwake);
+        }
+
+        rollback(disabledNow, prevHome);
+        int code;
+        if (wifiRisk && !finalResolved) code = ActivationResult.WIFI_AT_RISK;
+        else if (finalResolved) code = ActivationResult.HOME_INTERCEPTED;
+        else if (!refused.isEmpty() && disabledNow.isEmpty()) code = ActivationResult.DISABLE_REFUSED;
+        else code = ActivationResult.REFUSED;
+        return new ActivationResult(code, disabledNow, refused, wifiBlocker, actualOpened, reasons.toString(), screenAwake);
+    }
+
+    /** Installs Sidra TV, grants permissions, enables RemoteAccess, activates & verifies Home (with rollback), then launches pairing. */
+    public ActivationResult installAndActivate(String ip, InputStream apk, long size) throws Exception {
+        connectAndAuthorize(ip);
+        if (!shell("pm list features").contains("android.software.leanback")) {
             throw new IOException("Not Android TV");
         }
-        progress.update(2, 0);
+        if (progress != null) progress.update(2, 0);
         String response = execute("exec:cmd package install -r -S " + size, apk, size);
-        if (!response.equals("Success")) throw new IOException("install failed");
-        progress.update(4, 100);
-        String launched = execute("shell:am start -W -n com.sidra.tv/.MainActivity --ez sidra_pair true", null, 0);
+        if (!response.equals("Success")) throw new IOException("install failed: " + compact(response));
+        if (progress != null) progress.update(4, 95);
+        grantPermissionsAndService();
+        ActivationResult homeRes = activateHomeAndVerify();
+        // Always open Sidra TV with pairing prompt so the user can connect immediately.
+        String launched = shell("am start -W -n " + PKG + "/.MainActivity --ez sidra_pair true");
         if (!launched.contains("Status: ok")) throw new IOException("launch failed");
-        progress.update(5, 100);
+        if (progress != null) progress.update(5, 100);
+        return homeRes;
+    }
+
+    /** Backward-compatible entry point. */
+    public void install(String ip, InputStream apk, long size) throws Exception {
+        installAndActivate(ip, apk, size);
+    }
+
+    /** Runs the full unified Home repair & verification directly over ADB without reinstalling the APK. */
+    public ActivationResult repairHome(String ip) {
+        try {
+            connectAndAuthorize(ip);
+            if (progress != null) progress.update(4, 50);
+            grantPermissionsAndService();
+            ActivationResult res = activateHomeAndVerify();
+            if (progress != null) progress.update(5, 100);
+            return res;
+        } catch (Exception e) {
+            return new ActivationResult(ActivationResult.ERROR, null, null, "", "", compact(e.getMessage()), false);
+        }
+    }
+
+    private static String extractComponent(String line) {
+        if (line == null) return "";
+        Matcher m = COMPONENT_LINE.matcher(line.trim());
+        while (m.find()) {
+            String cand = m.group(1);
+            if (cand.startsWith("http") || cand.startsWith("android.intent.")) continue;
+            return cand;
+        }
+        return "";
+    }
+
+    private static String pkgOf(String comp) {
+        if (comp == null) return "";
+        int slash = comp.indexOf('/');
+        return slash > 0 ? comp.substring(0, slash) : "";
+    }
+
+    private static String compact(String out) {
+        if (out == null) return "";
+        String s = out.replace('\r', ' ').replace('\n', ' ').trim();
+        return s.length() > 140 ? s.substring(0, 140) : s;
+    }
+
+    private static void appendReason(StringBuilder sb, String part) {
+        if (part == null || part.trim().isEmpty()) return;
+        if (sb.length() > 0) sb.append(" · ");
+        sb.append(part.trim());
     }
 }

@@ -447,6 +447,12 @@ public final class OnboardingView extends LinearLayout {
         lp2.bottomMargin = SidraTokens.dp(ctx, 10);
         body.addView(b2, lp2);
 
+        SidraGlassButton bFix = new SidraGlassButton(ctx, theme, theme.t("إصلاح وتأكيد زر الهوم", "Fix & Verify Home Button"), "house", false);
+        bFix.setOnClickListener(v -> startRepairHome(ip, title, stableId));
+        LayoutParams lpFix = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lpFix.bottomMargin = SidraTokens.dp(ctx, 10);
+        body.addView(bFix, lpFix);
+
         SidraGlassButton bRename = new SidraGlassButton(ctx, theme, theme.t("تعيين اسم مخصص لهذا الجهاز", "Set Custom Device Name"), "sliders_horizontal", false);
         bRename.setOnClickListener(v -> SidraGlassDialog.showInput(ctx, theme,
             theme.t("تسمية التلفزيون", "Rename TV"),
@@ -567,8 +573,8 @@ public final class OnboardingView extends LinearLayout {
                     case 1: phaseTxt = theme.t("وافق على رسالة السماح على شاشة التلفزيون", "Approve ADB debugging prompt on your TV"); break;
                     case 2: phaseTxt = theme.t("جارٍ نقل حزمة سِدرة للتلفزيون...", "Transferring Sidra TV package..."); break;
                     case 3: phaseTxt = theme.t("جارٍ التثبيت على التلفزيون...", "Installing on TV..."); break;
-                    case 4: phaseTxt = theme.t("جارٍ تشغيل سِدرة...", "Launching Sidra TV..."); break;
-                    case 5: phaseTxt = theme.t("تم التثبيت والتشغيل بنجاح!", "Installed & launched successfully!"); break;
+                    case 4: phaseTxt = theme.t("جارٍ تعيين سِدرة واختبار زر الهوم...", "Setting Sidra as default & verifying Home key..."); break;
+                    case 5: phaseTxt = theme.t("تم التثبيت والتحقق بنجاح!", "Installed & verified successfully!"); break;
                     default: phaseTxt = theme.t("جارٍ تجهيز حزمة التلفزيون...", "Preparing TV package..."); break;
                 }
             }
@@ -620,19 +626,37 @@ public final class OnboardingView extends LinearLayout {
                 }));
                 activeInstaller = job;
                 boolean ok = false;
+                TvInstaller.ActivationResult homeRes = null;
+                String installErr = "";
                 try (TvInstaller tv = job; InputStream is = pkg.openStream()) {
-                    tv.install(ip, is, pkg.length());
+                    homeRes = tv.installAndActivate(ip, is, pkg.length());
                     ok = true;
-                } catch (Exception ignored) {}
-                boolean done = ok;
+                } catch (Exception e) {
+                    installErr = e.getMessage() == null ? "" : e.getMessage();
+                }
+                final boolean done = ok;
+                final TvInstaller.ActivationResult finalHome = homeRes;
+                final String finalErr = installErr;
                 main.post(() -> {
                     if (activeInstaller != job) return;
                     activeInstaller = null;
                     if (done) {
                         app.prefs().setSavedTvIp(ip);
-                        showPinStep(ip);
+                        if (finalHome != null && !finalHome.success()) {
+                            SidraGlassDialog.confirm(ctx, theme,
+                                theme.t("تم التثبيت لكن يحتاج زر الهوم لمراجعة", "Installed — Home Button Needs Attention"),
+                                finalHome.message(theme.isArabic()),
+                                "house",
+                                theme.t("متابعة للاقتران", "Continue to Pairing"),
+                                () -> showPinStep(ip),
+                                null, null, null);
+                        } else {
+                            if (finalHome != null) app.toast(finalHome.message(theme.isArabic()));
+                            showPinStep(ip);
+                        }
                     } else {
-                        app.toast(theme.t("تعذّر التثبيت — تأكد من تفعيل تصحيح الشبكة على التلفزيون", "Install failed — enable Network Debugging on TV"));
+                        String detail = finalErr.isEmpty() ? "" : ("\n(" + finalErr + ")");
+                        app.toast(theme.t("تعذّر التثبيت — تأكد من تفعيل تصحيح الشبكة على التلفزيون", "Install failed — enable Network Debugging on TV") + detail);
                         showManualIpStep();
                     }
                 });
@@ -646,6 +670,55 @@ public final class OnboardingView extends LinearLayout {
                 });
             }
         }));
+    }
+
+    private void startRepairHome(String ip, String title, String stableId) {
+        stopJobs();
+        body.removeAllViews();
+        Context ctx = getContext();
+        String barTitle = theme.t("إصلاح وتأكيد زر الهوم", "Fix & Verify Home Button");
+        SidraProgressBar progressBar = new SidraProgressBar(ctx, theme, barTitle, "15%",
+            theme.t("جارٍ الاتصال بتصحيح الأخطاء (ADB) على التلفزيون...", "Connecting to TV debugging (ADB)..."), 15);
+        body.addView(progressBar, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        SidraGlassButton cancelBtn = new SidraGlassButton(ctx, theme, theme.t("إلغاء", "Cancel"), "x", false);
+        cancelBtn.setOnClickListener(v -> { stopJobs(); showDeviceActions(ip, title, stableId); });
+        LayoutParams clp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        clp.topMargin = SidraTokens.dp(ctx, 16);
+        body.addView(cancelBtn, clp);
+
+        installExec.execute(() -> {
+            TvInstaller job = new TvInstaller((phase, pct) -> main.post(() -> {
+                if (phase == 1) {
+                    progressBar.update(barTitle, "30%",
+                        theme.t("وافق على رسالة السماح على شاشة التلفزيون", "Approve ADB debugging prompt on your TV"), 30);
+                } else if (phase == 4) {
+                    progressBar.update(barTitle, "65%",
+                        theme.t("جارٍ تعطيل اللانشر المنافس بأمان واختبار زر الهوم...", "Disabling competing launcher safely & testing Home key..."), 65);
+                } else if (phase == 5) {
+                    progressBar.update(barTitle, "100%",
+                        theme.t("اكتمل الفحص", "Verification finished"), 100);
+                }
+            }));
+            activeInstaller = job;
+            TvInstaller.ActivationResult res;
+            try (TvInstaller tv = job) {
+                res = tv.repairHome(ip);
+            }
+            main.post(() -> {
+                if (activeInstaller != job) return;
+                activeInstaller = null;
+                SidraGlassDialog.confirm(ctx, theme,
+                    res.success()
+                        ? theme.t("تم إصلاح زر الهوم بنجاح", "Home Button Verified")
+                        : theme.t("لم ينجح إصلاح زر الهوم", "Home Button Repair Failed"),
+                    res.message(theme.isArabic()),
+                    res.success() ? "check_bold" : "house",
+                    theme.t("حسنًا", "OK"),
+                    () -> showDeviceActions(ip, title, stableId),
+                    null, null, null);
+            });
+        });
     }
 
     private EditText styledInput(Context ctx, String hint, String value) {

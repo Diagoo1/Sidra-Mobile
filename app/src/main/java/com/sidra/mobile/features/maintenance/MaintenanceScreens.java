@@ -7,6 +7,7 @@ import android.widget.TextView;
 import com.sidra.mobile.BuildConfig;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.core.installer.EditionPackageProvider;
+import com.sidra.mobile.core.installer.TvInstaller;
 import com.sidra.mobile.core.installer.TvPackageProvider;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
@@ -15,6 +16,7 @@ import com.sidra.mobile.designsystem.controls.SidraProgressBar;
 import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
 import com.sidra.mobile.designsystem.dialogs.SidraBottomSheet;
+import com.sidra.mobile.designsystem.dialogs.SidraGlassDialog;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 import com.sidra.mobile.features.home.OfflineCard;
@@ -151,6 +153,11 @@ public final class MaintenanceScreens {
             String info = d.optString("model", "Android TV") + " · API " + d.optInt("sdk", 0)
                 + (tvVer.isEmpty() ? "" : (" · Sidra " + tvVer))
                 + (app.currentIp().isEmpty() ? "" : (" · " + app.currentIp()));
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "house",
+                theme.t("إصلاح وتأكيد زر الهوم (ADB)", "Fix & Verify Home Button (ADB)"),
+                theme.t("يعيّن سِدرة، يعطّل اللانشر المنافس بأمان، ويختبر زر الهوم مع استرجاع تلقائي", "Sets Sidra, disables competing launcher safely & verifies Home key with rollback"),
+                theme.t("إصلاح", "Repair"), v -> runHomeRepair(ctx, app, theme)), 10);
+
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "television",
                 theme.t("معلومات التلفزيون والتشخيص", "TV Information & Diagnostics"), "\u2068" + info + "\u2069", null,
                 v -> saveKV(app, "action", "open_fix")), 10);
@@ -247,6 +254,31 @@ public final class MaintenanceScreens {
                     app.openSub("set_device");
                 }
             }), 16);
+    }
+
+    private static void runHomeRepair(Context ctx, AppController app, SidraTheme theme) {
+        String ip = app.currentIp();
+        if (ip == null || ip.isEmpty()) {
+            app.toast(theme.t("اتصل بالتلفزيون أولًا", "Connect to TV first"));
+            return;
+        }
+        app.toast(theme.t("جارٍ إصلاح واختبار زر الهوم عبر ADB — وافق على شاشة التلفزيون إن طُلب", "Repairing & verifying Home via ADB — approve TV prompt if shown"));
+        new Thread(() -> {
+            TvInstaller.ActivationResult res;
+            try (TvInstaller tv = new TvInstaller(null)) {
+                res = tv.repairHome(ip);
+            }
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                SidraGlassDialog.confirm(ctx, theme,
+                    res.success()
+                        ? theme.t("تم إصلاح زر الهوم بنجاح", "Home Button Verified")
+                        : theme.t("لم ينجح إصلاح زر الهوم", "Home Button Repair Failed"),
+                    res.message(theme.isArabic()),
+                    res.success() ? "check_bold" : "house",
+                    theme.t("حسنًا", "OK"),
+                    () -> {},
+                    null, null, null));
+        }, "sidra-mobile-fix-home").start();
     }
 
     private static void saveKV(AppController app, String k, Object v) {

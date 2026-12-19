@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.2
+- **Bundled & pinned Sidra TV `0.17.6`:** Full bundles `Sidra.apk` `0.17.6`; Lite downloads the same verified package and checks both SHA-256 and the official release certificate (`db11eec7...`).
+- **Unified Home activation & repair over ADB:** Added `installAndActivate` and `repairHome` plus the **Fix & Verify Home Button** action in device options and maintenance settings, with competing-launcher detection, safe disable, real Home-key test, auto-rollback, and clear failure reasons.
+- Hardened ADB shell execution buffer (128 KB) and stray `OKAY` handling.
+
 ## 0.1.1
 
 Full bundles Sidra TV 0.17.5. Lite downloads the same verified package. Both editions pin the new TV certificate and APK digest.
