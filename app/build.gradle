@@ -30,7 +30,7 @@ android {
     keyPassword prodKeyPass
     v1SigningEnabled true
     v2SigningEnabled true
-    v3SigningEnabled true
+    enableV3Signing = true
    }
   }
  }
@@ -39,11 +39,11 @@ android {
   applicationId "com.sidra.mobile"
   minSdk 28
   targetSdk 34
-  versionCode 21
-  versionName "0.1.0"
-  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.17.4/Sidra.apk\""
-  buildConfigField "String", "TV_EXPECTED_SHA256", "\"e956964af16473c2027a27a14118fc49b7da385ac40b47bfe173b9375d054dfc\""
-  buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890\""
+  versionCode 22
+  versionName "0.1.1"
+  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.17.5/Sidra.apk\""
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"c762a6459140aae3678328b6ce4d7fa0f9fd4f9a2de6b7f930b4c04b0f929210\""
+  buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"db11eec7b61c4cc4cf43c34f24416388a6f3f5297e246ec8bbdb8e2c69a71f70\""
   buildConfigField "int", "TV_MIN_VERSION_CODE", "1703"
   buildConfigField "boolean", "IS_PRODUCTION_SIGNED", hasProdSigning ? "true" : "false"
  }
@@ -71,9 +71,7 @@ android {
   release {
    minifyEnabled true
    shrinkResources true
-   // Uses production keystore when configured via protected env/signing.properties;
-   // falls back to local debug signing ONLY for internal local validation (IS_PRODUCTION_SIGNED=false).
-   signingConfig hasProdSigning ? signingConfigs.releaseProd : signingConfigs.debug
+   if (hasProdSigning) signingConfig signingConfigs.releaseProd
   }
  }
 
