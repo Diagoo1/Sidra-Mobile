@@ -548,13 +548,17 @@ public final class OnboardingView extends LinearLayout {
         progressSlot.setOrientation(VERTICAL);
         body.addView(progressSlot, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        Runnable[] renderPhase = new Runnable[1];
-        int[] state = {0, 0};
-        String[] customMsg = {null};
         String edSuffix = packageProvider.editionBadge();
         String titleSuffix = (edSuffix == null || edSuffix.isEmpty()) ? "" : " (" + edSuffix + ")";
+        String barTitle = theme.t("تثبيت سِدرة على التلفزيون", "Installing Sidra TV") + titleSuffix;
+        SidraProgressBar progressBar = new SidraProgressBar(ctx, theme, barTitle, "0%",
+            theme.t("جارٍ تجهيز حزمة التلفزيون...", "Preparing TV package..."), 0);
+        progressSlot.addView(progressBar, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        Runnable[] renderPhase = new Runnable[1];
+        int[] state = {0, 0}; // [phase, monotonic overall percent]
+        String[] customMsg = {null};
         renderPhase[0] = () -> {
-            progressSlot.removeAllViews();
             String phaseTxt;
             if (customMsg[0] != null) {
                 phaseTxt = customMsg[0];
@@ -568,9 +572,7 @@ public final class OnboardingView extends LinearLayout {
                     default: phaseTxt = theme.t("جارٍ تجهيز حزمة التلفزيون...", "Preparing TV package..."); break;
                 }
             }
-            progressSlot.addView(new SidraProgressBar(ctx, theme,
-                theme.t("تثبيت سِدرة على التلفزيون", "Installing Sidra TV") + titleSuffix,
-                state[1] + "%", phaseTxt, state[1]));
+            progressBar.update(barTitle, state[1] + "%", phaseTxt, state[1]);
         };
         renderPhase[0].run();
 
@@ -580,11 +582,15 @@ public final class OnboardingView extends LinearLayout {
         clp.topMargin = SidraTokens.dp(ctx, 16);
         body.addView(cancelBtn, clp);
 
+        final boolean[] sawDownload = {false};
         installExec.execute(() -> packageProvider.prepare(ctx, 0, new TvPackageProvider.PrepareListener() {
             @Override
             public void onProgress(int percent, String statusAr, String statusEn) {
                 main.post(() -> {
-                    state[1] = percent;
+                    sawDownload[0] = true;
+                    // Smooth monotonic 0..45% during on-demand download/verification
+                    int mapped = Math.max(state[1], Math.min(45, (percent * 45) / 100));
+                    state[1] = mapped;
                     customMsg[0] = theme.t(statusAr, statusEn);
                     renderPhase[0].run();
                 });
@@ -592,11 +598,24 @@ public final class OnboardingView extends LinearLayout {
 
             @Override
             public void onReady(TvPackageProvider.ReadyPackage pkg) {
-                main.post(() -> { customMsg[0] = null; state[0] = 0; state[1] = 0; renderPhase[0].run(); });
+                main.post(() -> {
+                    customMsg[0] = null;
+                    state[0] = 0;
+                    state[1] = Math.max(state[1], sawDownload[0] ? 45 : 5);
+                    renderPhase[0].run();
+                });
                 TvInstaller job = new TvInstaller((phase, pct) -> main.post(() -> {
                     customMsg[0] = null;
                     state[0] = phase;
-                    state[1] = pct;
+                    int base = sawDownload[0] ? 45 : 5;
+                    int target;
+                    if (phase <= 1) target = Math.max(base, 10);
+                    else if (phase == 2) target = base + ((92 - base) * Math.max(0, Math.min(100, pct))) / 100;
+                    else if (phase == 3) target = 94;
+                    else if (phase == 4) target = 97;
+                    else target = 100;
+                    // Strictly monotonic: never jump backward during an active install
+                    state[1] = Math.max(state[1], Math.min(100, target));
                     renderPhase[0].run();
                 }));
                 activeInstaller = job;

@@ -1,16 +1,28 @@
 package com.sidra.mobile.designsystem.controls;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 
+/**
+ * Reusable, jitter-free Liquid Glass progress bar.
+ * Updates smoothly in place without recreating views or snapping backward.
+ */
 public final class SidraProgressBar extends LinearLayout {
+    private final TextView tvTitle;
+    private final TextView tvVal;
+    private final TextView tvSub;
+    private final SmoothBarTrack trackView;
+
     public SidraProgressBar(Context ctx, SidraTheme theme, String title, String valueText, String subtitle, int percent) {
         super(ctx);
         setOrientation(VERTICAL);
@@ -20,7 +32,7 @@ public final class SidraProgressBar extends LinearLayout {
 
         LinearLayout top = new LinearLayout(ctx);
         top.setOrientation(HORIZONTAL);
-        TextView tvTitle = new TextView(ctx);
+        tvTitle = new TextView(ctx);
         tvTitle.setText(title);
         tvTitle.setTextColor(SidraTokens.INK);
         tvTitle.setTextSize(14f);
@@ -28,7 +40,7 @@ public final class SidraProgressBar extends LinearLayout {
         tvTitle.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         top.addView(tvTitle, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView tvVal = new TextView(ctx);
+        tvVal = new TextView(ctx);
         tvVal.setText("\u2068" + valueText + "\u2069");
         tvVal.setTextColor(theme.accent());
         tvVal.setTextSize(13.5f);
@@ -39,38 +51,101 @@ public final class SidraProgressBar extends LinearLayout {
         addView(top, tlp);
 
         int barH = SidraTokens.dp(ctx, 8);
-        FrameLayout track = new FrameLayout(ctx);
-        track.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        GradientDrawable trBg = new GradientDrawable();
-        trBg.setCornerRadius(barH);
-        trBg.setColor(0x18FFFFFF);
-        track.setBackground(trBg);
+        trackView = new SmoothBarTrack(ctx, theme.accent(), theme.reduceMotion(), percent);
+        addView(trackView, new LayoutParams(LayoutParams.MATCH_PARENT, barH));
 
-        int clamped = Math.max(4, Math.min(100, percent));
-        View fill = new View(ctx);
-        GradientDrawable fBg = new GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{SidraTheme.withAlpha(theme.accent(), 0.45f), theme.accent()}
-        );
-        fBg.setCornerRadius(barH);
-        fill.setBackground(fBg);
-        track.post(() -> {
-            int w = Math.max(barH, (track.getWidth() * clamped) / 100);
-            fill.setLayoutParams(new FrameLayout.LayoutParams(w, barH));
-        });
-        track.addView(fill, new FrameLayout.LayoutParams(barH, barH));
-        addView(track, new LayoutParams(LayoutParams.MATCH_PARENT, barH));
+        tvSub = new TextView(ctx);
+        tvSub.setTextColor(SidraTokens.INK_2);
+        tvSub.setTextSize(12f);
+        tvSub.setTypeface(theme.regular());
+        tvSub.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        LayoutParams slp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        slp.topMargin = SidraTokens.dp(ctx, 8);
+        addView(tvSub, slp);
 
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView tvSub = new TextView(ctx);
             tvSub.setText(subtitle);
-            tvSub.setTextColor(SidraTokens.INK_2);
-            tvSub.setTextSize(12f);
-            tvSub.setTypeface(theme.regular());
-            tvSub.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
-            LayoutParams slp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            slp.topMargin = SidraTokens.dp(ctx, 8);
-            addView(tvSub, slp);
+            tvSub.setVisibility(VISIBLE);
+        } else {
+            tvSub.setVisibility(GONE);
+        }
+    }
+
+    /** Updates text and smoothly interpolates progress in place with zero view recreation or flicker. */
+    public void update(String title, String valueText, String subtitle, int percent) {
+        if (title != null) tvTitle.setText(title);
+        if (valueText != null) tvVal.setText("\u2068" + valueText + "\u2069");
+        if (subtitle != null && !subtitle.isEmpty()) {
+            tvSub.setText(subtitle);
+            tvSub.setVisibility(VISIBLE);
+        } else {
+            tvSub.setVisibility(GONE);
+        }
+        trackView.setTargetPercent(percent);
+    }
+
+    private static final class SmoothBarTrack extends View {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final int accent;
+        private final boolean reduceMotion;
+        private float current;
+        private float target;
+        private int lastW;
+
+        SmoothBarTrack(Context ctx, int accentColor, boolean reduceMotion, int initialPercent) {
+            super(ctx);
+            this.accent = accentColor;
+            this.reduceMotion = reduceMotion;
+            float clamped = Math.max(0f, Math.min(100f, initialPercent));
+            this.current = clamped;
+            this.target = clamped;
+            trackPaint.setColor(0x18FFFFFF);
+        }
+
+        void setTargetPercent(int percent) {
+            float clamped = Math.max(0f, Math.min(100f, percent));
+            target = clamped;
+            if (reduceMotion || Math.abs(target - current) < 0.2f) {
+                current = target;
+                invalidate();
+            } else {
+                postInvalidateOnAnimation();
+            }
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            if (w > 0 && w != lastW) {
+                lastW = w;
+                fillPaint.setShader(new LinearGradient(0, 0, w, 0,
+                    SidraTheme.withAlpha(accent, 0.55f), accent, Shader.TileMode.CLAMP));
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            if (!reduceMotion && Math.abs(target - current) >= 0.15f) {
+                current += (target - current) * 0.22f;
+                postInvalidateOnAnimation();
+            } else {
+                current = target;
+            }
+
+            float r = h / 2f;
+            rect.set(0, 0, w, h);
+            canvas.drawRoundRect(rect, r, r, trackPaint);
+
+            float minFill = current <= 0.1f ? 0f : Math.max(h, w * (current / 100f));
+            if (minFill > 0f) {
+                rect.set(0, 0, Math.min(w, minFill), h);
+                canvas.drawRoundRect(rect, r, r, fillPaint);
+            }
         }
     }
 }

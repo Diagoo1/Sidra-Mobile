@@ -39,7 +39,7 @@ android {
   applicationId "com.sidra.mobile"
   minSdk 28
   targetSdk 34
-  versionCode 20
+  versionCode 21
   versionName "0.1.0"
   buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.17.4/Sidra.apk\""
   buildConfigField "String", "TV_EXPECTED_SHA256", "\"13db0aee8b34400e411c512429704ce1434dc22bc148ee3258a777132010edad\""
