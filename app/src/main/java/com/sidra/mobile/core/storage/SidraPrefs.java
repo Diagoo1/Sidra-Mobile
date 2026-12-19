@@ -200,6 +200,9 @@ public final class SidraPrefs {
     public boolean isReduceMotion() { return sp.getBoolean("mobile.reduce_motion", false); }
     public void setReduceMotion(boolean v) { sp.edit().putBoolean("mobile.reduce_motion", v).apply(); }
 
+    public boolean isGlassBlurEnabled() { return sp.getBoolean("mobile.glass_blur", true); }
+    public void setGlassBlurEnabled(boolean v) { sp.edit().putBoolean("mobile.glass_blur", v).apply(); }
+
     public boolean isHapticsEnabled() { return sp.getBoolean("mobile.haptics", true); }
     public void setHapticsEnabled(boolean v) { sp.edit().putBoolean("mobile.haptics", v).apply(); }
 

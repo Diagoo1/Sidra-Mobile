@@ -3,7 +3,9 @@ app/build/
 build/
 local.properties
 *.png
+!docs/**/*.png
 *.mp4
+screenshots_floating_glass/
 qa_refined/
 qa_native/
 qa_native_v2/

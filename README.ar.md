@@ -1,0 +1,102 @@
+<div align="center" dir="rtl">
+
+<img src="docs/screenshots/banner.png" alt="سِدرة للموبايل" width="420">
+
+# سِدرة للموبايل · Sidra Mobile
+
+**التطبيق المرافق الأصلي لتلفزيون [سِدرة TV](https://github.com/Diagoo1/Sidra-TV).**
+ثبّت سِدرة على تلفزيونك من هاتفك مباشرة، اقترن عبر الواي فاي، تحكّم بريموت أصلي سلس، خصّص الكروت والكروت العائمة بمعاينة حية، وأدِر كل إعدادات التلفزيون بواجهة زجاجية هادئة.
+
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/lang-en-off.png" alt="English" height="32"></a><a href="README.ar.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/lang-ar-on.png" alt="العربية" height="32"></a></p>
+
+<p>
+  <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-apk-ar.png" alt="تحميل مباشر APK" height="58"></a>
+  <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-github-ar.png" alt="حمّله من GitHub" height="58"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Diagoo1/Sidra-Mobile"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-obtainium-ar.png" alt="حمّله من Obtainium" height="58"></a>
+</p>
+<p>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/android-ar.png" alt="أندرويد 9.0+" height="32">
+  <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/release-ar.png" alt="أحدث إصدار" height="32"></a>
+  <a href="https://github.com/Diagoo1/Sidra-Mobile/releases"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/downloads-ar.png" alt="التحميلات" height="32"></a>
+  <br>
+  <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/signed-ar.png" alt="توقيع SHA-256" height="32"></a>
+  <a href="https://diagoo1.github.io/Sidra-Mobile/"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/website-ar.png" alt="الموقع الرسمي" height="32"></a>
+</p>
+
+</div>
+
+<p align="center"><img src="docs/screenshots/hero-ar.jpg" alt="سِدرة للموبايل" width="880"></p>
+
+<div dir="rtl">
+
+## ماذا يقدّم لك التطبيق
+
+| | |
+|---|---|
+| 📡 **التثبيت والاقتران** | اكتشف تلفزيونات أندرويد على شبكتك، ثبّت سِدرة TV مباشرة من الهاتف عبر ADB، أو اقترن في ثوانٍ برمز PIN. |
+| 🎮 **ريموت تلفزيون أصلي** | أزرار اتجاهات ولوحة سحب اختيارية، مزامنة الصوت، التحكم بالمشغّل، فتح التطبيقات، أزرار مخصصة، وإرسال رسائل البيت. |
+| 🖼️ **استوديو الكروت 16:9** | عدّل كروت الرئيسية وأحجامها والصف الثاني وتخطيط العادي والعمق والساعة والدوك بمعاينة تفاعلية حية. |
+| 🪟 **محرر الكروت العائمة** | حرّك واضبط الكروت الزجاجية العائمة فوق التطبيقات (الصلاة القادمة، الساعة، الأذكار، الطقس، المركّب) مع حماية OLED وقواعد التطبيقات. |
+| 📖 **مكتبة القرآن والمصحف** | تصفّح القراء، شغّل التلاوات وإذاعة القرآن على التلفزيون، وأدِر قوائم التشغيل ومظهر المصحف والتفسير والختمة. |
+| 🕌 **الصلاة والأذكار والطقس** | اضبط المدينة وطريقة الحساب وفروق المواقيت وأصوات الأذان والإقامة والأذكار وإعدادات الطقس. |
+| 🌄 **الخلفيات والمشاهد والتوقف** | أدِر مكتبة الخلفيات ومشاهد العمق ومستويات خلطة الأصوات وعناصر شاشة التوقف، وارفع صورًا من هاتفك مباشرة. |
+| 🧩 **الإضافات وإدارة الجهاز** | فعّل أو أوقف إضافات سِدرة، راقب المساحة، أنشئ نسخًا احتياطية، واضبط إمكانية الوصول واللغة العربية والإنجليزية. |
+| 🪶 **نسختان: سِدرة وسِدرة لايت** | **سِدرة** (`Sidra-Mobile.apk`) تتضمن حزمة Sidra TV للتثبيت دون إنترنت؛ و**سِدرة لايت** (`Sidra-Mobile-Lite.apk` بأقل من 1 ميجابايت) تنزّل Sidra TV عند الحاجة فقط مع تحقق SHA-256 والتوقيع. |
+
+## الاتصال بتلفزيون سِدرة
+
+1. ثبّت **سِدرة للموبايل** (`Sidra-Mobile.apk` أو `Sidra-Mobile-Lite.apk`) على هاتف أندرويد (Android 9.0+).
+2. تأكد من اتصال الهاتف والتلفزيون على **نفس شبكة الواي فاي**.
+3. افتح التطبيق ← **اكتشاف أو تثبيت على التلفزيون** (أو أدخل عنوان IP يدويًا).
+4. إن كان سِدرة TV (`0.17.3+`) مثبّتًا بالفعل، أدخل **رمز الاقتران** الظاهر على التلفزيون؛ وإن لم يكن مثبّتًا يمكنك تثبيته مباشرة من الهاتف.
+
+## التثبيت والتحديثات
+
+| النسخة | معرّف الحزمة | الحجم | الأنسب لـ |
+|---|---|---|---|
+| **سِدرة** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~34.5 ميجابايت | تثبيت التلفزيون بدون إنترنت (يتضمن `Sidra TV 0.17.3` الموقّع) |
+| **سِدرة لايت** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.lite` | أقل من 1 ميجابايت | أخف نسخة للتحكم والإدارة (تنزّل التلفزيون عند الحاجة فقط) |
+
+- **التحديث من داخل التطبيق:** الإعدادات ← **تحديثات سِدرة للموبايل** يفحص مستودع `Diagoo1/Sidra-Mobile` ويختار الحزمة المطابقة لنسختك تلقائيًا.
+- **Obtainium:** اضغط زر Obtainium أعلاه لمتابعة التحديثات تلقائيًا.
+- **تطبيق التلفزيون المرافق:** [سِدرة TV على GitHub](https://github.com/Diagoo1/Sidra-TV) · [الموقع الرسمي لسِدرة TV](https://diagoo1.github.io/Sidra-TV/)
+
+## نظرة من الداخل
+
+| | | |
+|---|---|---|
+| <img src="docs/screenshots/ar/home.jpg" alt="الشاشة الرئيسية" width="100%"> | <img src="docs/screenshots/ar/remote.jpg" alt="الريموت" width="100%"> | <img src="docs/screenshots/ar/floating.jpg" alt="الكروت العائمة" width="100%"> |
+| **الرئيسية** | **الريموت** | **الكروت العائمة** |
+| <img src="docs/screenshots/ar/studio.jpg" alt="استوديو الكروت" width="100%"> | <img src="docs/screenshots/ar/library.jpg" alt="مكتبة القرآن" width="100%"> | <img src="docs/screenshots/ar/dev.jpg" alt="عن المطوّر" width="100%"> |
+| **استوديو الكروت** | **مكتبة القرآن** | **عن المطوّر** |
+
+<p align="center"><a href="docs/screenshots/ar/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-ar.png" alt="شاهد كل الصور" height="58"></a></p>
+
+## الجديد في 0.1.0 (Beta)
+- أول إصدار تجريبي عام لتطبيق **سِدرة** (`com.sidra.mobile`) و**سِدرة لايت** (`com.sidra.mobile.lite`) بتطوير Java Native أصلي كامل وCanvas دون WebView.
+- إدارة شاملة لتلفزيون **سِدرة TV 0.17.3**: استوديو الكروت 16:9، محرر الكروت العائمة، الريموت ولوحة السحب، مكتبة القرآن، الصلاة والأذكار، المشاهد وشاشة التوقف، الإضافات، وإدارة الجهاز.
+- شاشة **عن المطوّر** الأصلية بنفس هوية سِدرة TV مع خلفية الكرة الأرضية المضيئة، والقلب النابض، وروابط التواصل والدعم المباشرة.
+- فحص التحديثات المباشر من `Diagoo1/Sidra-Mobile` مع اختيار النسخة المطابقة تلقائيًا.
+
+**[سجل كل الإصدارات ←](CHANGELOG.ar.md)**
+
+## البناء وهيكل المشروع
+```bash
+./gradlew assembleFullRelease   # بناء سِدرة (مع حزمة التلفزيون tv.bin)
+./gradlew assembleLiteRelease   # بناء سِدرة لايت (أقل من 1 ميجابايت)
+```
+
+| المسار | الوصف |
+|---|---|
+| `app/src/main/` | سورس Java Native المشترك، محرك Liquid Glass، أيقونات Phosphor، وخط Sidra Pro |
+| `app/src/full/` | موارد النسخة الكاملة وحزمة `Sidra TV` الموقّعة (`assets/tv.bin`) |
+| `app/src/lite/` | موارد النسخة الخفيفة ومحرك تنزيل التلفزيون عند الطلب بالتحقق الأمني |
+| `docs/` | الموقع الرسمي (GitHub Pages) ومعرض الصور المؤطّرة بالعربية والإنجليزية |
+
+## المصادر والحقوق
+يعتمد التطبيق على مشاريع مفتوحة المصدر منها **Phosphor Icons** (MIT) و**خط Sidra Pro** (SIL OFL 1.1). [عرض المصادر والحقوق](NOTICE.md).
+
+</div>
+
+---
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/signature-ar.png" alt="صُنع بكل حب بواسطة طارق صادق" height="58"></a></p>

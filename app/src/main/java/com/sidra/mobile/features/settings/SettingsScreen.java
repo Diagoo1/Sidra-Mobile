@@ -8,7 +8,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.sidra.mobile.BuildConfig;
 import com.sidra.mobile.app.AppController;
+import com.sidra.mobile.core.updater.MobileAppUpdater;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
@@ -114,6 +116,18 @@ public final class SettingsScreen {
         }
         addSpaced(ctx, root, swatchRow, 14);
 
+        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("عن التطبيق والتحديثات", "About & Updates"), false));
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "users_three",
+            theme.t("عن المطوّر", "About Developer"),
+            theme.t("طارق صادق · التواصل والدعم", "Tarek Sadek · Contact & support"),
+            null, v -> app.openSub("about_dev")), 12);
+        String verSub = theme.t("الإصدار ", "Version ") + MobileAppUpdater.currentDisplayVersion()
+            + (BuildConfig.IS_FULL_EDITION ? "" : " · Lite");
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
+            theme.t("تحديثات سِدرة للموبايل", "Sidra Mobile Updates"),
+            verSub,
+            theme.t("تحقق", "Check"), v -> MobileAppUpdater.checkForUpdate(ctx, theme, app::toast)), 14);
+
         return root;
     }
 
@@ -199,6 +213,14 @@ public final class SettingsScreen {
             app.prefs().isHapticsEnabled(), v -> {
                 app.prefs().setHapticsEnabled(!app.prefs().isHapticsEnabled());
                 app.toast(app.prefs().isHapticsEnabled() ? theme.t("تم تفعيل الاهتزاز", "Haptics enabled") : theme.t("تم إيقاف الاهتزاز", "Haptics disabled"));
+            }), 12);
+
+        addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "sparkle",
+            theme.t("تمويه الزجاج (Glass Blur)", "Glass Blur"),
+            theme.t("تمويه خلفية الكروت الزجاجية حيثما يدعم الجهاز", "Frosted blur behind glass surfaces where supported"),
+            app.prefs().isGlassBlurEnabled(), v -> {
+                app.prefs().setGlassBlurEnabled(!app.prefs().isGlassBlurEnabled());
+                app.refreshAllChrome();
             }), 12);
 
         addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "sparkle",

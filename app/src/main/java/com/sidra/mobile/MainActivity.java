@@ -29,6 +29,7 @@ import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.navigation.SidraGlassDock;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
+import com.sidra.mobile.features.about.DeveloperAboutView;
 import com.sidra.mobile.features.addons.AddonsScreen;
 import com.sidra.mobile.features.floating.FloatingCardsScreen;
 import com.sidra.mobile.features.home.HomeConfigScreen;
@@ -354,6 +355,8 @@ public final class MainActivity extends Activity implements AppController {
                 ((CardStudioView) top).onOrientationChanged(isLand);
             } else if (top instanceof OnboardingView) {
                 ((OnboardingView) top).onOrientationChanged(isLand);
+            } else if (top instanceof DeveloperAboutView) {
+                ((DeveloperAboutView) top).onOrientationChanged(isLand);
             }
         } else {
             invalidateTabCache();
@@ -382,8 +385,25 @@ public final class MainActivity extends Activity implements AppController {
 
     @Override
     public void openSub(String subId) {
+        if ("about_dev".equals(subId)) {
+            openDeveloperAbout();
+            return;
+        }
         currentSub = subId;
         renderCurrentScreen();
+    }
+
+    private void openDeveloperAbout() {
+        fullOverlay.removeAllViews();
+        DeveloperAboutView about = new DeveloperAboutView(this, this, () -> {
+            fullOverlay.setVisibility(View.GONE);
+            fullOverlay.removeAllViews();
+        });
+        fullOverlay.addView(about, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fullOverlay.setVisibility(View.VISIBLE);
+        fullOverlay.setBackgroundColor(0xFF020612);
+        SidraMotion.fadeIn(about, theme);
     }
 
     @Override
