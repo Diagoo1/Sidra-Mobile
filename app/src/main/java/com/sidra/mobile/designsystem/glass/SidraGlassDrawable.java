@@ -15,12 +15,11 @@ import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 
 /**
- * SIDRA Liquid Glass V3 Material Engine (High-Clarity + 60fps Cached Shaders).
- * Eliminates heavy metallic gray gradients and per-frame clipRect saves:
- * 1. Airy translucent teal-tinted glass body (lets ambient SIDRA background glow through)
- * 2. Optional top crystal refraction sheen (for elevated/interactive/lens/dock tiers only)
- * 3. Single-pass vertical gradient rim stroke (top specular highlight + hairline sides + soft bottom bounce)
- * Zero allocations and zero canvas save/clip/restore calls in draw().
+ * SIDRA Liquid Glass V5 Material Engine (Optical Depth, Zero Metallic Silver, 60fps Cached Shaders).
+ * - Background-aware translucent teal-emerald glass across every tier (SURFACE, ELEVATED, INTERACTIVE, LENS, DOCK, MODAL)
+ * - Eliminates metallic silver wash on selected controls (LENS / INTERACTIVE / selected SURFACE)
+ * - Single-pass vertical gradient rim stroke (subtle top optical highlight + crisp hairline side + gentle bottom bounce)
+ * - Zero allocations and zero canvas save/clip/restore calls inside draw()
  */
 public final class SidraGlassDrawable extends Drawable {
     public enum Tier {
@@ -94,86 +93,88 @@ public final class SidraGlassDrawable extends Drawable {
         switch (tier) {
             case DOCK:
                 basePaint.setShader(new LinearGradient(0, t, 0, b,
-                    blend(0xBC102D33, accent, 0.07f), 0xDC06171C, Shader.TileMode.CLAMP));
+                    blend(0xB40C252B, accent, 0.05f), 0xD6051419, Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.42f,
-                    0x1AFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.36f,
+                    0x12FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{0x5CFFFFFF, 0x26FFFFFF, 0x16FFFFFF},
-                    new float[]{0f, 0.28f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x48FFFFFF, 0x1EFFFFFF, 0x12FFFFFF},
+                    new float[]{0f, 0.25f, 1f}, Shader.TileMode.CLAMP));
                 break;
 
             case MODAL:
                 basePaint.setShader(new LinearGradient(0, t, 0, b,
-                    blend(0xEB0F2A30, accent, 0.05f), 0xF507161B, Shader.TileMode.CLAMP));
+                    blend(0xEC0D262C, accent, 0.04f), 0xF606151A, Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{0x4CFFFFFF, 0x22FFFFFF, 0x0AFFFFFF},
+                    new int[]{0x44FFFFFF, 0x1EFFFFFF, 0x0AFFFFFF},
                     new float[]{0f, 0.22f, 1f}, Shader.TileMode.CLAMP));
                 break;
 
             case ELEVATED:
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x6E153C42, accent, 0.09f), blend(0x4E091E24, accent, 0.03f), Shader.TileMode.CLAMP));
+                    blend(0x64143940, accent, 0.06f), blend(0x46081C22, accent, 0.02f), Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(l, t, l + w * 0.5f, t + h * 0.48f,
-                    0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(l, t, l + w * 0.45f, t + h * 0.42f,
+                    0x10FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{0x52FFFFFF, 0x24FFFFFF, 0x16FFFFFF},
-                    new float[]{0f, 0.25f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x46FFFFFF, 0x20FFFFFF, 0x14FFFFFF},
+                    new float[]{0f, 0.24f, 1f}, Shader.TileMode.CLAMP));
                 break;
 
             case INTERACTIVE:
-                basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x8A1E4D54, accent, 0.24f), blend(0x64102D34, accent, 0.12f), Shader.TileMode.CLAMP));
+                // Deep translucent emerald-glass CTA (no metallic silver wash)
+                basePaint.setShader(new LinearGradient(0, t, 0, b,
+                    blend(0x8E1D535B, accent, 0.14f), blend(0x740F3138, accent, 0.06f), Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.52f,
-                    0x22FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.44f,
+                    0x18FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{0x70FFFFFF, SidraTheme.withAlpha(accent, 0.44f), 0x22FFFFFF},
-                    new float[]{0f, 0.30f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x5CFFFFFF, SidraTheme.withAlpha(accent, 0.38f), 0x1EFFFFFF},
+                    new float[]{0f, 0.28f, 1f}, Shader.TileMode.CLAMP));
                 break;
 
             case LENS:
+                // Luminous translucent jewel-glass pill for active Dock tab & segmented control
                 basePaint.setShader(new LinearGradient(0, t, 0, b,
-                    blend(0x52FFFFFF, accent, 0.34f), blend(0x1CFFFFFF, accent, 0.14f), Shader.TileMode.CLAMP));
+                    blend(0x78215D66, accent, 0.16f), blend(0x4E103239, accent, 0.08f), Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.45f,
-                    0x26FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.42f,
+                    0x1CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{0x7AFFFFFF, SidraTheme.withAlpha(accent, 0.52f), 0x24FFFFFF},
-                    new float[]{0f, 0.32f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x64FFFFFF, SidraTheme.withAlpha(accent, 0.44f), 0x20FFFFFF},
+                    new float[]{0f, 0.30f, 1f}, Shader.TileMode.CLAMP));
                 break;
 
             case ICON_BADGE:
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x66194249, accent, 0.14f), blend(0x420C242A, accent, 0.04f), Shader.TileMode.CLAMP));
+                    blend(0x5E173E45, accent, 0.10f), blend(0x3C0B2127, accent, 0.03f), Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{0x48FFFFFF, 0x20FFFFFF, 0x12FFFFFF},
-                    new float[]{0f, 0.30f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x40FFFFFF, 0x1DFFFFFF, 0x10FFFFFF},
+                    new float[]{0f, 0.28f, 1f}, Shader.TileMode.CLAMP));
                 break;
 
             case TRACK:
                 basePaint.setShader(null);
                 basePaint.setColor(0x46051318);
                 rimPaint.setShader(null);
-                rimPaint.setColor(0x20FFFFFF);
+                rimPaint.setColor(0x1EFFFFFF);
                 break;
 
             case SURFACE:
             default:
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    selected ? blend(0x7C1C4950, accent, 0.24f) : blend(0x52123238, accent, 0.06f),
-                    selected ? blend(0x560F2A30, accent, 0.10f) : 0x36081B20,
+                    selected ? blend(0x7C1E555E, accent, 0.15f) : blend(0x4C112F35, accent, 0.04f),
+                    selected ? blend(0x560E2C33, accent, 0.06f) : 0x32071A1F,
                     Shader.TileMode.CLAMP));
                 if (selected) {
                     hasSheen = true;
-                    sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.48f,
-                        0x1CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                    sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.44f,
+                        0x16FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 }
                 rimPaint.setShader(new LinearGradient(0, t, 0, b,
-                    new int[]{selected ? 0x66FFFFFF : 0x3CFFFFFF,
-                              selected ? SidraTheme.withAlpha(accent, 0.50f) : 0x1DFFFFFF,
-                              selected ? 0x20FFFFFF : 0x12FFFFFF},
+                    new int[]{selected ? 0x58FFFFFF : 0x34FFFFFF,
+                              selected ? SidraTheme.withAlpha(accent, 0.42f) : 0x1AFFFFFF,
+                              selected ? 0x1CFFFFFF : 0x10FFFFFF},
                     new float[]{0f, 0.28f, 1f}, Shader.TileMode.CLAMP));
                 break;
         }

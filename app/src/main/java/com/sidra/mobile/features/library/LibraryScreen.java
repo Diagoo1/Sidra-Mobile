@@ -96,10 +96,12 @@ public final class LibraryScreen {
             jumpRow.addView(btnJuz, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             hero.addAction(jumpRow, 10);
 
+            // 1. Mushaf & Reading
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المصحف والقراءة", "Mushaf & Reading"), true));
             addSpaced(ctx, root, hero, 16);
 
-            // Reciters with REAL portraits + Direct Play Surah
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("القراء والتلاوة", "Reciters & Recitation"), true));
+            // 2. Reciters & Recitations
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("القراء والتلاوات", "Reciters & Recitations"), false));
             JSONArray reciters = d.optJSONArray("reciters");
             String curRecId = d.optString("reciter_id", "");
             addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "waveform",
@@ -112,8 +114,63 @@ public final class LibraryScreen {
                 theme.t("اختر أي سورة لتشغيلها بصوت القارئ المختار", "Pick any surah to play with selected reciter"),
                 theme.t("اختر سورة", "Pick"), v -> openSurahPicker(ctx, app, true)), 14);
 
-            // Real Mushaf Edition Previews (/api/mushaf_preview) + Segmented Control
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("نوع المصحف ومعاينته", "Mushaf Edition & Preview"), false));
+            // 3. Quran Radio
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("إذاعات القرآن", "Quran Radio"), false));
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "broadcast",
+                theme.t("محطات إذاعة القرآن المباشرة", "Live Quran Radio Stations"),
+                theme.t("تشغيل البث المباشر على التلفزيون فورًا", "Stream live radio stations on TV"),
+                theme.t("المحطات", "Stations"), v -> RemoteScreen.openRadioSheet(ctx, app)), 14);
+
+            // 4. Tafsir & Word Meanings
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("التفسير ومعاني الكلمات", "Tafsir & Word Meanings"), false));
+            addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, String.valueOf(d.optInt("mushaf_tafsir", 0)),
+                new String[][]{{"0", theme.t("التفسير الميسّر", "Al-Muyassar")}, {"1", theme.t("المختصر في التفسير", "Al-Mukhtasar")}},
+                val -> saveKV(app, "mushaf_tafsir", Integer.parseInt(val))), 14);
+
+            // 5. Khatma & Bookmarks
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("الختمة والعلامات", "Khatma & Bookmarks"), false));
+            int mark = 0;
+            try { mark = Integer.parseInt(d.optString("mushaf_mark", "0")); } catch (Exception ignored) {}
+            String markTxt = mark >= 1001
+                ? (SurahCatalog.name(mark / 1000, theme.isArabic()) + " · " + theme.t("آية ", "Ayah ") + (mark % 1000))
+                : theme.t("لا توجد علامة محفوظة", "No bookmark saved");
+            int finalMark = mark;
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
+                theme.t("العلامة الذكية", "Smart Bookmark"), markTxt,
+                finalMark >= 1001 ? theme.t("حذف", "Clear") : theme.t("حفظ الحالية", "Save"),
+                v -> saveKV(app, "mushaf_mark", finalMark >= 1001 ? 0 : (sIdx * 1000 + ayah))), 10);
+
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "users_three",
+                theme.t("إنشاء ختمة بيت جديدة", "Create New Household Khatma"),
+                theme.t("وزّع الـ ٣٠ جزءًا على أفراد البيت أو ابدأ ختمة فردية", "Share 30 juz with family or solo"),
+                theme.t("جديدة +", "New +"), v -> openCreateKhatmaSheet(ctx, app)), 10);
+
+            JSONArray juzs = d.optJSONArray("khatma_juzs");
+            if (juzs != null && juzs.length() > 0) {
+                String[][] jOpts = new String[juzs.length()][2];
+                for (int i = 0; i < juzs.length(); i++) {
+                    JSONObject j = juzs.optJSONObject(i);
+                    int num = j != null ? j.optInt("j", i + 1) : (i + 1);
+                    boolean done = j != null && j.optBoolean("done");
+                    String who = j != null ? j.optString("who", "") : "";
+                    jOpts[i][0] = String.valueOf(num);
+                    jOpts[i][1] = theme.t("جزء ", "Juz ") + num + (who.isEmpty() ? "" : (" (" + who + ")")) + (done ? " ✓" : "");
+                }
+                addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("أجزاء الختمة الحالية", "Current Khatma Juzs"), "", jOpts, val -> {
+                    try {
+                        int jNum = Integer.parseInt(val);
+                        boolean curDone = false;
+                        for (int i = 0; i < juzs.length(); i++) {
+                            JSONObject j = juzs.optJSONObject(i);
+                            if (j != null && j.optInt("j") == jNum) { curDone = j.optBoolean("done"); break; }
+                        }
+                        app.saveDomain("quran", new JSONObject().put("action", "khatma_mark").put("juz", jNum).put("read", !curDone), null, null);
+                    } catch (Exception ignored) {}
+                }), 14);
+            }
+
+            // 6. Mushaf Appearance & Settings
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("مظهر المصحف وإعداداته", "Mushaf Appearance & Settings"), false));
             String curStyle = d.optString("mushaf_style", "plain");
             LinearLayout prevRow = new LinearLayout(ctx);
             prevRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -125,19 +182,6 @@ public final class LibraryScreen {
                 theme.t("الاحترافي", "Professional") + (d.optBoolean("print_ready") ? " ✓" : ""), "print".equals(curStyle)), pr2);
             addSpaced(ctx, root, prevRow, 12);
 
-            if (d.optBoolean("print_running")) {
-                int pct = d.optInt("print_percent", 0);
-                addSpaced(ctx, root, new SidraProgressBar(ctx, theme,
-                    theme.t("جارٍ تنزيل المصحف الاحترافي على التلفزيون", "Downloading Professional Mushaf on TV"),
-                    pct + "%", "", pct), 12);
-            } else if (!d.optBoolean("print_ready")) {
-                addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
-                    theme.t("تنزيل المصحف الاحترافي على التلفزيون", "Download Professional Mushaf"),
-                    theme.t("صفحات مطبوعة عالية الدقة تعمل بدون إنترنت", "High-res offline Mushaf pages"),
-                    theme.t("تنزيل", "Download"), v -> saveKV(app, "action", "download_print")), 12);
-            }
-
-            // Mushaf View (Dual/Single) & Page Turn Style
             addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, d.optString("mushaf_view", ""),
                 new String[][]{{"", theme.t("صفحتان متقابلتان", "Two Pages")}, {"single", theme.t("صفحة واحدة", "Single Page")}},
                 val -> saveKV(app, "mushaf_view", val)), 10);
@@ -146,8 +190,6 @@ public final class LibraryScreen {
                 new String[][]{{"", theme.t("تلقائي", "Auto")}, {"curl", theme.t("طي الصفحة", "Page Curl")}, {"flat", theme.t("انتقال ناعم", "Smooth Flat")}},
                 val -> saveKV(app, "mushaf_turn", val)), 12);
 
-            // 3x2 Miniature Mushaf Theme Previews
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("ألوان المصحف", "Mushaf Theme"), false));
             int curTheme = d.optInt("mushaf_theme3", -1);
             Object[][] themes = {
                 {-1, theme.t("تلقائي", "Auto"), "#1C2E33", "#6B8B92", "#E2EEF0", "#9AD2C7"},
@@ -175,25 +217,25 @@ public final class LibraryScreen {
                 addSpaced(ctx, root, row, 10);
             }
 
-            // Tafsir & Bookmark
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("التفسير والعلامة المرجعية", "Tafsir & Bookmark"), false));
-            addSpaced(ctx, root, new SidraSegmentedControl(ctx, theme, String.valueOf(d.optInt("mushaf_tafsir", 0)),
-                new String[][]{{"0", theme.t("التفسير الميسّر", "Al-Muyassar")}, {"1", theme.t("المختصر في التفسير", "Al-Mukhtasar")}},
-                val -> saveKV(app, "mushaf_tafsir", Integer.parseInt(val))), 10);
+            // 7. Downloads & Playback Management
+            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("التنزيلات وإدارة التشغيل", "Downloads & Playback"), false));
+            if (d.optBoolean("print_running")) {
+                int pct = d.optInt("print_percent", 0);
+                addSpaced(ctx, root, new SidraProgressBar(ctx, theme,
+                    theme.t("جارٍ تنزيل المصحف الاحترافي على التلفزيون", "Downloading Professional Mushaf on TV"),
+                    pct + "%", "", pct), 12);
+            } else if (!d.optBoolean("print_ready")) {
+                addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
+                    theme.t("تنزيل المصحف الاحترافي على التلفزيون", "Download Professional Mushaf"),
+                    theme.t("صفحات مطبوعة عالية الدقة تعمل بدون إنترنت", "High-res offline Mushaf pages"),
+                    theme.t("تنزيل", "Download"), v -> saveKV(app, "action", "download_print")), 12);
+            } else {
+                addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "check",
+                    theme.t("المصحف الاحترافي منزّل وجاهز", "Professional Mushaf Downloaded"),
+                    theme.t("جميع الصفحات متاحة بدون إنترنت على التلفزيون", "All pages ready offline on TV"),
+                    null, v -> {}), 12);
+            }
 
-            int mark = 0;
-            try { mark = Integer.parseInt(d.optString("mushaf_mark", "0")); } catch (Exception ignored) {}
-            String markTxt = mark >= 1001
-                ? (SurahCatalog.name(mark / 1000, theme.isArabic()) + " · " + theme.t("آية ", "Ayah ") + (mark % 1000))
-                : theme.t("لا توجد علامة محفوظة", "No bookmark saved");
-            int finalMark = mark;
-            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
-                theme.t("العلامة الذكية", "Smart Bookmark"), markTxt,
-                finalMark >= 1001 ? theme.t("حذف", "Clear") : theme.t("حفظ الحالية", "Save"),
-                v -> saveKV(app, "mushaf_mark", finalMark >= 1001 ? 0 : (sIdx * 1000 + ayah))), 14);
-
-            // Audio Player + Repeat + Shuffle
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المشغّل الصوتي والابتهالات", "Audio Player & Ibtihal"), false));
             boolean playing = d.optBoolean("quran_active") || d.optBoolean("ibtihal_active");
             String nowTxt = d.optBoolean("quran_active") ? d.optString("quran_label", "")
                 : (d.optBoolean("ibtihal_active") ? d.optString("ibtihal_title", "") : theme.t("لا يوجد تشغيل حالي", "Nothing playing"));
@@ -211,37 +253,6 @@ public final class LibraryScreen {
 
             addSpaced(ctx, root, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("تشغيل عشوائي للابتهالات", "Shuffle playback"), "",
                 d.optBoolean("ibtihal_shuffle"), v -> saveKV(app, "action", "ibtihal_shuffle")), 14);
-
-            // Household Khatma Full Manager
-            root.addView(SidraSectionHeader.create(ctx, theme, theme.t("ختمة البيت", "Household Khatma"), false));
-            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "users_three",
-                theme.t("إنشاء ختمة بيت جديدة", "Create New Household Khatma"),
-                theme.t("وزّع الـ ٣٠ جزءًا على أفراد البيت أو ابدأ ختمة فردية", "Share 30 juz with family or solo"),
-                theme.t("جديدة +", "New +"), v -> openCreateKhatmaSheet(ctx, app)), 10);
-
-            JSONArray juzs = d.optJSONArray("khatma_juzs");
-            if (juzs != null && juzs.length() > 0) {
-                String[][] jOpts = new String[juzs.length()][2];
-                for (int i = 0; i < juzs.length(); i++) {
-                    JSONObject j = juzs.optJSONObject(i);
-                    int num = j != null ? j.optInt("j", i + 1) : (i + 1);
-                    boolean done = j != null && j.optBoolean("done");
-                    String who = j != null ? j.optString("who", "") : "";
-                    jOpts[i][0] = String.valueOf(num);
-                    jOpts[i][1] = theme.t("جزء ", "Juz ") + num + (who.isEmpty() ? "" : (" (" + who + ")")) + (done ? " ✓" : "");
-                }
-                addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("أجزاء الختمة الحالية (اضغط لتحديد القراءة)", "Current Khatma Juzs (Tap to toggle read)"), "", jOpts, val -> {
-                    try {
-                        int jNum = Integer.parseInt(val);
-                        boolean curDone = false;
-                        for (int i = 0; i < juzs.length(); i++) {
-                            JSONObject j = juzs.optJSONObject(i);
-                            if (j != null && j.optInt("j") == jNum) { curDone = j.optBoolean("done"); break; }
-                        }
-                        app.saveDomain("quran", new JSONObject().put("action", "khatma_mark").put("juz", jNum).put("read", !curDone), null, null);
-                    } catch (Exception ignored) {}
-                }), 14);
-            }
         });
         return root;
     }

@@ -164,9 +164,11 @@ public final class OnboardingView extends LinearLayout {
 
         String savedIp = app.prefs().getSavedTvIp();
         if (!savedIp.isEmpty()) {
-            SidraGlassButton btnConnectLast = new SidraGlassButton(ctx, theme,
-                theme.t("اتصل بآخر تلفزيون", "Connect to Last TV") + "  \u2068" + savedIp + "\u2069",
-                "television", true);
+            String savedName = app.prefs().getSavedTvName(savedIp);
+            String label = savedName.isEmpty()
+                ? theme.t("إعادة الاتصال بتلفزيون سِدرة", "Reconnect to Sidra TV")
+                : theme.t("اتصل بـ ", "Connect to ") + savedName;
+            SidraGlassButton btnConnectLast = new SidraGlassButton(ctx, theme, label, "television", true);
             btnConnectLast.setOnClickListener(v -> connectToIp(savedIp));
             LayoutParams lp1 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             lp1.bottomMargin = SidraTokens.dp(ctx, 12);
@@ -560,16 +562,17 @@ public final class OnboardingView extends LinearLayout {
             strokePaint.setColor(0x45FFFFFF);
             c.drawRoundRect(tvRect, rad, rad, strokePaint);
 
-            // TV Header Clock & Greeting (Top-right in Arabic / Top-left in English style)
+            // TV Header Clock & Greeting (Positioned cleanly clear of the companion phone overlay)
+            float clkCenterX = tvL + tvW * 0.72f;
             txt.setColor(0xFFF5F9F9);
-            txt.setTextSize(tvH * 0.19f);
-            c.drawText(theme.isArabic() ? "١٢:٣٠" : "12:30", tvR - tvW * 0.18f, tvT + tvH * 0.28f, txt);
-            subTxt.setColor(0xB8C7DCDE);
-            subTxt.setTextSize(tvH * 0.075f);
-            c.drawText(theme.t("سِدرة للتلفزيون", "SIDRA TV"), tvR - tvW * 0.18f, tvT + tvH * 0.39f, subTxt);
+            txt.setTextSize(tvH * 0.175f);
+            c.drawText(theme.isArabic() ? "١٢:٣٠" : "12:30", clkCenterX, tvT + tvH * 0.27f, txt);
+            subTxt.setColor(0xC2C7DCDE);
+            subTxt.setTextSize(tvH * 0.068f);
+            c.drawText(theme.t("سِدرة للتلفزيون", "SIDRA TV"), clkCenterX, tvT + tvH * 0.37f, subTxt);
 
             // Miniature Glass Prayer Card (Top-left)
-            card1.set(tvL + tvW * 0.06f, tvT + tvH * 0.14f, tvL + tvW * 0.58f, tvT + tvH * 0.44f);
+            card1.set(tvL + tvW * 0.05f, tvT + tvH * 0.14f, tvL + tvW * 0.54f, tvT + tvH * 0.44f);
             c.drawRoundRect(card1, 10f, 10f, cardPaint);
             strokePaint.setStrokeWidth(1f);
             strokePaint.setColor(0x28FFFFFF);
@@ -621,8 +624,8 @@ public final class OnboardingView extends LinearLayout {
                 c.drawArc(tmpRect, 195f, 65f, false, pulsePaint);
             }
 
-            // 3. Sleek Miniature Mobile Companion Phone (Bottom-right)
-            float phL = w * 0.67f, phT = h * 0.28f, phR = w * 0.93f, phB = h * 0.94f;
+            // 3. Sleek Miniature Mobile Companion Phone (Bottom-right, cleanly clear of TV clock)
+            float phL = w * 0.70f, phT = h * 0.34f, phR = w * 0.94f, phB = h * 0.95f;
             phoneRect.set(phL, phT, phR, phB);
             strokePaint.setStyle(Paint.Style.FILL);
             strokePaint.setColor(0xF00B2026);
@@ -632,9 +635,9 @@ public final class OnboardingView extends LinearLayout {
             strokePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.58f));
             c.drawRoundRect(phoneRect, rad, rad, strokePaint);
 
-            // Miniature Remote D-Pad inside phone
+            // Miniature Remote D-Pad inside phone (clamped to min(width, height) for landscape QA)
             float pcx = phoneRect.centerX(), pcy = phT + phoneRect.height() * 0.44f;
-            float pr = phoneRect.width() * 0.30f;
+            float pr = Math.min(phoneRect.width(), phoneRect.height()) * 0.28f;
             strokePaint.setStyle(Paint.Style.FILL);
             strokePaint.setColor(0x28FFFFFF);
             c.drawCircle(pcx, pcy, pr, strokePaint);

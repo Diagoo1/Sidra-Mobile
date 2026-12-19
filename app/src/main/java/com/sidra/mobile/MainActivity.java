@@ -188,13 +188,15 @@ public final class MainActivity extends Activity implements AppController {
         int dSz = SidraTokens.dp(this, 7);
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(isConnected() ? SidraTokens.SEM_OK : SidraTokens.SEM_ERR);
+        dg.setColor(isConnected() ? SidraTokens.SEM_OK : (isPreviewMode() ? SidraTokens.GOLD_WELCOME : SidraTokens.SEM_ERR));
         dot.setBackground(dg);
         LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(dSz, dSz);
         dtlp.setMarginEnd(SidraTokens.dp(this, 8));
         chip.addView(dot, dtlp);
         TextView cTxt = new TextView(this);
-        cTxt.setText(isConnected() ? theme.t("متصل", "Connected") : theme.t("معاينة", "Preview"));
+        cTxt.setText(isConnected()
+            ? theme.t("متصل", "Connected")
+            : (isPreviewMode() ? theme.t("وضع المعاينة", "Preview Only") : theme.t("غير متصل", "Disconnected")));
         cTxt.setTextColor(SidraTokens.INK_2);
         cTxt.setTextSize(12.5f);
         cTxt.setTypeface(theme.semibold());

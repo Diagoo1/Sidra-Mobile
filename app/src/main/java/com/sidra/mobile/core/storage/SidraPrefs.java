@@ -19,6 +19,15 @@ public final class SidraPrefs {
     public String getSavedTvIp() { return sp.getString("tv", ""); }
     public void setSavedTvIp(String ip) { sp.edit().putString("tv", ip == null ? "" : ip).apply(); }
 
+    public String getSavedTvName(String ip) {
+        if (ip == null || ip.isEmpty()) return "";
+        return sp.getString("tv_name." + ip, "");
+    }
+    public void setSavedTvName(String ip, String name) {
+        if (ip == null || ip.isEmpty()) return;
+        sp.edit().putString("tv_name." + ip, name == null ? "" : name.trim()).apply();
+    }
+
     public String getAuthToken(String ip) { return sp.getString("auth." + ip, ""); }
     public void setAuthToken(String ip, String token) {
         sp.edit().putString("auth." + ip, token).putString("tv", ip).apply();

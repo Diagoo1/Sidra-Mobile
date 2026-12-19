@@ -15,6 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
@@ -22,6 +23,7 @@ import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import com.sidra.mobile.designsystem.controls.SidraSegmentedControl;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
 import com.sidra.mobile.designsystem.icons.SidraIcons;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
@@ -87,6 +89,9 @@ public final class CardStudioView extends LinearLayout {
     private boolean showDock = true;
     private String clockSize = "m";
     private int dockMax = 6;
+    private boolean hasDraft = false;
+    private boolean applying = false;
+    private TextView syncPill;
     private String designRevision = "";
     private String liveClock = "12:30";
     private String liveGreeting = "";
@@ -102,11 +107,21 @@ public final class CardStudioView extends LinearLayout {
         setPadding(pad, SidraTokens.dp(ctx, 12), pad, SidraTokens.dp(ctx, 16));
 
         LayoutParams hlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 12);
+        hlp.bottomMargin = SidraTokens.dp(ctx, 8);
         addView(new SidraPageHeader(ctx, theme, theme.t("محرر شاشة التلفزيون", "Visual TV Card Studio"), v -> {
             if (landscapeMode) { landscapeMode = false; app.setLandscape(false); }
             onClose.run();
         }), hlp);
+
+        // Draft / Applying / Synced Status Pill
+        syncPill = new TextView(ctx);
+        syncPill.setTextSize(11.5f);
+        syncPill.setTypeface(theme.semibold());
+        syncPill.setPadding(SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 5), SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 5));
+        LayoutParams splp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        splp.bottomMargin = SidraTokens.dp(ctx, 10);
+        addView(syncPill, splp);
+        updateSyncBadge();
 
         initDefaults();
 
@@ -136,7 +151,28 @@ public final class CardStudioView extends LinearLayout {
         selectedIdx = 0;
     }
 
+    private void updateSyncBadge() {
+        if (syncPill == null) return;
+        Context ctx = getContext();
+        if (!app.isConnected()) {
+            syncPill.setText(theme.t("وضع المعاينة المحلية (بدون اتصال)", "Local Preview Mode (Offline)"));
+            syncPill.setTextColor(SidraTokens.GOLD_WELCOME);
+        } else if (applying) {
+            syncPill.setText(theme.t("جارٍ تطبيق التعديلات على التلفزيون…", "Applying changes to TV…"));
+            syncPill.setTextColor(theme.accent());
+        } else if (hasDraft) {
+            syncPill.setText(theme.t("مسودة غير محفوظة — اضغط تطبيق للحفظ", "Unsaved Draft — Tap Apply to sync"));
+            syncPill.setTextColor(SidraTokens.GOLD_WELCOME);
+        } else {
+            syncPill.setText(theme.t("متزامن مع حالة التلفزيون المؤكدة ✓", "Synced with confirmed TV state ✓"));
+            syncPill.setTextColor(SidraTokens.SEM_OK);
+        }
+        syncPill.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+    }
+
     private void pushUndo() {
+        hasDraft = true;
+        updateSyncBadge();
         undoStack.push(new Snapshot(cards, depthMode, clockSize, dockMax));
         if (undoStack.size() > 25) undoStack.removeLast();
         redoStack.clear();
@@ -158,6 +194,9 @@ public final class CardStudioView extends LinearLayout {
         app.api().designGet(app.currentIp(), r -> {
             if (r == null || r.optBoolean("offline") || r.optBoolean("auth") || r.optBoolean("locked")) return;
             designRevision = r.optString("revision", "");
+            hasDraft = false;
+            applying = false;
+            updateSyncBadge();
             JSONObject vals = r.optJSONObject("values");
             if (vals != null) {
                 depthMode = !vals.optString("depth_home", "").isEmpty();
@@ -180,45 +219,37 @@ public final class CardStudioView extends LinearLayout {
         });
         app.api().homeLive(app.currentIp(), live -> {
             if (live == null || !live.optBoolean("ok")) return;
-            String clk = live.optString("clock", "");
+            String clk = theme.isArabic() ? live.optString("clock", "") : live.optString("clock_en", live.optString("clock", ""));
             if (!clk.isEmpty()) liveClock = clk;
-            liveGreeting = live.optString("greeting", "");
+            liveGreeting = theme.isArabic() ? live.optString("greeting", "") : live.optString("greeting_en", live.optString("greeting", ""));
             String g = live.optString("gregorian", ""), hj = live.optString("hijri", "");
-            liveDateLine = g.isEmpty() ? hj : (hj.isEmpty() ? g : (g + " · " + hj));
+            liveDateLine = theme.isArabic() ? (g.isEmpty() ? hj : (hj.isEmpty() ? g : (g + " · " + hj))) : (hj.isEmpty() ? g : hj);
 
-            // Inject real live contents into each card slot!
-            JSONArray prs = live.optJSONArray("prayers");
-            String nextAr = live.optString("next_prayer_ar", ""), nextEn = live.optString("next_prayer_en", ""), nextT = live.optString("next_prayer_time", "");
-            StringBuilder pLine = new StringBuilder();
-            if (prs != null) {
-                for (int i = 0; i < Math.min(3, prs.length()); i++) {
-                    JSONObject po = prs.optJSONObject(i);
-                    if (po == null) continue;
-                    if (i > 0) pLine.append(" · ");
-                    pLine.append(theme.isArabic() ? po.optString("ar") : po.optString("en")).append(" ").append(po.optString("time"));
-                }
-            }
+            String nextAr = live.optString("next_prayer_ar", ""), nextEn = live.optString("next_prayer_en", "");
+            String nextTAr = live.optString("next_prayer_time", "");
+            String nextTEn = live.optString("next_prayer_time_en", nextTAr);
             JSONObject wx = live.optJSONObject("weather");
             String vTxt = live.optString("verse_text", ""), vRef = live.optString("verse_ref", "");
             String dhTxt = live.optString("adhkar_text", "");
             int ramU = live.optInt("ram_used_mb", 0), ramT = live.optInt("ram_total_mb", 0);
-            int dkU = live.optInt("disk_used_mb", 0), dkT = live.optInt("disk_total_mb", 0);
 
             for (CardSlot slot : cards) {
                 if ("prayer".equals(slot.id)) {
-                    String s = !nextT.isEmpty() ? (theme.t("القادمة: " + nextAr + " ", "Next: " + nextEn + " ") + nextT) : pLine.toString();
-                    slot.subAr = s; slot.subEn = s;
+                    if (!nextTAr.isEmpty()) {
+                        slot.subAr = "القادمة: " + nextAr + " " + nextTAr;
+                        slot.subEn = "Next: " + nextEn + " " + nextTEn;
+                    }
                 } else if ("verse".equals(slot.id) && !vTxt.isEmpty()) {
-                    String sh = vTxt.length() > 36 ? vTxt.substring(0, 35) + "…" : vTxt;
-                    slot.subAr = sh; slot.subEn = !vRef.isEmpty() ? vRef : sh;
+                    slot.subAr = vTxt.length() > 26 ? vTxt.substring(0, 25) + "…" : vTxt;
+                    slot.subEn = !vRef.isEmpty() ? vRef : slot.subAr;
                 } else if ("adhkar".equals(slot.id) && !dhTxt.isEmpty()) {
-                    String sh = dhTxt.length() > 42 ? dhTxt.substring(0, 41) + "…" : dhTxt;
+                    String sh = dhTxt.length() > 30 ? dhTxt.substring(0, 29) + "…" : dhTxt;
                     slot.subAr = sh; slot.subEn = sh;
                 } else if ("weather".equals(slot.id) && wx != null) {
                     String wStr = wx.optInt("temp", 0) + "° " + wx.optString("desc", "");
                     slot.subAr = wStr; slot.subEn = wStr;
                 } else if ("device".equals(slot.id) && ramT > 0) {
-                    String dStr = "RAM " + ramU + "/" + ramT + " MB" + (dkT > 0 ? (" · " + dkU + "/" + dkT + " MB") : "");
+                    String dStr = String.format(java.util.Locale.US, "RAM %.1f / %.1f GB", ramU / 1024f, ramT / 1024f);
                     slot.subAr = dStr; slot.subEn = dStr;
                 }
             }
@@ -270,6 +301,8 @@ public final class CardStudioView extends LinearLayout {
             app.toast(theme.t("تم تحديث المعاينة (وضع المعاينة)", "Preview updated (preview mode)"));
             return;
         }
+        applying = true;
+        updateSyncBadge();
         try {
             JSONObject changes = new JSONObject();
             String clkNum = "s".equals(clockSize) ? "80" : ("l".equals(clockSize) ? "140" : "100");
@@ -285,19 +318,25 @@ public final class CardStudioView extends LinearLayout {
                 .put("revision", designRevision)
                 .put("changes", changes);
             app.api().designPost(app.currentIp(), dPayload, r -> {
+                applying = false;
                 if (r != null && r.optBoolean("ok")) {
+                    hasDraft = false;
+                    updateSyncBadge();
                     app.toast(theme.t("تم حفظ وتطبيق تصميم التلفزيون بنجاح", "TV design saved & applied live"));
                     loadFromTv();
                 } else if (r != null && r.optBoolean("stale")) {
+                    updateSyncBadge();
                     app.toast(theme.t("تغيّر التصميم على التلفزيون، جارٍ التحديث…", "TV design changed; refreshing…"));
                     loadFromTv();
                 } else if (r != null && r.optBoolean("locked")) {
+                    updateSyncBadge();
                     app.toast(theme.t("افتح صلاحية التعديل من التلفزيون أولًا", "Allow editing on TV first"));
                 } else {
-                    app.toast(theme.t("تمت مزامنة التصميم", "Design synced"));
+                    updateSyncBadge();
+                    app.toast(theme.t("تعذّر حفظ التصميم على التلفزيون", "Could not sync design to TV"));
                 }
             });
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { applying = false; updateSyncBadge(); }
     }
 
     private void rebuildControls() {
@@ -630,12 +669,19 @@ public final class CardStudioView extends LinearLayout {
                 if (appBmp != null && !appBmp.isRecycled()) {
                     c.drawBitmap(appBmp, null, tmpRect, p);
                 } else {
-                    p.setColor(appColors[i % appColors.length]);
-                    c.drawRoundRect(tmpRect, 6f, 6f, p);
-                    if (i < dockAppNames.size() && !dockAppNames.get(i).isEmpty()) {
-                        txt.setColor(0xFF08191E);
-                        txt.setTextSize(tile * 0.50f);
-                        c.drawText(dockAppNames.get(i).substring(0, 1).toUpperCase(), tx + tile * 0.5f, ty + tile * 0.68f, txt);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(0x46153C43);
+                    c.drawRoundRect(tmpRect, 7f, 7f, p);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1f);
+                    p.setColor(0x38FFFFFF);
+                    c.drawRoundRect(tmpRect, 7f, 7f, p);
+                    Drawable fallbackIc = SidraIcons.get(getContext(), "squares_four", SidraTokens.INK);
+                    if (fallbackIc != null) {
+                        int padI = Math.round(tile * 0.22f);
+                        fallbackIc.setBounds(Math.round(tx) + padI, Math.round(ty) + padI,
+                            Math.round(tx + tile) - padI, Math.round(ty + tile) - padI);
+                        fallbackIc.draw(c);
                     }
                 }
             }

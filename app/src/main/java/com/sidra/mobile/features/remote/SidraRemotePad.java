@@ -101,10 +101,10 @@ public final class SidraRemotePad extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         float cx = w * 0.5f, cy = h * 0.5f, r = Math.min(w, h) * 0.5f - SidraTokens.dpf(getContext(), 2);
-        outerPaint.setShader(new RadialGradient(cx, cy * 0.48f, r * 1.2f,
-            0x72163D44, 0xCC07181D, Shader.TileMode.CLAMP));
-        okPaint.setShader(new RadialGradient(cx, cy * 0.85f, r * 0.44f,
-            SidraTheme.withAlpha(theme.accent(), 0.34f), 0x620E2A31, Shader.TileMode.CLAMP));
+        outerPaint.setShader(new RadialGradient(cx, cy * 0.44f, r * 1.18f,
+            0x6E164149, 0xCC06161B, Shader.TileMode.CLAMP));
+        okPaint.setShader(new RadialGradient(cx, cy * 0.82f, r * 0.46f,
+            0x961F5861, 0x760C262C, Shader.TileMode.CLAMP));
         float midR = r * 0.68f;
         wedgePaint.setStrokeWidth(r * 0.58f);
         ringArcRect.set(cx - midR, cy - midR, cx + midR, cy + midR);

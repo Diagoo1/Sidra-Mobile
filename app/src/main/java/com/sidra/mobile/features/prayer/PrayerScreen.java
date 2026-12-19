@@ -51,8 +51,11 @@ public final class PrayerScreen {
                 return;
             }
             // 1. City & Location Hero + Searchable City Picker
+            String cityDisplay = theme.isArabic()
+                ? d.optString("place_ar", d.optString("place", theme.t("المدينة", "City")))
+                : d.optString("place_en", d.optString("place", theme.t("المدينة", "City")));
             SidraHeroCard hero = new SidraHeroCard(ctx, theme, "mosque",
-                d.optString("place", theme.t("المدينة", "City")),
+                cityDisplay,
                 theme.t("الموقع وطريقة الحساب والأذان والإقامة والأذكار والمناسبات", "City, calculation, adhan, iqama, adhkar & occasions"));
             JSONArray cities = d.optJSONArray("cities");
             if (cities != null && cities.length() > 0) {

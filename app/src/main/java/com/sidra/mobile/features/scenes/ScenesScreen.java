@@ -188,15 +188,15 @@ public final class ScenesScreen {
 
     private static View buildSceneThumbCard(Context ctx, AppController app, SidraTheme theme, String id) {
         FrameLayout card = new FrameLayout(ctx);
-        int w = SidraTokens.dp(ctx, 154), h = SidraTokens.dp(ctx, 90);
+        int w = SidraTokens.dp(ctx, 196), h = SidraTokens.dp(ctx, 110);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
-        lp.setMarginEnd(SidraTokens.dp(ctx, 10));
+        lp.setMarginEnd(SidraTokens.dp(ctx, 12));
         card.setLayoutParams(lp);
-        card.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
+        card.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ELEVATED, theme.accent(), 16));
         card.setClipToOutline(true);
         card.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), SidraTokens.dpf(ctx, 14));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), SidraTokens.dpf(ctx, 16));
             }
         });
 
@@ -208,6 +208,7 @@ public final class ScenesScreen {
         app.assets().loadSceneThumb(app.currentIp(), id, bmp -> {
             if (bmp != null) { iv.setColorFilter(null); iv.setImageBitmap(bmp); }
         });
+        SidraMotion.attachPressScale(card, theme);
         return card;
     }
 

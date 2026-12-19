@@ -70,9 +70,32 @@ public final class HomeScreen {
 
         View scrim = new View(ctx);
         scrim.setBackground(new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x3008191E, 0xD208191E}));
+            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x3808191E, 0xD808191E}));
         tvFrame.addView(scrim, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        // Live Miniature TV Clock + Date Overlay (Top corner of Hero TV Preview)
+        LinearLayout topOverlay = new LinearLayout(ctx);
+        topOverlay.setOrientation(LinearLayout.VERTICAL);
+        topOverlay.setGravity(Gravity.TOP | Gravity.END);
+        int tp = SidraTokens.dp(ctx, 12);
+        topOverlay.setPadding(tp, tp, tp, tp);
+        TextView liveClockTv = new TextView(ctx);
+        liveClockTv.setText("");
+        liveClockTv.setTextColor(SidraTokens.INK);
+        liveClockTv.setTextSize(20f);
+        liveClockTv.setTypeface(theme.bold());
+        liveClockTv.setVisibility(View.GONE);
+        topOverlay.addView(liveClockTv);
+        TextView liveDateTv = new TextView(ctx);
+        liveDateTv.setText("");
+        liveDateTv.setTextColor(SidraTokens.INK_2);
+        liveDateTv.setTextSize(10.5f);
+        liveDateTv.setTypeface(theme.regular());
+        liveDateTv.setVisibility(View.GONE);
+        topOverlay.addView(liveDateTv);
+        tvFrame.addView(topOverlay, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
         LinearLayout tvInfo = new LinearLayout(ctx);
         tvInfo.setOrientation(LinearLayout.VERTICAL);
@@ -84,7 +107,8 @@ public final class HomeScreen {
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        final String[] currentTvName = {theme.t("تلفزيون سِدرة", "Sidra TV")};
+        String savedFriendly = app.isConnected() ? app.prefs().getSavedTvName(app.currentIp()) : "";
+        final String[] currentTvName = {!savedFriendly.isEmpty() ? savedFriendly : theme.t("تلفزيون سِدرة", "Sidra TV")};
         TextView tvTitle = new TextView(ctx);
         tvTitle.setText(currentTvName[0]);
         tvTitle.setTextColor(SidraTokens.INK);
@@ -102,6 +126,7 @@ public final class HomeScreen {
             renamePill.setPadding(SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4));
             renamePill.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
             renamePill.setOnClickListener(v -> openRenameSheet(ctx, app, currentTvName[0], newName -> {
+                app.prefs().setSavedTvName(app.currentIp(), newName);
                 currentTvName[0] = newName.isEmpty() ? theme.t("تلفزيون سِدرة", "Sidra TV") : newName;
                 tvTitle.setText(currentTvName[0]);
             }));
@@ -113,7 +138,7 @@ public final class HomeScreen {
         TextView tvSub = new TextView(ctx);
         tvSub.setText(app.isConnected()
             ? theme.t("متصل وجاهز للتحكم", "Connected & ready")
-            : theme.t("وضع المعاينة المحلية", "Local preview mode"));
+            : theme.t("وضع المعاينة فقط — غير متصل بالتلفزيون", "Preview only — not connected to TV"));
         tvSub.setTextColor(SidraTokens.INK_2);
         tvSub.setTextSize(12.5f);
         tvSub.setTypeface(theme.regular());
@@ -183,15 +208,30 @@ public final class HomeScreen {
                         String customName = live.optString("tv_name", "").trim();
                         if (!customName.isEmpty()) {
                             currentTvName[0] = customName;
+                            app.prefs().setSavedTvName(app.currentIp(), customName);
                             tvTitle.setText(customName);
+                        }
+                        String clk = live.optString("clock", "");
+                        if (!clk.isEmpty()) {
+                            liveClockTv.setText(clk);
+                            liveClockTv.setVisibility(View.VISIBLE);
+                        }
+                        String hj = live.optString("hijri", "");
+                        if (!hj.isEmpty()) {
+                            liveDateTv.setText(hj);
+                            liveDateTv.setVisibility(View.VISIBLE);
                         }
                         String nextAr = live.optString("next_prayer_ar", "");
                         String nextEn = live.optString("next_prayer_en", "");
-                        String nextT = live.optString("next_prayer_time", "");
-                        String place = live.optString("place", "");
+                        String nextT = theme.isArabic()
+                            ? live.optString("next_prayer_time", "")
+                            : live.optString("next_prayer_time_en", live.optString("next_prayer_time", ""));
+                        String place = theme.isArabic()
+                            ? live.optString("place_ar", live.optString("place", ""))
+                            : live.optString("place_en", live.optString("place", ""));
                         if (!nextT.isEmpty()) {
                             tvSub.setText((place.isEmpty() ? "" : (place + " · "))
-                                + theme.t("الصلاة القادمة: " + nextAr + " ", "Next: " + nextEn + " ") + "\u2068" + nextT + "\u2069");
+                                + (theme.isArabic() ? ("القادمة: " + nextAr + " " + nextT) : ("Next: " + nextEn + " " + nextT)));
                         }
 
                         // Real active TV services pills
