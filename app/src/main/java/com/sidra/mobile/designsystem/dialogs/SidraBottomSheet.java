@@ -3,6 +3,7 @@ package com.sidra.mobile.designsystem.dialogs;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,8 +28,19 @@ public final class SidraBottomSheet {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setLayoutDirection(theme.isArabic() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         int pad = SidraTokens.dp(ctx, 20);
-        sheet.setPadding(pad, pad, pad, SidraTokens.dp(ctx, 26));
+        sheet.setPadding(pad, SidraTokens.dp(ctx, 12), pad, SidraTokens.dp(ctx, 24));
         sheet.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.MODAL, theme.accent(), 26));
+
+        // Subtle iOS-style top grab pill
+        View grab = new View(ctx);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(0x44FFFFFF);
+        gd.setCornerRadius(SidraTokens.dpf(ctx, 3));
+        grab.setBackground(gd);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 38), SidraTokens.dp(ctx, 4));
+        glp.gravity = Gravity.CENTER_HORIZONTAL;
+        glp.bottomMargin = SidraTokens.dp(ctx, 14);
+        sheet.addView(grab, glp);
 
         LinearLayout head = new LinearLayout(ctx);
         head.setOrientation(LinearLayout.HORIZONTAL);
@@ -44,6 +56,7 @@ public final class SidraBottomSheet {
         int cSize = SidraTokens.dp(ctx, 40);
         FrameLayout closeBtn = new FrameLayout(ctx);
         closeBtn.setClickable(true);
+        closeBtn.setContentDescription(theme.t("إغلاق", "Close"));
         closeBtn.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 12));
         ImageView xIv = new ImageView(ctx);
         int xSz = SidraTokens.dp(ctx, 18);
@@ -54,7 +67,7 @@ public final class SidraBottomSheet {
         head.addView(closeBtn, new LinearLayout.LayoutParams(cSize, cSize));
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 16);
+        hlp.bottomMargin = SidraTokens.dp(ctx, 14);
         sheet.addView(head, hlp);
 
         ScrollView sc = new ScrollView(ctx);
@@ -67,8 +80,15 @@ public final class SidraBottomSheet {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
             w.setDimAmount(0.68f);
-            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            w.setGravity(Gravity.BOTTOM);
+            int maxW = Math.min(ctx.getResources().getDisplayMetrics().widthPixels, SidraTokens.dp(ctx, 560));
+            w.setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        }
+        if (!theme.reduceMotion()) {
+            sheet.setAlpha(0f);
+            sheet.setTranslationY(SidraTokens.dpf(ctx, 28));
+            sheet.animate().alpha(1f).translationY(0f).withLayer()
+                .setDuration(180).setInterpolator(SidraMotion.DECEL).start();
         }
         dlg.show();
         return dlg;

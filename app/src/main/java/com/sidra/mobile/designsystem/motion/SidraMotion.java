@@ -4,33 +4,39 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 
 /**
- * Interruptible, reduced-motion-aware native view motion helpers.
+ * Interruptible, hardware-layered, reduced-motion-aware native view motion helpers.
+ * Triggers Liquid Glass optical press illumination automatically on SidraGlassDrawable views.
  */
 public final class SidraMotion {
     public static final DecelerateInterpolator DECEL = new DecelerateInterpolator(1.8f);
-    public static final OvershootInterpolator SPRING = new OvershootInterpolator(0.95f);
+    public static final OvershootInterpolator SPRING = new OvershootInterpolator(0.90f);
 
     public static void attachPressScale(View v, SidraTheme theme) {
         v.setOnTouchListener((view, ev) -> {
             int a = ev.getActionMasked();
+            SidraGlassDrawable glass = (view.getBackground() instanceof SidraGlassDrawable)
+                ? (SidraGlassDrawable) view.getBackground() : null;
             if (a == MotionEvent.ACTION_DOWN) {
+                if (glass != null) glass.setPressedState(true);
                 view.animate().cancel();
                 if (theme.reduceMotion()) {
-                    view.setAlpha(0.84f);
+                    view.setAlpha(0.86f);
                 } else {
-                    view.animate().scaleX(0.968f).scaleY(0.968f).alpha(0.88f)
-                        .setDuration(85).setInterpolator(DECEL).start();
+                    view.animate().scaleX(0.968f).scaleY(0.968f).alpha(0.92f)
+                        .setDuration(75).setInterpolator(DECEL).start();
                 }
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                if (glass != null) glass.setPressedState(false);
                 view.animate().cancel();
                 if (theme.reduceMotion()) {
                     view.setAlpha(1f);
                 } else {
                     view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                        .setDuration(140).setInterpolator(DECEL).start();
+                        .setDuration(130).setInterpolator(DECEL).start();
                 }
             }
             return false;
@@ -45,8 +51,9 @@ public final class SidraMotion {
             return;
         }
         v.setAlpha(0f);
-        v.setTranslationY(10f);
-        v.animate().alpha(1f).translationY(0f).setDuration(170).setInterpolator(DECEL).start();
+        v.setTranslationY(6f);
+        v.animate().alpha(1f).translationY(0f).withLayer()
+            .setDuration(110).setInterpolator(DECEL).start();
     }
 
     public static void animateX(View v, float targetX, SidraTheme theme) {
@@ -55,6 +62,7 @@ public final class SidraMotion {
             v.setTranslationX(targetX);
             return;
         }
-        v.animate().translationX(targetX).setDuration(240).setInterpolator(SPRING).start();
+        v.animate().translationX(targetX).withLayer()
+            .setDuration(210).setInterpolator(SPRING).start();
     }
 }

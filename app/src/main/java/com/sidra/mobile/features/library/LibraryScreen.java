@@ -283,19 +283,21 @@ public final class LibraryScreen {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        int w = SidraTokens.dp(ctx, 88);
+        int w = SidraTokens.dp(ctx, 102);
+        int minH = SidraTokens.dp(ctx, 128);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMarginEnd(SidraTokens.dp(ctx, 10));
         card.setLayoutParams(lp);
-        int p = SidraTokens.dp(ctx, 8);
+        card.setMinimumHeight(minH);
+        int p = SidraTokens.dp(ctx, 10);
         card.setPadding(p, p, p, p);
         card.setClickable(true);
         card.setFocusable(true);
         card.setContentDescription(name);
-        card.setBackground(new SidraGlassDrawable(ctx, active ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.SURFACE, theme.accent(), 16).selected(active));
+        card.setBackground(new SidraGlassDrawable(ctx, active ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.SURFACE, theme.accent(), 18).selected(active));
 
         FrameLayout avatar = new FrameLayout(ctx);
-        int sz = SidraTokens.dp(ctx, 56);
+        int sz = SidraTokens.dp(ctx, 60);
         avatar.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), SidraTokens.R_PILL));
         avatar.setClipToOutline(true);
         avatar.setOutlineProvider(new android.view.ViewOutlineProvider() {
@@ -507,12 +509,10 @@ public final class LibraryScreen {
         Runnable render = () -> {
             list.removeAllViews();
             String q = search.getText().toString().trim().toLowerCase();
-            int shown = 0;
-            for (int i = 1; i <= 114 && shown < 28; i++) {
+            for (int i = 1; i <= 114; i++) {
                 String arName = SurahCatalog.name(i, true);
                 String enName = SurahCatalog.name(i, false);
                 if (!q.isEmpty() && !arName.toLowerCase().contains(q) && !enName.toLowerCase().contains(q) && !String.valueOf(i).equals(q)) continue;
-                shown++;
                 final int surahNum = i;
                 SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, playAudio ? "play_fill" : "book_open_text",
                     theme.isArabic() ? arName : enName,

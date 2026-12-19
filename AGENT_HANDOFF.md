@@ -658,3 +658,28 @@
   - **100 تبديل تبويب متتالي (Release، بدون تسجيل فيديو):** الذاكرة **`70.81 → 72.13 MB`** (`+1.32 MB` فقط، أقل بـ `11.5 MB` عن Debug V6!) | `CPU+GPU P50 = 20ms`, `P90 = 32ms`, `P95 = 42ms`, `P99 = 48ms` | `GPU P50 = 6ms`, `P90 = 15ms`, `P95 = 21ms`.
   - **المخرجات:** 16 لقطة مقارنة وتحقق في `screenshots_v7/` وفيديوهان في `videos_v7/`.
   - **العوائق الخارجية الصريحة:** التلفزيون الفعلي `TV1` غير متصل؛ المحاكي المتاح `API 30` برمجي (`SwiftShader`)؛ رابط `TV_RELEASE_URL` والتوقيع الإنتاجي والنشر بانتظار موافقتك.
+
+
+---
+
+## دفعة 2026-12-19 — SIDRA Mobile V8 (Liquid Glass V8 Optical Specular + Unified SidraGlassDialog + Same-State TV Parity + Full 5-Tier Audit)
+
+- **الفرع:** `feat/java-native-migration` (استكمالًا من `19402e4`، Java Native 100%، مع الحفاظ التام على الهوية الرسمية `com.sidra.mobile` / `com.sidra.mobile.lite` / `.debug` و`com.sidra.tv`).
+- **1. محرك Liquid Glass V8 (`SidraGlassDrawable.java` + `SidraMotion.java` + `SidraGlassDock.java` + `SidraGlassButton.java`):**
+  - استبدال الحدود الرمادية السميكة بلمعان زجاجي قطري حاد بالزوايا (`0.8dp` diagonal dual-corner specular rim) يلتقط الإضاءة عند الزاوية العلوية اليسرى والانعكاس الثانوي عند السفلية اليمنى، مع شفافية بصرية صافية تحاكي مرجع iOS 26 Liquid Glass.
+  - تطوير عدسة الدوك النشطة `LENS` إلى كبسولة بلورية مضيئة بأيقونة بيضاء صافية (`0xFFFFFFFF`)، وإضافة حالات `pressed` / `selected` / `disabled` / `loading` متسقة، وتفعيل `.withLayer()` على حركات `SidraMotion` و`LAYER_TYPE_HARDWARE` على `SidraBackgroundView` (خفض `GPU P50` من `6ms` إلى **`4ms`** و`GPU P90` من `15ms` إلى **`13ms`**).
+- **2. نظام النوافذ الموحد `SidraGlassDialog.java` + تحديث `SidraBottomSheet.java`:**
+  - إزالة آخر استخدام لـ `AlertDialog` الخام واستبداله بنافذة زجاجية موحدة (`SidraGlassDialog` بخط Sidra Pro وRTL/LTR وزر `DESTRUCTIVE` زجاجي ياقوتي للتجاهل/الحذف وحركة ناعمة تحترم `reduceMotion`) — موثق في `screenshots_v8/05_v8_sidra_glass_dialog_unsaved.png`، وفحص آلي يضمن `raw_alert_dialogs = 0`.
+- **3. ترقية TV Studio والمطابقة لنفس الحالة (`CardStudioView.java`):**
+  - اختصار العنوان إلى **`محرر الشاشة`** / **`TV Studio`** وزر الحفظ إلى **`تطبيق`** / **`Apply`** في الوضع العمودي، وتكديس أزرار الشريط الجانبي الأفقي عموديًا لمنع أي قصّ (`03_studio_v8_landscape_sidebar.png`).
+  - **ملء شاشة حقيقي (`True Fullscreen`):** إخفاء الهيدر والشريط السفلي بالكامل وعرض زر عائم صغير (`إظهار الأدوات`) لتوسيع معاينة 16:9 عبر كامل الشاشة (`04_studio_v8_true_fullscreen.png`).
+  - **احترام لغة التلفزيون واتجاهه (`tvAr`) باستقلالية عن لغة الموبايل:** واجهة إنجليزية مع معاينة التلفزيون العربية الفعلية (`06_studio_v8_en_ui_ar_tv.png`).
+  - إضافة مقابض التحديد بالزوايا وخطوط المحاذاة أثناء السحب، وتخزين `StaticLayout` و`RectF` مسبقًا (صفر تخصيصات ذاكرة في `onDraw()`).
+  - **مقارنة مطابقة لنفس الحالة والخلفية:** `01_tv_actual_same_state.png` مقابل `04_studio_v8_true_fullscreen.png` (نفس خلفية الغروب الصحراوية، نفس الساعة والتاريخ والطقس وحالة الجهاز وكروت الصلاة والمصحف والأذكار وبطاقات الدوك الـ5).
+- **4. المكتبة والتجاوب الشامل (`LibraryScreen.java` + `MainActivity.java`):**
+  - إظهار جميع الـ **114 سورة** كاملة قابلة للتمرير والبحث (إزالة قيد 28 سورة)، وتوحيد مقاسات بطاقات القراء (`102×128dp`) بصورهم الحقيقية.
+  - التحقق البصري عبر مصفوفة المقاسات والخطوط: هاتف ضيق `320dp` (`10`)، هاتف قياسي `393dp` (`07`)، تابلت `800dp` بعمود وسطي (`11`)، تكبير خط `1.5x` (`12`) و`2.0x` (`13`) بصفر تداخل أو قصّ.
+- **5. الاختبارات والأداء النهائي (`emulator-5554` API 30 SwiftShader، بدون `screenrecord`):**
+  - `STATIC_CHECKS 380/380` | `UNIT_TESTS 2/2` | `INTEGRATION_TESTS 4/4` | **Live E2E Integration 7/7 PASS** (`unauth`, `pair`, `stale conflict`, `design save`, `prayer offset roundtrip`, `quran bookmark roundtrip`, `backup ZIP PK`) | `0 crashes`.
+  - الإقلاع البارد: `SIDRA Lite = 738ms` | `SIDRA = 775ms` | 100 تبديل تبويب (Release): الذاكرة `71.11 → 73.21 MB` (`+2.1 MB`) | `GPU P50 = 4ms`, `P90 = 13ms`, `P95 = 19ms` | `CPU+GPU P50 = 21ms`, `P95 = 42ms`.
+  - **حالة الجاهزية الإنتاجية (صريحة):** لا يُعلَن الإطلاق الإنتاجي النهائي قبل التحقق الميداني على `TV1` وهاتف فعلي بـ GPU عتادي لـ 60 FPS، واعتماد مفتاح التوقيع الإنتاجي ورابط `TV_RELEASE_URL`.

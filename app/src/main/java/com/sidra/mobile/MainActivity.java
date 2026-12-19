@@ -97,10 +97,12 @@ public final class MainActivity extends Activity implements AppController {
         mainScroll.setVerticalScrollBarEnabled(false);
         mainScroll.setClipToPadding(false);
         mainContent = new FrameLayout(this);
-        int hp = SidraTokens.dp(this, 16);
-        mainContent.setPadding(hp, SidraTokens.dp(this, 14), hp, SidraTokens.dp(this, 176));
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int hp = SidraTokens.dp(this, screenDp < 350 ? 12 : 16);
+        mainContent.setPadding(hp, SidraTokens.dp(this, 12), hp, SidraTokens.dp(this, 176));
+        int contentMaxW = screenDp >= 600 ? SidraTokens.dp(this, 640) : ViewGroup.LayoutParams.MATCH_PARENT;
         mainScroll.addView(mainContent, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            contentMaxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         shellColumn.addView(mainScroll, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -117,10 +119,11 @@ public final class MainActivity extends Activity implements AppController {
             ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 134), Gravity.BOTTOM));
 
         dockSlot = new FrameLayout(this);
+        int dockMaxW = screenDp >= 600 ? SidraTokens.dp(this, 520) : ViewGroup.LayoutParams.MATCH_PARENT;
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        int dm = SidraTokens.dp(this, 16);
-        dlp.setMargins(dm, 0, dm, SidraTokens.dp(this, 16));
+            dockMaxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int dm = SidraTokens.dp(this, screenDp < 350 ? 10 : 16);
+        dlp.setMargins(dm, 0, dm, SidraTokens.dp(this, 14));
         rootBg.addView(dockSlot, dlp);
 
         fullOverlay = new FrameLayout(this);

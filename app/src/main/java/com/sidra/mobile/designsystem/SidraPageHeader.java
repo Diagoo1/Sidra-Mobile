@@ -22,6 +22,7 @@ public final class SidraPageHeader extends LinearLayout {
         FrameLayout backBtn = new FrameLayout(ctx);
         backBtn.setClickable(true);
         backBtn.setFocusable(true);
+        backBtn.setContentDescription(theme.t("رجوع", "Back"));
         backBtn.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
         ImageView iv = new ImageView(ctx);
         int iSize = SidraTokens.dp(ctx, 20);
@@ -31,14 +32,16 @@ public final class SidraPageHeader extends LinearLayout {
         SidraMotion.attachPressScale(backBtn, theme);
 
         LayoutParams blp = new LayoutParams(bSize, bSize);
-        blp.setMarginEnd(SidraTokens.dp(ctx, 14));
+        blp.setMarginEnd(SidraTokens.dp(ctx, 12));
         addView(backBtn, blp);
 
         TextView tv = new TextView(ctx);
         tv.setText(title);
         tv.setTextColor(SidraTokens.INK);
-        tv.setTextSize(18f);
+        tv.setTextSize(17.5f);
         tv.setTypeface(theme.bold());
+        tv.setMaxLines(1);
+        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tv.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         addView(tv, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
     }

@@ -121,8 +121,8 @@ public final class SidraGlassDock extends FrameLayout {
         this.activeIdx = Math.max(0, Math.min(3, idx));
         for (int i = 0; i < 4; i++) {
             boolean on = (i == activeIdx);
-            icons[i].setImageDrawable(SidraIcons.get(getContext(), on ? DUO_ICONS[i] : REG_ICONS[i], on ? theme.accent() : SidraTokens.INK_2));
-            labels[i].setTextColor(on ? SidraTokens.INK : SidraTokens.INK_2);
+            icons[i].setImageDrawable(SidraIcons.get(getContext(), on ? DUO_ICONS[i] : REG_ICONS[i], on ? 0xFFFFFFFF : SidraTokens.INK_2));
+            labels[i].setTextColor(on ? 0xFFFFFFFF : SidraTokens.INK_2);
             labels[i].setTypeface(on ? theme.bold() : theme.semibold());
         }
         positionLens(animate);

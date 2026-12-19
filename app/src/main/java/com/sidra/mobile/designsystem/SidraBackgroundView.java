@@ -15,6 +15,7 @@ public final class SidraBackgroundView extends FrameLayout {
         super(ctx);
         setWillNotDraw(false);
         setBackgroundColor(SidraTokens.BG_BASE);
+        setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
     @Override

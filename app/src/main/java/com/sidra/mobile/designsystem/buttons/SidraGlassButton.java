@@ -53,4 +53,18 @@ public final class SidraGlassButton extends LinearLayout {
     public void setLabel(String text) {
         labelTv.setText(text);
     }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        if (getBackground() instanceof SidraGlassDrawable) {
+            ((SidraGlassDrawable) getBackground()).setDisabledState(!enabled);
+        }
+        labelTv.setAlpha(enabled ? 1f : 0.48f);
+    }
+
+    public void setLoading(boolean loading, String loadingText) {
+        setEnabled(!loading);
+        if (loading && loadingText != null) labelTv.setText(loadingText);
+    }
 }

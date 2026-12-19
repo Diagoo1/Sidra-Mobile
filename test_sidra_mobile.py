@@ -42,6 +42,7 @@ for root_dir in (JAVA_MAIN, JAVA_LITE, JAVA_FULL):
                 s_check('"BUY"' not in src and '"FREE"' not in src, f"Legacy FREE/BUY UI label found in {f}")
                 s_check('"FULL"' not in src, f"Primary SIDRA must not display FULL badge in {f}")
                 s_check("com.sidra.mobile.buy" not in src, f"Legacy .buy package ID found in {f}")
+                s_check("AlertDialog.Builder" not in src and "import android.app.AlertDialog" not in src, f"Raw Android AlertDialog found in {f}; use SidraGlassDialog instead")
                 if root_dir == JAVA_MAIN:
                     s_check('openFd("tv.bin")' not in src, f"Shared main must not directly read tv.bin: {f}")
 
