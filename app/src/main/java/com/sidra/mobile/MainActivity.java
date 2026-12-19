@@ -30,6 +30,7 @@ import com.sidra.mobile.designsystem.navigation.SidraGlassDock;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 import com.sidra.mobile.features.addons.AddonsScreen;
+import com.sidra.mobile.features.floating.FloatingCardsScreen;
 import com.sidra.mobile.features.home.HomeConfigScreen;
 import com.sidra.mobile.features.home.HomeScreen;
 import com.sidra.mobile.features.library.LibraryScreen;
@@ -274,7 +275,7 @@ public final class MainActivity extends Activity implements AppController {
         top.addView(chip);
         topBarSlot.addView(top);
 
-        // Floating Liquid Glass Bottom Dock
+        // Floating Liquid Glass Bottom Dock (centered & width-capped on Tablet/Landscape)
         dockSlot.removeAllViews();
         dock = new SidraGlassDock(this, theme, idx -> {
             currentTab = idx;
@@ -282,7 +283,12 @@ public final class MainActivity extends Activity implements AppController {
             renderCurrentScreen();
         });
         dock.setActive(currentTab, false);
-        dockSlot.addView(dock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int dockW = screenDp >= 600 ? SidraTokens.dp(this, 520) : ViewGroup.LayoutParams.MATCH_PARENT;
+        dockSlot.addView(dock, new FrameLayout.LayoutParams(dockW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        dockSlot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((b - t) != (ob - ot)) updateScrollBottomClearance();
+        });
         dockSlot.post(this::updateScrollBottomClearance);
     }
 
@@ -301,6 +307,7 @@ public final class MainActivity extends Activity implements AppController {
             else if ("scenes_cfg".equals(currentSub)) screen = ScenesScreen.create(this, this);
             else if ("saver_cfg".equals(currentSub)) screen = SaverScreen.create(this, this);
             else if ("prayer_cfg".equals(currentSub)) screen = PrayerScreen.create(this, this);
+            else if ("floating_cfg".equals(currentSub)) screen = FloatingCardsScreen.create(this, this);
             else if ("set_accent".equals(currentSub)) screen = SettingsScreen.createAccent(this, this);
             else if ("set_lang".equals(currentSub)) screen = SettingsScreen.createLanguage(this, this);
             else if ("set_addons".equals(currentSub)) screen = AddonsScreen.create(this, this);
@@ -324,7 +331,10 @@ public final class MainActivity extends Activity implements AppController {
             for (int i = 0; i < tabCache.length; i++) {
                 if (tabCache[i] != null) {
                     int want = (i == t) ? View.VISIBLE : View.GONE;
-                    if (tabCache[i].getVisibility() != want) tabCache[i].setVisibility(want);
+                    if (tabCache[i].getVisibility() != want) {
+                        if (want == View.GONE) tabCache[i].animate().cancel();
+                        tabCache[i].setVisibility(want);
+                    }
                 }
             }
             screen = tabCache[t];
@@ -585,6 +595,7 @@ public final class MainActivity extends Activity implements AppController {
 
     @Override
     protected void onDestroy() {
+        if (toastHelper != null) toastHelper.clear();
         api.shutdown();
         assetLoader.shutdown();
         super.onDestroy();

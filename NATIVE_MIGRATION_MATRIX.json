@@ -1,12 +1,13 @@
 {
-  "migration_version": "1.0.0-v10-serene-liquid-glass-parity-and-responsive",
+  "migration_version": "1.0.0-v11-rc-unified-preview-and-floating-cards",
   "branch": "feat/java-native-migration",
   "baseline_tag": "v0.11-webview-baseline",
+  "release_candidate_status": "LOCAL_RC_READY_PENDING_HARDWARE_AND_OWNER_SIGNING",
   "production_readiness_declared": false,
-  "production_readiness_note": "All locally actionable V10 work is implemented, built, and verified on emulator: Serene Liquid Glass V10, compact Home with live Miniature TV Preview & full Favorites strip, equal-height responsive layouts across 320dp/360dp/393dp/600dp/800dp and 1.0x/1.3x/1.5x/2.0x font scales in AR RTL & EN LTR, synchronized TV vs Studio numerical SSIM/MAE parity, executor lifecycle crash fix (0 crashes across live config changes), Dock HW layer + VectorDrawable ConstantState cache, and all 5 APKs + 2 AABs. Final production release remains pending physical phone + TV1 verification (hardware GPU 60 FPS, LAN mDNS/ADB, multi-API 28/34), owner production signing, and an approved TV_RELEASE_URL.",
+  "production_readiness_note": "All locally actionable V11 Release Candidate items are implemented, clean-built, and verified on API 30 emulator: Final UI Polish (tighter Home rhythm, compact/tablet centered Dock, bottom-sheet WindowInsets, long app label wrapping), Unified 16:9 TV Preview (TvSceneState + TvSceneCanvasView shared across Home, Studio & Floating Cards in Normal/Depth/Custom), complete native SIDRA Floating Cards system on TV 0.17.3 + Mobile interactive editor (8 card types, Composite, 5 schedules, OLED shift/hide/dim, optional UsageStatsManager app rules, Backup ZIP persistence, clean disable teardown), zero-leak lifecycle fixes (OnboardingView/SidraGlassSwitch/SidraToast), 1,000-switch zero-leak benchmark (-2.43 MB PSS delta, 0 crashes), and 7 RC packages (Lite 719 KB < 1 MB). Explicitly NOT tested locally: 1-hour continuous soak test, 1080p/4K hardware video playback with Floating Cards, physical 60Hz GPU P95 <= 16.67ms, Android API levels other than installed API 30, physical LAN TV1, and owner production signing/publish.",
   "official_application_identity": {
     "semver": "1.0.0",
-    "version_code": 18,
+    "version_code": 19,
     "debug_suffix": ".debug",
     "tv_package_id_unchanged": "com.sidra.tv",
     "production_signed": false,
@@ -19,14 +20,14 @@
       "app_name_ar": "سدرة",
       "badge": "",
       "release_apk": "dist/SIDRA-Mobile.apk",
-      "release_bytes": 36037378,
-      "release_sha256": "c047a633f7eb8fcea10c88ef99e7286ef5e10bf5e5e3209ac5b452c102484abf",
+      "release_bytes": 36093286,
+      "release_sha256": "ee01e2f36640ad2bd344840c5e5ae2b1c8433a0026571ce259068c8348e7cb07",
       "debug_apk": "dist/SIDRA-Mobile-debug.apk",
-      "debug_bytes": 36290692,
-      "debug_sha256": "843d122a5e087257d1c5c6c39f0c695307936e21a77ceab2392117b6c5a6a922",
+      "debug_bytes": 36367924,
+      "debug_sha256": "b3074c9fc42d601a6664e2cd0ab0138d340bfd23d533dc3b9c29295c86f01bdc",
       "release_aab": "app/build/outputs/bundle/fullRelease/app-full-release.aab",
-      "release_aab_bytes": 34416007,
-      "release_aab_sha256": "37709c1ba30dcdf010370abb34d0e3e4aa650c94d644ed829c765e876a8511d0"
+      "release_aab_bytes": 34467921,
+      "release_aab_sha256": "dd99074f4d662918cf68c46c4d852b0b8c3cf994d72928acc4b775bfa77e59eb"
     },
     "sidra_lite": {
       "application_id": "com.sidra.mobile.lite",
@@ -35,23 +36,25 @@
       "app_name_ar": "سدرة لايت",
       "badge": "LITE",
       "release_apk": "dist/SIDRA-Mobile-Lite.apk",
-      "release_bytes": 678575,
-      "release_sha256": "5ea1f0d7ec3ed009f18d072a76888eb766e8aa66c9bcbbe3fafdba682b41abf5",
+      "release_bytes": 719163,
+      "release_sha256": "0ea455befca0a1339e584a914f61dd25a5442a64f1e51e306a687a626832e257",
       "debug_apk": "dist/SIDRA-Mobile-Lite-debug.apk",
-      "debug_bytes": 937389,
-      "debug_sha256": "0c5529fc14164594c62f4610b0f6febd8fb7920881767c2cfae5438fd79b6d63",
+      "debug_bytes": 999309,
+      "debug_sha256": "d8fcded8c3693769066084dece41a628b62a258ce5d27991ce0a6e5331cdbad0",
       "release_aab": "app/build/outputs/bundle/liteRelease/app-lite-release.aab",
-      "release_aab_bytes": 609485,
-      "release_aab_sha256": "103674b6e8767a68fa9229c700984895695f9009d2edb47015f6b0ded93b4a9d"
+      "release_aab_bytes": 644897,
+      "release_aab_sha256": "824cf2c401cce59fb6de2fbbf6b2bf338caefb15e390fbd3e8095600ffd0259d"
     },
     "tv_compatible_package": {
       "package_id": "com.sidra.tv",
       "apk": "dist/SIDRA-TV-compatible-release.apk",
-      "bytes": 35358025,
-      "version_name": "0.17.2-mobile-preview",
-      "version_code": 1702,
+      "bytes": 35373345,
+      "version_name": "0.17.3-mobile-preview",
+      "version_code": 1703,
+      "protocol_version": 4,
       "scene_snapshot_v": 2,
-      "sha256": "36188b3ce87de1cc3dd62e1f6f2fed382d61252986c5f4100c0f1770798d1343"
+      "floating_cards_supported": true,
+      "sha256": "efeda75513af23f139229bbf736e43bc2b128eb1d7be322aef235b91ebb81d0f"
     }
   },
   "synchronized_tv_parity_numerical_v10": {
@@ -71,57 +74,63 @@
       "Compact floating Show-Tools pill at bottom-right edge outside critical TV content"
     ]
   },
-  "verification_and_benchmarks_v10": {
-    "STATIC_CHECKS": { "pass": 392, "fail": 0, "java_classes": 49, "vector_drawables": 46, "raw_alert_dialogs": 0 },
+  "verification_and_benchmarks_v11_rc": {
+    "STATIC_CHECKS": { "pass": 413, "fail": 0, "java_classes": 52, "vector_drawables": 46, "raw_alert_dialogs": 0 },
     "UNIT_TESTS": { "pass": 2, "fail": 0 },
     "INTEGRATION_TESTS": { "pass": 4, "fail": 0 },
     "SIGNING_BADGING": { "pass": 17, "fail": 0 },
-    "live_authenticated_tv_api_e2e_v10": {
+    "live_authenticated_tv_api_e2e_v11": {
       "unauth_rejected": true,
       "pin_extracted_via_tv_control_layer": true,
       "pair_ok": true,
       "scene_snapshot_v2": true,
-      "live_cards_captured": true,
-      "apps_ok": true,
-      "apps_count": 24,
-      "stations_ok": true,
-      "sound_read_ok": true,
-      "remote_key_ok": true,
-      "design_owner_unlock_and_relock": true,
+      "floating_default_off": true,
+      "floating_first_enable_1_card": true,
+      "floating_3_cards_composite_and_cap_enforced": true,
+      "floating_on_demand_hide_and_show": true,
+      "floating_included_in_backup_zip": true,
+      "backup_zip_bytes": 1129,
+      "floating_clean_teardown_on_disable": true,
+      "tv_floating_pss_kb": { "before": 61503, "1_card": 62574, "3_cards": 67167, "after_disable": 65886 },
       "design_stale_conflict_rejected": true,
-      "design_save_and_restore_confirmed": true,
-      "prayer_offset_roundtrip_confirmed": true,
-      "quran_theme_roundtrip_confirmed": true,
-      "backup_payload_when_unlocked_bytes": 638,
-      "backup_admin_gate_relocked": true
+      "design_save_ok": true,
+      "tv_restart_auto_relocked_design_gate": true,
+      "cards_order_restored": true,
+      "prayer_roundtrip": true,
+      "quran_roundtrip": true,
+      "scenes_roundtrip": true,
+      "remote_apps_stations_sound_key": true
     },
-    "performance_v10_vs_v9_no_screenrecord_swiftshader": {
-      "cold_start_ms": { "sidra_lite": 945, "sidra_primary": 950 },
-      "100_tab_switches": {
-        "total_frames": 1300,
-        "gpu_p50_ms": 3,
-        "gpu_p50_v9_ms": 3,
-        "gpu_p90_ms": 11,
-        "gpu_p90_v9_ms": 10,
-        "gpu_p95_ms": 13,
-        "gpu_p95_v9_ms": 13,
-        "cpu_gpu_p50_ms": 17,
-        "cpu_gpu_p50_v9_ms": 18,
-        "cpu_gpu_p90_ms": 19,
-        "cpu_gpu_p90_v9_ms": 23,
-        "cpu_gpu_p95_ms": 20,
-        "cpu_gpu_p95_v9_ms": 28,
-        "cpu_gpu_p99_ms": 32,
-        "cpu_gpu_p99_v9_ms": 57,
-        "pss_after_100_mb": 69.61,
-        "pss_after_100_v9_mb": 71.36,
+    "performance_v11_rc_no_screenrecord_swiftshader_api30": {
+      "cold_start_ms": { "sidra_lite": 903, "sidra_primary": 923 },
+      "100_tab_switches": { "total_frames": 1206, "cpu_gpu_p50_ms": 22, "cpu_gpu_p90_ms": 34, "cpu_gpu_p95_ms": 40, "cpu_gpu_p99_ms": 48, "gpu_p50_ms": 4, "gpu_p90_ms": 6, "gpu_p95_ms": 13, "pss_kb": 81162 },
+      "1000_tab_switches_leak_stress": {
+        "total_frames": 12781,
+        "cpu_gpu_p50_ms": 18,
+        "cpu_gpu_p90_ms": 25,
+        "cpu_gpu_p95_ms": 31,
+        "cpu_gpu_p99_ms": 40,
+        "gpu_p50_ms": 4,
+        "gpu_p90_ms": 6,
+        "gpu_p95_ms": 12,
+        "pss_0_kb": 84807,
+        "pss_100_kb": 81162,
+        "pss_500_kb": 82264,
+        "pss_1000_kb": 78677,
+        "pss_delta_100_to_1000_kb": -2485,
+        "views": 495,
         "webviews": 0,
-        "fatal_crashes": false,
-        "environment_note": "Measured on API 30 software SwiftShader emulator without screenrecord across 100 connected 4-tab dock switches. V10 beats V9 across every CPU+GPU percentile (P50 18->17ms, P90 23->19ms -17.4%, P95 28->20ms -28.6%, P99 57->32ms -43.9%) and lowers PSS (71.36->69.61 MB, -1.75 MB) with 0 crashes. True 16.67ms 60Hz hardware GPU verification requires a physical phone."
-      }
+        "crashes": 0
+      },
+      "not_tested_locally": [
+        "1-hour continuous soak test (not executed within single interactive turn)",
+        "1080p / 4K hardware video playback with Floating Cards active on physical TV",
+        "Hardware 60Hz GPU P95 <= 16.67ms verification (emulator runs software SwiftShader)",
+        "Android API levels other than installed API 30 image (Android 9 / 12-15)"
+      ]
     },
-    "screenshots_dir": "screenshots_v10/",
-    "videos_dir": "videos_v10/"
+    "screenshots_dir": "screenshots_v11/",
+    "videos_dir": "videos_v11/"
   },
   "functional_parity_audit_5tier": [
     {
@@ -183,6 +192,18 @@
       "domain": "Hardware GPU 60Hz & Multi-API",
       "classification": "BLOCKED_BY_EXTERNAL_ENVIRONMENT",
       "evidence": "Host environment runs API 30 software SwiftShader emulator only; true 16.67ms 60Hz hardware GPU and Android 9/12-15 device checks require physical hardware"
+    },
+    {
+      "id": "floating_cards.tv_overlay_engine_and_mobile_editor",
+      "domain": "SIDRA Floating Cards",
+      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
+      "evidence": "TV FloatingCardsConfig + FloatingCardsService (TYPE_APPLICATION_OVERLAY, FLAG_NOT_FOCUSABLE|FLAG_NOT_TOUCHABLE, 8 card types incl. Composite, 5 schedules, OLED pixel-shift/rest-hide/dim, optional UsageStatsManager app rules, Backup.java atomic ZIP integration, default OFF, max 3 cards, clean stopSelf teardown) + SettingsActivity page + PhoneControl domain=floating + Mobile FloatingCardsScreen draggable 16:9 editor; live E2E verified on emulator (01, 02, 05)"
+    },
+    {
+      "id": "preview.unified_tv_scene_canvas_home_studio_floating",
+      "domain": "Unified 16:9 TV Preview",
+      "classification": "IMPLEMENTED_AND_VERIFIED_ON_EMULATOR",
+      "evidence": "Single shared TvSceneState + TvSceneCanvasView (1280x720 exact 16:9, hardware ViewOutlineProvider clip, Normal + Depth + Custom 11-Card Studio, live backdrop, real TV dock icons & sampled tints) drives HomeScreen, CardStudioView & FloatingCardsScreen identically (04, 05, 06, 07, 13, 14)"
     },
     {
       "id": "release.production_signing_play_publish_and_tv_url",

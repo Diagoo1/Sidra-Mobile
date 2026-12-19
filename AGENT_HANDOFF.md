@@ -767,3 +767,37 @@
     - `app-lite-release.aab`: `609,485 B` · `SHA-256: 103674b6e8767a68fa9229c700984895695f9009d2edb47015f6b0ded93b4a9d`
   - **المخرجات:** `screenshots_v10/` (18 لقطة مُعايَنة بصريًا) و`videos_v10/` (`v10_glass_home_remote_demo.mp4` و`v10_studio_parity_demo.mp4`).
   - **العوائق الخارجية وبنود الموافقة:** `TV1` غير متصل؛ المحاكي المتاح برمجي API 30 دون GPU عتادي 60Hz؛ التوقيع الإنتاجي ورابط `TV_RELEASE_URL` والنشر بانتظار موافقة صاحب المشروع.
+
+---
+
+## دفعة 2026-12-19 — Sidra V11 Release Candidate (Final UI Polish + Unified 16:9 TV Preview + SIDRA Floating Cards + 1,000-Switch Zero-Leak Stability)
+
+- **الفرع:** `feat/java-native-migration` (استكمالًا من `f0da2b9`، Java Native 100% + Native Canvas، `versionCode = 19`، `versionName = 1.0.0`، `com.sidra.tv 0.17.3-mobile-preview` `vc = 1703`).
+- **1. التحسينات البصرية النهائية والاستقرار (`HomeScreen.java`, `SidraGlassDock.java`, `MainActivity.java`, `SidraBottomSheet.java`, `OnboardingView.java`, `SidraGlassSwitch.java`, `SidraToast.java`):**
+  - تقليص المسافات الرأسية الزائدة في الرئيسية وتحسين التفاف أسماء التطبيقات المفضلة الطويلة (`82dp` × سطرين).
+  - توسيط الدوك وتحديد عرضه عند `520dp` على التابلت (`≥ 600dp`) وتقليل سماكته على الشاشات الضيقة (`< 350dp`) والأفقية، مع مستمع `OnLayoutChangeListener` و`WindowInsets` في `MainActivity` و`SidraBottomSheet` لمنع حجب أي عنصر سفلي حتى `2.0x`.
+  - إغلاق تسربات الخيوط والمحركات في `OnboardingView` (`installExec.shutdownNow()` + `main.removeCallbacksAndMessages(null)`)، و`SidraGlassSwitch` (`onDetachedFromWindow`)، و`SidraToast` (`clear()` في `onDestroy`)، وإلغاء حركات التبويبات المخفية عند `View.GONE`.
+- **2. توحيد محرك معاينة التلفزيون 16:9 (`TvSceneState.java` + `TvSceneCanvasView.java`):**
+  - استبدال `MiniTvPreviewView` التقريبي والـ`TvPreviewCanvas` المكرر بمحرك واحد مشترك 16:9 (`1280×720`) يقود **الرئيسية** و**محرر الشاشة (Normal + Depth + 11-Card Studio)** و**محرر الكروت العائمة** بنفس التخطيط والبيانات الحية وأيقونات الدوك وألوانها المستخلصة (`04`, `05`, `06`, `07`, `13`, `14`).
+- **3. منظومة الكروت العائمة — SIDRA Floating Cards (تلفزيون + موبايل):**
+  - **جانب التلفزيون (`D:\TV\mobile-tv-preview`):** `FloatingCardsConfig.java` (محفوظة في `sidra_device` فتدخل تلقائيًا في النسخ الاحتياطي والاستعادة الذرية في `Backup.java`)، `FloatingCardsService.java` عبر `WindowManager + TYPE_APPLICATION_OVERLAY` بعلامات `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE | FLAG_NOT_TOUCH_MODAL | FLAG_LAYOUT_IN_SCREEN` (لا تعترض الريموت أو اللمس أو الصوت أو الفيديو، بدون Root أو Accessibility أو WakeLock دائم أو تحديث 60fps)، تدعم الأنواع الـ8 (الصلاة القادمة، مواقيت الصلاة، الساعة والتاريخ، الأذكار والآيات، الطقس، حالة الجهاز، النص المخصص، الكارت المركّب)، وأنماط الظهور الـ5 (دائم، قبل الصلاة، دوري، مجدول، عند الطلب)، وحماية OLED (تحريك طفيف ±4dp، إخفاء دوري 25ث، تعتيم سطوع)، وقواعد التطبيقات الاختيارية عبر `UsageStatsManager` الرسمي، وتعطيل افتراضي + كارت واحد عند التفعيل الأول + حد أقصى 3 كروت + إزالة فورية للنوافذ وإيقاف الخدمة عند التعطيل، مع صفحة إعدادات كاملة في `SettingsActivity` ومسار API كامل `domain=floating` في `PhoneControl`.
+  - **جانب الموبايل (`FloatingCardsScreen.java`):** محرر تفاعلي متكامل فوق المعاينة الموحدة 16:9 (سحب الكروت مباشرة، 1–3 كروت، كل الأنواع والمركّب، الموضع والحجم والشفافية والخط والألوان والخلفية والمسافات، أنماط الظهور، حماية OLED، قواعد التطبيقات، الإظهار/الإخفاء عند الطلب، تراجع، حفظ ومزامنة، وإعادة ضبط).
+- **4. نتائج الاختبارات الحية والأداء (API 30 SwiftShader، بدون `screenrecord`):**
+  - `test_sidra_mobile.py`: **436/436 PASS** (`STATIC_CHECKS 413/413` · `UNIT_TESTS 2/2` · `INTEGRATION_TESTS 4/4` · `SIGNING_BADGING 17/17`).
+  - **الاختبار الحي المصادق عليه للكروت العائمة والتلفزيون:** تعطيل افتراضي مؤكد (`active_windows=0`) ← تفعيل أول بكارت واحد (`+1.05 MB` PSS فقط على التلفزيون، `01_tv_floating_card_live.png`) ← 3 كروت مع مركّب ونص مخصص وتطبيق حد 3 كروت مع تعتيم OLED 85% (`02_tv_floating_3cards_composite.png`) ← إخفاء وإظهار عند الطلب ← التحقق من وجود `floating_cards_v1` داخل ملف `Sidra-backup.zip` (`1,129 B`) ← إيقاف نظيف (`service_running=false`, `active_windows=0`) ← رفض تعارض نسخة `/api/design` (`stale: true`) ← جولات حفظ واستعادة حية للصلاة والقرآن والمشاهد والريموت.
+  - **اختبار الأداء والإجهاد (100 و1000 تبديل تبويب متصل):**
+    - الإقلاع البارد: `Sidra Lite = 903ms` · `Sidra = 923ms`.
+    - **1,000 تبديل متتالٍ (`12,781` إطار):** `CPU+GPU P50 = 18ms | P90 = 25ms | P95 = 31ms | P99 = 40ms` · `GPU P50 = 4ms | P90 = 6ms | P95 = 12ms` · الذاكرة `PSS`: `84,807 → 81,162 (100) → 82,264 (500) → 78,677 KB (1000)` (`delta = -2,485 KB` — **صفر تسرب وصفر أعطال**، `WebViews = 0`).
+- **5. حزم V11 Release Candidate النهائية وبصمات SHA-256 (⚠️ موقّعة بـ Debug Keystore محلي للاختبار فقط — `IS_PRODUCTION_SIGNED = false`):**
+  - `SIDRA-Mobile.apk`: `36,093,286 B` · `SHA-256: ee01e2f36640ad2bd344840c5e5ae2b1c8433a0026571ce259068c8348e7cb07`
+  - `SIDRA-Mobile-Lite.apk`: **`719,163 B` (< 1 MB)** · `SHA-256: 0ea455befca0a1339e584a914f61dd25a5442a64f1e51e306a687a626832e257`
+  - `SIDRA-Mobile-debug.apk`: `36,367,924 B` · `SHA-256: b3074c9fc42d601a6664e2cd0ab0138d340bfd23d533dc3b9c29295c86f01bdc`
+  - `SIDRA-Mobile-Lite-debug.apk`: `999,309 B` · `SHA-256: d8fcded8c3693769066084dece41a628b62a258ce5d27991ce0a6e5331cdbad0`
+  - `SIDRA-TV-compatible-release.apk`: `35,373,345 B` (`0.17.3-mobile-preview`, `vc=1703`) · `SHA-256: efeda75513af23f139229bbf736e43bc2b128eb1d7be322aef235b91ebb81d0f`
+  - `app-full-release.aab`: `34,467,921 B` · `SHA-256: dd99074f4d662918cf68c46c4d852b0b8c3cf994d72928acc4b775bfa77e59eb`
+  - `app-lite-release.aab`: `644,897 B` · `SHA-256: 824cf2c401cce59fb6de2fbbf6b2bf338caefb15e390fbd3e8095600ffd0259d`
+- **6. ما لم يُختبر فعليًا محليًا (بشفافية تامة):**
+  - اختبار التشغيل الممتد لساعة كاملة (1-hour continuous soak).
+  - اختبار الكروت العائمة أثناء تشغيل فيديو 1080p و4K فعلي على تلفزيون عتادي (`TV1` غير متصل).
+  - قياس هدف `P95 ≤ 16.67ms` على GPU عتادي 60Hz (المحاكي المتاح برمجي SwiftShader API 30 فقط دون صور Android 9/12–15).
+  - التوقيع الإنتاجي (Release Keystore / Play App Signing)، ورابط `TV_RELEASE_URL`، والدفع إلى GitHub أو النشر على Google Play (بانتظار موافقة صاحب المشروع).

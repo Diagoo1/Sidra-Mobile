@@ -54,4 +54,9 @@ public final class SidraToast {
             .withEndAction(() -> view.setVisibility(TextView.GONE)).start();
         handler.postDelayed(hideTask, 2300);
     }
+
+    public void clear() {
+        handler.removeCallbacksAndMessages(null);
+        if (view != null) view.animate().cancel();
+    }
 }

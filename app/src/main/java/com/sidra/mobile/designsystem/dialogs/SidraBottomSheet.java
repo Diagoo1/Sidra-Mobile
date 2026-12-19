@@ -73,7 +73,23 @@ public final class SidraBottomSheet {
         ScrollView sc = new ScrollView(ctx);
         sc.setVerticalScrollBarEnabled(false);
         sc.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        sheet.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int maxContentH = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.72f);
+        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sheet.addView(sc, sclp);
+        sheet.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (sc.getHeight() > maxContentH) {
+                ViewGroup.LayoutParams lp = sc.getLayoutParams();
+                if (lp.height != maxContentH) {
+                    lp.height = maxContentH;
+                    sc.setLayoutParams(lp);
+                }
+            }
+        });
+        sheet.setOnApplyWindowInsetsListener((v, insets) -> {
+            int nav = insets.getSystemWindowInsetBottom();
+            v.setPadding(pad, SidraTokens.dp(ctx, 12), pad, SidraTokens.dp(ctx, 24) + nav);
+            return insets;
+        });
 
         dlg.setContentView(sheet);
         Window w = dlg.getWindow();

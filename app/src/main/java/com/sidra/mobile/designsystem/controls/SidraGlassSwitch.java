@@ -88,6 +88,12 @@ public final class SidraGlassSwitch extends View {
     public boolean isChecked() { return checked; }
 
     @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (slideAnim != null) { slideAnim.cancel(); slideAnim = null; }
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         float w = getWidth(), h = getHeight();
         float r = h * 0.5f;

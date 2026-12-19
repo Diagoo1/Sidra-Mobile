@@ -33,15 +33,19 @@ public final class SidraGlassDock extends FrameLayout {
     public SidraGlassDock(Context ctx, SidraTheme theme, OnTabSelected listener) {
         super(ctx);
         this.theme = theme;
-        int pad = SidraTokens.dp(ctx, 6);
+        float dens = ctx.getResources().getDisplayMetrics().density;
+        int wDp = Math.round(ctx.getResources().getDisplayMetrics().widthPixels / dens);
+        int hDp = Math.round(ctx.getResources().getDisplayMetrics().heightPixels / dens);
+        boolean compactDock = wDp < 350 || hDp < 480;
+        int pad = SidraTokens.dp(ctx, compactDock ? 4 : 6);
         setPadding(pad, pad, pad, pad);
         setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.DOCK, theme.accent(), SidraTokens.R_DOCK));
         setElevation(SidraTokens.dpf(ctx, 14));
 
         lens = new View(ctx);
-        lens.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.LENS, theme.accent(), 24));
+        lens.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.LENS, theme.accent(), compactDock ? 20 : 24));
         lens.setLayerType(LAYER_TYPE_HARDWARE, null);
-        addView(lens, new LayoutParams(SidraTokens.dp(ctx, 80), SidraTokens.dp(ctx, 56), Gravity.LEFT | Gravity.CENTER_VERTICAL));
+        addView(lens, new LayoutParams(SidraTokens.dp(ctx, 80), SidraTokens.dp(ctx, compactDock ? 48 : 54), Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -56,7 +60,8 @@ public final class SidraGlassDock extends FrameLayout {
             android.util.TypedValue.COMPLEX_UNIT_SP, 12f, ctx.getResources().getDisplayMetrics()));
         android.graphics.Paint.FontMetrics fm = probePaint.getFontMetrics();
         int measuredLineH = (int) Math.ceil(fm.descent - fm.ascent);
-        int tabH = Math.max(SidraTokens.dp(ctx, 56), SidraTokens.dp(ctx, 22 + 4 + 16) + Math.min(measuredLineH, SidraTokens.dp(ctx, 26)));
+        int minTabH = SidraTokens.dp(ctx, compactDock ? 46 : 52);
+        int tabH = Math.max(minTabH, SidraTokens.dp(ctx, (compactDock ? 18 : 21) + 4 + (compactDock ? 12 : 14)) + Math.min(measuredLineH, SidraTokens.dp(ctx, 24)));
 
         for (int i = 0; i < 4; i++) {
             final int idx = i;

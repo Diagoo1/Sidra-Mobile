@@ -656,6 +656,8 @@ public final class OnboardingView extends LinearLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         stopJobs();
+        main.removeCallbacksAndMessages(null);
+        installExec.shutdownNow();
     }
 
     /* Native Canvas Miniature Sidra TV UI + Animated Phone-to-TV Connection Pulse (Zero onDraw allocations) */
