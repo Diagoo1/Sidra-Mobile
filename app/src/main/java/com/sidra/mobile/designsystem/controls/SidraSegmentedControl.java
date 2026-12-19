@@ -19,11 +19,14 @@ public final class SidraSegmentedControl extends LinearLayout {
         setPadding(pad, pad, pad, pad);
         setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.TRACK, theme.accent(), SidraTokens.R_MD));
 
+        final TextView[] pills = new TextView[options.length];
         for (int i = 0; i < options.length; i++) {
+            final int idx = i;
             String val = options[i][0];
             String label = options[i][1];
             boolean on = String.valueOf(currentVal).equals(String.valueOf(val));
             TextView btn = new TextView(ctx);
+            pills[i] = btn;
             btn.setText(label);
             btn.setGravity(Gravity.CENTER);
             btn.setTextSize(13f);
@@ -37,7 +40,17 @@ public final class SidraSegmentedControl extends LinearLayout {
             }
             LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) lp.setMarginStart(SidraTokens.dp(ctx, 4));
-            btn.setOnClickListener(v -> { if (listener != null) listener.onPick(val); });
+            btn.setOnClickListener(v -> {
+                for (int j = 0; j < pills.length; j++) {
+                    boolean active = (j == idx);
+                    pills[j].setTypeface(active ? theme.bold() : theme.semibold());
+                    pills[j].setTextColor(active ? SidraTokens.INK : SidraTokens.INK_2);
+                    pills[j].setBackground(active
+                        ? new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.LENS, theme.accent(), 12)
+                        : null);
+                }
+                if (listener != null) listener.onPick(val);
+            });
             SidraMotion.attachPressScale(btn, theme);
             addView(btn, lp);
         }

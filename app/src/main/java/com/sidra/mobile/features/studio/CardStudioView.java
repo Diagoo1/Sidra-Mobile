@@ -80,13 +80,23 @@ public final class CardStudioView extends LinearLayout {
     private final Deque<Snapshot> undoStack = new ArrayDeque<>();
     private final Deque<Snapshot> redoStack = new ArrayDeque<>();
     private final TvPreviewCanvas previewCanvas;
+    private final android.widget.FrameLayout previewHolder;
+    private final ScrollView controlsScroll;
     private final LinearLayout controlsBox;
+    private final LinearLayout workspaceRow;
+    private final LinearLayout stickyApplyBar;
+    private final SidraGlassButton btnExitFullscreen;
 
     private int selectedIdx = 0;
     private boolean depthMode = false;
+    private boolean fullscreenPreview = false;
     private boolean showClock = true;
+    private boolean showDate = true;
     private boolean showGreeting = true;
     private boolean showDock = true;
+    private boolean showBanner = true;
+    private boolean showQuick = true;
+    private boolean showRecent = false;
     private String clockSize = "m";
     private int dockMax = 6;
     private boolean hasDraft = false;
@@ -103,42 +113,120 @@ public final class CardStudioView extends LinearLayout {
         this.theme = app.theme();
         setOrientation(VERTICAL);
         setLayoutDirection(theme.isArabic() ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
-        int pad = SidraTokens.dp(ctx, 16);
-        setPadding(pad, SidraTokens.dp(ctx, 12), pad, SidraTokens.dp(ctx, 16));
+        int pad = SidraTokens.dp(ctx, 14);
+        setPadding(pad, SidraTokens.dp(ctx, 10), pad, SidraTokens.dp(ctx, 12));
 
-        LayoutParams hlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 8);
-        addView(new SidraPageHeader(ctx, theme, theme.t("محرر شاشة التلفزيون", "Visual TV Card Studio"), v -> {
+        // Header + Draft Status Row
+        LinearLayout topRow = new LinearLayout(ctx);
+        topRow.setOrientation(HORIZONTAL);
+        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        SidraPageHeader hdr = new SidraPageHeader(ctx, theme, theme.t("محرر شاشة التلفزيون", "Visual TV Card Studio"), v -> {
             if (landscapeMode) { landscapeMode = false; app.setLandscape(false); }
             onClose.run();
-        }), hlp);
+        });
+        topRow.addView(hdr, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        LayoutParams tlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        tlp.bottomMargin = SidraTokens.dp(ctx, 6);
+        addView(topRow, tlp);
 
-        // Draft / Applying / Synced Status Pill
+        // Status Pill + Exit Fullscreen CTA
+        LinearLayout statusRow = new LinearLayout(ctx);
+        statusRow.setOrientation(HORIZONTAL);
+        statusRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         syncPill = new TextView(ctx);
         syncPill.setTextSize(11.5f);
         syncPill.setTypeface(theme.semibold());
         syncPill.setPadding(SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 5), SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 5));
-        LayoutParams splp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        splp.bottomMargin = SidraTokens.dp(ctx, 10);
-        addView(syncPill, splp);
-        updateSyncBadge();
+        statusRow.addView(syncPill, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+
+        btnExitFullscreen = new SidraGlassButton(ctx, theme, theme.t("إظهار الأدوات", "Show Controls"), "sliders_horizontal", false);
+        btnExitFullscreen.setMinimumHeight(SidraTokens.dp(ctx, 36));
+        btnExitFullscreen.setVisibility(GONE);
+        btnExitFullscreen.setOnClickListener(v -> { fullscreenPreview = false; applyWorkspaceLayout(); rebuildControls(); });
+        LayoutParams eflp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        eflp.setMarginStart(SidraTokens.dp(ctx, 10));
+        statusRow.addView(btnExitFullscreen, eflp);
+
+        LayoutParams splp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        splp.bottomMargin = SidraTokens.dp(ctx, 8);
+        addView(statusRow, splp);
 
         initDefaults();
 
+        // Independent Portrait / Side-by-Side Landscape Workspace Container
+        workspaceRow = new LinearLayout(ctx);
+        previewHolder = new android.widget.FrameLayout(ctx);
         previewCanvas = new TvPreviewCanvas(ctx);
-        LayoutParams plp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        plp.bottomMargin = SidraTokens.dp(ctx, 12);
-        addView(previewCanvas, plp);
+        previewHolder.addView(previewCanvas, new android.widget.FrameLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
 
-        ScrollView sc = new ScrollView(ctx);
-        sc.setVerticalScrollBarEnabled(false);
+        controlsScroll = new ScrollView(ctx);
+        controlsScroll.setVerticalScrollBarEnabled(false);
         controlsBox = new LinearLayout(ctx);
         controlsBox.setOrientation(VERTICAL);
-        sc.addView(controlsBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        addView(sc, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        controlsScroll.addView(controlsBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
+        workspaceRow.addView(previewHolder);
+        workspaceRow.addView(controlsScroll);
+        addView(workspaceRow, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Sticky Pinned Apply Bar (always visible when unsaved draft exists!)
+        stickyApplyBar = new LinearLayout(ctx);
+        stickyApplyBar.setOrientation(HORIZONTAL);
+        stickyApplyBar.setPadding(0, SidraTokens.dp(ctx, 8), 0, 0);
+        SidraGlassButton stickySave = new SidraGlassButton(ctx, theme,
+            theme.t("تطبيق التغييرات على التلفزيون", "Apply Changes to TV"), "check_bold", true);
+        stickySave.setOnClickListener(v -> saveToTv());
+        stickyApplyBar.addView(stickySave, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        stickyApplyBar.setVisibility(GONE);
+        addView(stickyApplyBar, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        landscapeMode = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        applyWorkspaceLayout();
+        updateSyncBadge();
         rebuildControls();
         loadFromTv();
+    }
+
+    public void onOrientationChanged(boolean isLandscape) {
+        this.landscapeMode = isLandscape;
+        applyWorkspaceLayout();
+        rebuildControls();
+    }
+
+    private void applyWorkspaceLayout() {
+        Context ctx = getContext();
+        btnExitFullscreen.setVisibility(fullscreenPreview ? VISIBLE : GONE);
+        if (fullscreenPreview) {
+            workspaceRow.setOrientation(VERTICAL);
+            controlsScroll.setVisibility(GONE);
+            LayoutParams plp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
+            previewHolder.setLayoutParams(plp);
+            previewCanvas.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, android.view.Gravity.CENTER));
+        } else if (landscapeMode) {
+            // Side-by-side Landscape Workspace: Exact locked 16:9 preview on start, controls beside it!
+            workspaceRow.setOrientation(HORIZONTAL);
+            controlsScroll.setVisibility(VISIBLE);
+            LayoutParams plp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1.32f);
+            plp.setMarginEnd(SidraTokens.dp(ctx, 14));
+            previewHolder.setLayoutParams(plp);
+            previewCanvas.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, android.view.Gravity.CENTER));
+            controlsScroll.setLayoutParams(new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        } else {
+            // Portrait Workspace: Exact locked 16:9 preview on top, controls below
+            workspaceRow.setOrientation(VERTICAL);
+            controlsScroll.setVisibility(VISIBLE);
+            LayoutParams plp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            plp.bottomMargin = SidraTokens.dp(ctx, 10);
+            previewHolder.setLayoutParams(plp);
+            previewCanvas.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+            controlsScroll.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        }
+        previewCanvas.requestLayout();
+        previewCanvas.invalidate();
     }
 
     private void initDefaults() {
@@ -168,6 +256,9 @@ public final class CardStudioView extends LinearLayout {
             syncPill.setTextColor(SidraTokens.SEM_OK);
         }
         syncPill.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+        if (stickyApplyBar != null) {
+            stickyApplyBar.setVisibility((hasDraft && app.isConnected() && !fullscreenPreview) ? VISIBLE : GONE);
+        }
     }
 
     private void pushUndo() {
@@ -201,8 +292,12 @@ public final class CardStudioView extends LinearLayout {
             if (vals != null) {
                 depthMode = !vals.optString("depth_home", "").isEmpty();
                 showClock = !"0".equals(vals.optString("show_clock", "1"));
+                showDate = !"0".equals(vals.optString("show_date", "1"));
                 showGreeting = !"0".equals(vals.optString("show_greeting", "1"));
                 showDock = !"0".equals(vals.optString("show_dock", "1"));
+                showBanner = !"0".equals(vals.optString("show_banner", "1"));
+                showQuick = !"0".equals(vals.optString("show_quick", "1"));
+                showRecent = "1".equals(vals.optString("show_recent", "0"));
                 int cs = 100;
                 try { cs = Integer.parseInt(vals.optString("home_clock_size", "100")); } catch (NumberFormatException ignored) {}
                 clockSize = cs <= 80 ? "s" : (cs >= 140 ? "l" : "m");
@@ -222,8 +317,9 @@ public final class CardStudioView extends LinearLayout {
             String clk = theme.isArabic() ? live.optString("clock", "") : live.optString("clock_en", live.optString("clock", ""));
             if (!clk.isEmpty()) liveClock = clk;
             liveGreeting = theme.isArabic() ? live.optString("greeting", "") : live.optString("greeting_en", live.optString("greeting", ""));
-            String g = live.optString("gregorian", ""), hj = live.optString("hijri", "");
-            liveDateLine = theme.isArabic() ? (g.isEmpty() ? hj : (hj.isEmpty() ? g : (g + " · " + hj))) : (hj.isEmpty() ? g : hj);
+            String g = theme.isArabic() ? live.optString("gregorian", "") : live.optString("gregorian_en", live.optString("gregorian", ""));
+            String hj = theme.isArabic() ? live.optString("hijri", "") : live.optString("hijri_en", live.optString("hijri", ""));
+            liveDateLine = g.isEmpty() ? hj : (hj.isEmpty() ? g : (g + " · " + hj));
 
             String nextAr = live.optString("next_prayer_ar", ""), nextEn = live.optString("next_prayer_en", "");
             String nextTAr = live.optString("next_prayer_time", "");
@@ -309,8 +405,12 @@ public final class CardStudioView extends LinearLayout {
             changes.put("home_clock_size", clkNum);
             changes.put("dock_count", String.valueOf(Math.max(4, Math.min(8, dockMax))));
             changes.put("show_clock", showClock ? "1" : "0");
+            changes.put("show_date", showDate ? "1" : "0");
             changes.put("show_greeting", showGreeting ? "1" : "0");
             changes.put("show_dock", showDock ? "1" : "0");
+            changes.put("show_banner", showBanner ? "1" : "0");
+            changes.put("show_quick", showQuick ? "1" : "0");
+            changes.put("show_recent", showRecent ? "1" : "0");
             for (CardSlot c : cards) {
                 changes.put("show_" + c.id, c.visible ? "1" : "0");
             }
@@ -370,29 +470,43 @@ public final class CardStudioView extends LinearLayout {
             app.toast(theme.t("تمت استعادة التصميم الافتراضي", "Reset to default layout"));
         });
         LayoutParams hp1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); hp1.setMarginEnd(SidraTokens.dp(ctx, 8));
-        LayoutParams hp2 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); hp2.setMarginEnd(SidraTokens.dp(ctx, 8));
         histBar.addView(bUndo, hp1);
-        histBar.addView(bRedo, hp2);
-        histBar.addView(bReset, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        addSpaced(ctx, controlsBox, histBar, 10);
+        histBar.addView(bRedo, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        addSpaced(ctx, controlsBox, histBar, 8);
 
-        // Landscape Fullscreen + Import Family Photo bar
+        // Landscape + Fullscreen Preview row (2 spacious buttons -> zero text clipping in Portrait or Landscape!)
         LinearLayout extraBar = new LinearLayout(ctx);
         extraBar.setOrientation(HORIZONTAL);
         SidraGlassButton bLand = new SidraGlassButton(ctx, theme,
-            landscapeMode ? theme.t("وضع عمودي", "Portrait") : theme.t("وضع أفقي 16:9", "Landscape 16:9"), "television", false);
+            landscapeMode ? theme.t("وضع عمودي", "Portrait") : theme.t("وضع أفقي", "Landscape"), "television", false);
         bLand.setOnClickListener(v -> {
             landscapeMode = !landscapeMode;
             app.setLandscape(landscapeMode);
+            applyWorkspaceLayout();
             rebuildControls();
         });
-        SidraGlassButton bPhoto = new SidraGlassButton(ctx, theme,
-            theme.t("استيراد صورة للبيت", "Import TV Photo"), "image", false);
-        bPhoto.setOnClickListener(v -> app.pickPhotoForTv());
+        SidraGlassButton bFull = new SidraGlassButton(ctx, theme,
+            theme.t("ملء الشاشة", "Fullscreen"), "sparkle", false);
+        bFull.setOnClickListener(v -> {
+            fullscreenPreview = !fullscreenPreview;
+            applyWorkspaceLayout();
+            rebuildControls();
+        });
         LayoutParams ep1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); ep1.setMarginEnd(SidraTokens.dp(ctx, 8));
         extraBar.addView(bLand, ep1);
-        extraBar.addView(bPhoto, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        addSpaced(ctx, controlsBox, extraBar, 12);
+        extraBar.addView(bFull, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        addSpaced(ctx, controlsBox, extraBar, 8);
+
+        // Import Family Photo + Reset Default row (2 spacious buttons -> zero clipping!)
+        LinearLayout utilBar = new LinearLayout(ctx);
+        utilBar.setOrientation(HORIZONTAL);
+        SidraGlassButton bPhoto = new SidraGlassButton(ctx, theme,
+            theme.t("صورة للبيت", "TV Photo"), "image", false);
+        bPhoto.setOnClickListener(v -> app.pickPhotoForTv());
+        LayoutParams up1 = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f); up1.setMarginEnd(SidraTokens.dp(ctx, 8));
+        utilBar.addView(bPhoto, up1);
+        utilBar.addView(bReset, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        addSpaced(ctx, controlsBox, utilBar, 12);
 
         // Selected Card Toolbar
         if (!cards.isEmpty()) {
@@ -465,13 +579,22 @@ public final class CardStudioView extends LinearLayout {
             new String[][]{{"5", "5"}, {"6", "6"}, {"7", "7"}, {"8", "8"}},
             val -> { pushUndo(); dockMax = Integer.parseInt(val); previewCanvas.invalidate(); rebuildControls(); }), 12);
 
-        // Screen Elements Visibility (Clock / Greeting / Dock)
-        addSpaced(ctx, controlsBox, com.sidra.mobile.designsystem.controls.SidraSettingsRow.toggle(ctx, theme, null,
-            theme.t("إظهار الساعة", "Show TV Clock"), "", showClock, v -> { showClock = !showClock; previewCanvas.invalidate(); rebuildControls(); }), 8);
-        addSpaced(ctx, controlsBox, com.sidra.mobile.designsystem.controls.SidraSettingsRow.toggle(ctx, theme, null,
-            theme.t("إظهار الترحيب والتاريخ", "Show Greeting & Date"), "", showGreeting, v -> { showGreeting = !showGreeting; previewCanvas.invalidate(); rebuildControls(); }), 8);
-        addSpaced(ctx, controlsBox, com.sidra.mobile.designsystem.controls.SidraSettingsRow.toggle(ctx, theme, null,
-            theme.t("إظهار شريط التطبيقات السفلي (الدوك)", "Show Bottom App Dock"), "", showDock, v -> { showDock = !showDock; previewCanvas.invalidate(); rebuildControls(); }), 14);
+        // All Real TV Home Screen Elements Visibility
+        controlsBox.addView(SidraSectionHeader.create(ctx, theme, theme.t("عناصر شاشة التلفزيون", "TV Screen Elements"), false));
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار الساعة", "Show TV Clock"), "", showClock, v -> { pushUndo(); showClock = !showClock; previewCanvas.invalidate(); rebuildControls(); }), 8);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار التاريخ الهجري والميلادي", "Show Date"), "", showDate, v -> { pushUndo(); showDate = !showDate; previewCanvas.invalidate(); rebuildControls(); }), 8);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار رسالة الترحيب", "Show Greeting"), "", showGreeting, v -> { pushUndo(); showGreeting = !showGreeting; previewCanvas.invalidate(); rebuildControls(); }), 8);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار شريط التطبيقات السفلي (الدوك)", "Show Bottom App Dock"), "", showDock, v -> { pushUndo(); showDock = !showDock; previewCanvas.invalidate(); rebuildControls(); }), 8);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار شريط الإشعارات والبنر", "Show Status Banner"), "", showBanner, v -> { pushUndo(); showBanner = !showBanner; rebuildControls(); }), 8);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار الاختصارات السريعة", "Show Quick Bar"), "", showQuick, v -> { pushUndo(); showQuick = !showQuick; rebuildControls(); }), 8);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, null,
+            theme.t("إظهار التطبيقات الأخيرة", "Show Recent Apps"), "", showRecent, v -> { pushUndo(); showRecent = !showRecent; rebuildControls(); }), 14);
 
         // Save CTA
         SidraGlassButton saveBtn = new SidraGlassButton(ctx, theme,
@@ -504,14 +627,23 @@ public final class CardStudioView extends LinearLayout {
             super(ctx);
             txt.setTypeface(theme.bold());
             txt.setTextAlign(Paint.Align.CENTER);
+            setFocusable(true);
+            setContentDescription(theme.t("معاينة تفاعلية لشاشة تلفزيون سِدرة بنسبة 16 إلى 9؛ اسحب لترتيب الكروت", "Interactive 16:9 Sidra TV screen preview; drag cards to reorder"));
         }
 
         @Override
         protected void onMeasure(int wSpec, int hSpec) {
-            int w = MeasureSpec.getSize(wSpec);
-            int maxH = landscapeMode ? SidraTokens.dp(getContext(), 280) : Math.round(w * 9f / 16f);
-            int h = Math.min(Math.round(w * 9f / 16f), maxH);
-            setMeasuredDimension(w, Math.max(SidraTokens.dp(getContext(), 160), h));
+            int availW = MeasureSpec.getSize(wSpec);
+            int availH = MeasureSpec.getSize(hSpec);
+            int hMode = MeasureSpec.getMode(hSpec);
+            int w = availW;
+            int h = Math.round(w * 9f / 16f);
+            // Strictly enforce true 16:9 aspect ratio in BOTH Portrait and Landscape (zero 4:1 stretching!)
+            if (hMode != MeasureSpec.UNSPECIFIED && availH > 0 && h > availH) {
+                h = availH;
+                w = Math.round(h * 16f / 9f);
+            }
+            setMeasuredDimension(Math.max(SidraTokens.dp(getContext(), 160), w), Math.max(SidraTokens.dp(getContext(), 90), h));
         }
 
         @Override
@@ -620,7 +752,7 @@ public final class CardStudioView extends LinearLayout {
                 float clkScale = "l".equals(clockSize) ? 0.21f : ("s".equals(clockSize) ? 0.13f : 0.17f);
                 txt.setTextSize(h * clkScale);
                 c.drawText(liveClock, clkX, h * (depthMode ? 0.34f : 0.28f), txt);
-                if (!liveDateLine.isEmpty()) {
+                if (showDate && !liveDateLine.isEmpty()) {
                     txt.setTypeface(theme.regular());
                     txt.setColor(0xB8D4E4E6);
                     txt.setTextSize(SidraTokens.dpf(getContext(), 7.5f));
@@ -719,28 +851,29 @@ public final class CardStudioView extends LinearLayout {
                 p.setColor(sel ? 0xFFEDC478 : 0x36FFFFFF);
                 c.drawRoundRect(drawR, 12f, 12f, p);
 
-                // Card Phosphor Icon + Title + Live Sub-info
+                // Card Phosphor Icon + Title + Live Sub-info (proportional to card height -> zero overlap in Portrait or Landscape)
+                float ch = drawR.height();
                 Drawable ic = SidraIcons.get(getContext(), s.icon, sel ? 0xFFEDC478 : 0xFFDCE1E9);
-                int isz = SidraTokens.dp(getContext(), 13);
+                int isz = Math.max(SidraTokens.dp(getContext(), 9), Math.round(Math.min(SidraTokens.dpf(getContext(), 12.5f), ch * 0.24f)));
                 if (ic != null) {
                     int ix = Math.round(drawR.centerX() - isz * 0.5f);
-                    int iy = Math.round(drawR.top + SidraTokens.dpf(getContext(), 6));
+                    int iy = Math.round(drawR.top + ch * 0.08f);
                     ic.setBounds(ix, iy, ix + isz, iy + isz);
                     ic.draw(c);
                 }
                 p.setStyle(Paint.Style.FILL);
                 txt.setTypeface(theme.bold());
                 txt.setColor(0xFFF4F8F7);
-                txt.setTextSize(SidraTokens.dpf(getContext(), 9.5f));
-                c.drawText(theme.isArabic() ? s.labelAr : s.labelEn, drawR.centerX(), drawR.centerY() + SidraTokens.dpf(getContext(), 5), txt);
+                txt.setTextSize(Math.min(SidraTokens.dpf(getContext(), 9.2f), ch * 0.22f));
+                c.drawText(theme.isArabic() ? s.labelAr : s.labelEn, drawR.centerX(), drawR.top + ch * 0.62f, txt);
 
                 String sub = theme.isArabic() ? s.subAr : s.subEn;
-                if (sub != null && !sub.isEmpty() && (botY - topY) > SidraTokens.dpf(getContext(), 32)) {
+                if (sub != null && !sub.isEmpty() && ch > SidraTokens.dpf(getContext(), 32)) {
                     txt.setTypeface(theme.regular());
                     txt.setColor(0xD8D4E6E8);
-                    txt.setTextSize(SidraTokens.dpf(getContext(), 7.5f));
+                    txt.setTextSize(Math.min(SidraTokens.dpf(getContext(), 7.3f), ch * 0.17f));
                     String trimmed = sub.length() > 26 ? sub.substring(0, 25) + "…" : sub;
-                    c.drawText(trimmed, drawR.centerX(), drawR.bottom - SidraTokens.dpf(getContext(), 5), txt);
+                    c.drawText(trimmed, drawR.centerX(), drawR.bottom - ch * 0.11f, txt);
                 }
 
                 // Interactive Resize Handle on selected card's right edge

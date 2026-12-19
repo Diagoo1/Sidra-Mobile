@@ -9,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
@@ -28,6 +29,7 @@ public final class SidraGlassSwitch extends View {
     private final float padPx, thumbPadPx;
     private boolean checked;
     private float pos;
+    private ValueAnimator slideAnim;
 
     public SidraGlassSwitch(Context ctx, SidraTheme theme, boolean initial) {
         super(ctx);
@@ -41,6 +43,15 @@ public final class SidraGlassSwitch extends View {
         borderPaint.setStrokeWidth(SidraTokens.dpf(ctx, 1.15f));
         thumbStroke.setStyle(Paint.Style.STROKE);
         thumbStroke.setStrokeWidth(SidraTokens.dpf(ctx, 1f));
+        setFocusable(true);
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setClassName("android.widget.Switch");
+        info.setCheckable(true);
+        info.setChecked(checked);
     }
 
     @Override
@@ -60,17 +71,18 @@ public final class SidraGlassSwitch extends View {
 
     public void setChecked(boolean on, boolean animate) {
         this.checked = on;
+        if (slideAnim != null) { slideAnim.cancel(); slideAnim = null; }
         float target = on ? 1f : 0f;
         if (!animate || theme.reduceMotion()) {
             pos = target;
             invalidate();
             return;
         }
-        ValueAnimator va = ValueAnimator.ofFloat(pos, target);
-        va.setDuration(200);
-        va.setInterpolator(SidraMotion.SPRING);
-        va.addUpdateListener(a -> { pos = (float) a.getAnimatedValue(); invalidate(); });
-        va.start();
+        slideAnim = ValueAnimator.ofFloat(pos, target);
+        slideAnim.setDuration(200);
+        slideAnim.setInterpolator(SidraMotion.SPRING);
+        slideAnim.addUpdateListener(a -> { pos = (float) a.getAnimatedValue(); invalidate(); });
+        slideAnim.start();
     }
 
     public boolean isChecked() { return checked; }

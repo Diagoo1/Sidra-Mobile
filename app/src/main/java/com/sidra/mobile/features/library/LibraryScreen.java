@@ -100,14 +100,29 @@ public final class LibraryScreen {
             root.addView(SidraSectionHeader.create(ctx, theme, theme.t("المصحف والقراءة", "Mushaf & Reading"), true));
             addSpaced(ctx, root, hero, 16);
 
-            // 2. Reciters & Recitations
+            // 2. Reciters & Recitations (Horizontal Portrait Carousel + Searchable Full Gallery)
             root.addView(SidraSectionHeader.create(ctx, theme, theme.t("القراء والتلاوات", "Reciters & Recitations"), false));
             JSONArray reciters = d.optJSONArray("reciters");
             String curRecId = d.optString("reciter_id", "");
+            if (reciters != null && reciters.length() > 0) {
+                android.widget.HorizontalScrollView rhsv = new android.widget.HorizontalScrollView(ctx);
+                rhsv.setHorizontalScrollBarEnabled(false);
+                LinearLayout rStrip = new LinearLayout(ctx);
+                rStrip.setOrientation(LinearLayout.HORIZONTAL);
+                int maxFeat = Math.min(reciters.length(), 10);
+                for (int i = 0; i < maxFeat; i++) {
+                    JSONObject ro = reciters.optJSONObject(i);
+                    if (ro == null) continue;
+                    String rid = ro.optString("id", ""), rnm = ro.optString("name", ""), rph = ro.optString("photo", "");
+                    rStrip.addView(buildReciterPortraitCard(ctx, app, theme, rid, rnm, rph, rid.equals(curRecId)));
+                }
+                rhsv.addView(rStrip);
+                addSpaced(ctx, root, rhsv, 12);
+            }
             addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "waveform",
-                recName.isEmpty() ? theme.t("اختيار القارئ", "Select Reciter") : recName,
-                theme.t("تصفح جميع القراء بصورهم وتغيير القارئ النشط", "Browse reciters with portraits"),
-                theme.t("تغيير", "Change"), v -> openRecitersSheet(ctx, app, reciters, curRecId)), 10);
+                recName.isEmpty() ? theme.t("عرض جميع القراء (٤٣)", "Browse All Reciters (43)") : recName,
+                theme.t("بحث وتصفية القراء بصورهم الحقيقية", "Search & filter all reciters with portraits"),
+                theme.t("الكل", "All"), v -> openRecitersSheet(ctx, app, reciters, curRecId)), 10);
 
             addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "play_fill",
                 theme.t("تشغيل سورة للتلاوة الآن", "Play Surah Recitation"),
@@ -147,15 +162,21 @@ public final class LibraryScreen {
 
             JSONArray juzs = d.optJSONArray("khatma_juzs");
             if (juzs != null && juzs.length() > 0) {
+                int doneCnt = 0;
                 String[][] jOpts = new String[juzs.length()][2];
                 for (int i = 0; i < juzs.length(); i++) {
                     JSONObject j = juzs.optJSONObject(i);
                     int num = j != null ? j.optInt("j", i + 1) : (i + 1);
                     boolean done = j != null && j.optBoolean("done");
+                    if (done) doneCnt++;
                     String who = j != null ? j.optString("who", "") : "";
                     jOpts[i][0] = String.valueOf(num);
                     jOpts[i][1] = theme.t("جزء ", "Juz ") + num + (who.isEmpty() ? "" : (" (" + who + ")")) + (done ? " ✓" : "");
                 }
+                int pct = Math.round((doneCnt * 100f) / Math.max(1, juzs.length()));
+                addSpaced(ctx, root, new SidraProgressBar(ctx, theme,
+                    theme.t("تقدّم ختمة البيت", "Household Khatma Progress"),
+                    doneCnt + " / " + juzs.length() + " (" + pct + "%)", "", pct), 10);
                 addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("أجزاء الختمة الحالية", "Current Khatma Juzs"), "", jOpts, val -> {
                     try {
                         int jNum = Integer.parseInt(val);
@@ -255,6 +276,59 @@ public final class LibraryScreen {
                 d.optBoolean("ibtihal_shuffle"), v -> saveKV(app, "action", "ibtihal_shuffle")), 14);
         });
         return root;
+    }
+
+    private static View buildReciterPortraitCard(Context ctx, AppController app, SidraTheme theme,
+                                                 String id, String name, String photo, boolean active) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        int w = SidraTokens.dp(ctx, 88);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(SidraTokens.dp(ctx, 10));
+        card.setLayoutParams(lp);
+        int p = SidraTokens.dp(ctx, 8);
+        card.setPadding(p, p, p, p);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setContentDescription(name);
+        card.setBackground(new SidraGlassDrawable(ctx, active ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.SURFACE, theme.accent(), 16).selected(active));
+
+        FrameLayout avatar = new FrameLayout(ctx);
+        int sz = SidraTokens.dp(ctx, 56);
+        avatar.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), SidraTokens.R_PILL));
+        avatar.setClipToOutline(true);
+        avatar.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        ImageView iv = new ImageView(ctx);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setImageDrawable(SidraIcons.get(ctx, "waveform", theme.accent()));
+        avatar.addView(iv, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
+        if (!photo.isEmpty()) {
+            app.assets().loadReciterPortrait(photo, bmp -> {
+                if (bmp != null) { iv.setColorFilter(null); iv.setImageBitmap(bmp); }
+            });
+        }
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(sz, sz);
+        alp.bottomMargin = SidraTokens.dp(ctx, 6);
+        card.addView(avatar, alp);
+
+        TextView tv = new TextView(ctx);
+        tv.setText(name);
+        tv.setTextColor(active ? SidraTokens.INK : SidraTokens.INK_2);
+        tv.setTextSize(11f);
+        tv.setTypeface(active ? theme.bold() : theme.semibold());
+        tv.setGravity(Gravity.CENTER);
+        tv.setMaxLines(2);
+        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(tv);
+
+        card.setOnClickListener(v -> saveKV(app, "reciter_id", id));
+        SidraMotion.attachPressScale(card, theme);
+        return card;
     }
 
     private static View editionPreviewCard(Context ctx, AppController app, SidraTheme theme, String style, String label, boolean on) {

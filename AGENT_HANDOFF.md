@@ -589,3 +589,45 @@
   - لا تتوفر محاكيات محلية لإصدارات Android 9 (API 28) أو Android 12+ (API 31+) — المتوفر محليًا API 30 فقط.
   - مقارنة وضع `Depth` حيًا على التلفزيون تتطلب حزمة مشهد عمق منزّلة على التلفزيون (تمت مقارنة وضع `Normal` حيًا مع `08_tv_actual_normal.png`).
   - `TV_RELEASE_URL` والنشر على GitHub والتوقيع الإنتاجي متوقفة لحين موافقتك الصريحة.
+
+
+---
+
+## دفعة 2026-12-19 — SIDRA Mobile V6 (Premium Experience & Final Production Gate)
+
+- **الفرع:** `feat/java-native-migration` (استكمالًا من V5 commit `a1993b0`، Java Native 100% بدون WebView/HTML/CSS/JS).
+- **أهم التحسينات الهندسية والبصرية المنفذة في V6:**
+  1. **Liquid Glass V6 & UI Controls (`SidraGlassDrawable.java`, `SidraSegmentedControl.java`, `SidraGlassSwitch.java`, `SidraGlassDock.java`):**
+     - تمايز بصري صريح للمستويات الزجاجية (`DOCK`, `MODAL`, `ELEVATED`, `INTERACTIVE`, `LENS`, `ICON_BADGE`, `TRACK`, `SURFACE`) بدون أي لمعان فضي معدني وبصفر تخصيصات ذاكرة داخل `onDraw()`.
+     - إصلاح تحديث خلفية `LENS` النشطة فوريًا عند التبديل في `SidraSegmentedControl`، وإضافة `AccessibilityNodeInfo` بدور `android.widget.Switch` وحركة قابلة للمقاطعة في `SidraGlassSwitch`، وإضافة أوصاف TalkBack على عناصر الدوك والريموت والمحرر.
+  2. **التخزين المؤقت للتبويبات الأربعة (`MainActivity.tabCache[4]` + `AndroidManifest.xml`):**
+     - إعادة استخدام شجرات عرض التبويبات الرئيسية الأربع بدل هدمها وإعادة بنائها في كل نقرة، وتمرير `onConfigurationChanged` إلى `CardStudioView` و`OnboardingView` لحفظ المسودة غير المحفوظة عند تدوير الهاتف.
+  3. **شاشة البداية المستجيبة (`OnboardingView.java`):**
+     - تخطيط أفقي مستقل بعمودين (معاينة التلفزيون والريموت يمينًا + الأزرار يسارًا دون تمدد أو قص — موثق في `screenshots_v6/02_onboarding_landscape_ar.png`) مع إيقاف حركة النبض تلقائيًا عند اختفاء الشاشة.
+  4. **محرر التلفزيون `16:9` V6 (`CardStudioView.java`):**
+     - إصلاح خطأ التمدد الأفقي `~4:1` جذريًا بقفل نسبة **`16:9` الحقيقية** في الوضعين العمودي والأفقي.
+     - مساحة عمل أفقية مستقلة جنبًا إلى جنب (`Landscape Workspace`) + زر **`ملء الشاشة`** للمعاينة الكاملة + شريط **`تطبيق التغييرات على التلفزيون`** المثبت أسفل الشاشة عند وجود مسودة غير محفوظة + الحفاظ على المسودة عبر التدوير (`studio_draft_survived_rotation = true`) + إعادة تنسيق الأزرار في صفين متسعين وتباعد نسبي للأيقونات داخل الكروت لمنع أي قصّ أو تداخل (`screenshots_v6/07`, `08`, `09`, `15`).
+  5. **المكتبة الإسلامية والريموت والرئيسية (`LibraryScreen.java`, `RemoteScreen.java`, `HomeScreen.java`):**
+     - إضافة شريط القراء المميزين الأفقي بصورهم الدائرية الحقيقية (`photos.json`) وشريط تقدم ختمة البيت (`done / 30 %`) في المكتبة (`06_library_ar.png`).
+     - إضافة وضع **`لوحة السحب (Swipe Pad)`** الصريح (`SidraGesturePad`) المترجم مباشرة إلى أوامر `/api/key?k=up|down|left|right|ok` دون ادعاء مؤشر ماوس غير مدعوم (`05_remote_swipe_pad_ar.png`).
+     - توحيد لغة الساعة والتاريخ الميلادي والهجري في العربية والإنجليزية (`gregorian_en` / `hijri_en` من التلفزيون `0.17.2` — موثق في `14_home_en_ltr.png` و`15_studio_en_ltr.png`).
+  6. **توافق إصدار التلفزيون `v0.17.2` (بدون خفض إصدار):**
+     - مطابقة `D:\TV\mobile-tv-preview` مع `Diagoo1/Sidra-TV` وسم `v0.17.2` (`6ad2996`)، وترقية `VERSION` إلى **`0.17.2`** (`versionCode = 1702`) وتحديث `TV_MIN_VERSION_CODE = 1702` وتثبيت البصمة الجديدة `TV_EXPECTED_SHA256 = 1c559c8e0f03317e1dc3b9c07e85e6c5d109161c5f002f2674c40f48e93058f1`.
+- **أحجام حزم V6 النهائية (`dist/`):**
+  - `SIDRA-Mobile-Lite.apk` (Release R8): **611,343 B (0.58 MiB)** | `Debug`: **832,613 B (0.79 MiB)** (`tv.bin = 0`).
+  - `SIDRA-Mobile-Full.apk` (Release R8): **35,967,950 B (34.30 MiB)** | `Debug`: **36,183,580 B (34.51 MiB)**.
+  - `SIDRA-TV-compatible-release.apk` (`0.17.2-mobile-preview`, `vc=1702`): **35,355,641 B (33.72 MiB)**.
+- **القياسات المستقلة (بدون `screenrecord`) والتحقق الشامل على `emulator-5554` (API 30 `-no-accel` SwiftShader):**
+  - **الإقلاع البارد (`am start -W`):** `Lite = 714ms` (تحسّن 29% عن V5) | `Full = 736ms` (تحسّن 11% عن V5).
+  - **اختبار 200 تبديل تبويب متتالي (مقترن حيًا على `10.0.2.15:8765`، بدون تسجيل فيديو):**
+    - `Total frames = 2,984` | `Janky = 69.60%` (انخفاض من `86.64%` على نفس المحاكي البرمجي SwiftShader).
+    - `CPU+GPU`: **`P50 = 19ms`** | **`P90 = 29ms`** (-34%) | **`P95 = 34ms`** (-36%) | **`P99 = 42ms`** (**-63%** مقارنة بـ `113ms` في V5!).
+    - `GPU`: **`P50 = 6ms`** | **`P90 = 14ms`** | **`P95 = 17ms`**.
+    - **الذاكرة (`PSS`):** عند التبديل `0`: `82.27 MB` ← عند `50`: `82.32 MB` ← عند `100`: **`82.41 MB`** (`+0.14 MB` فقط!) ← عند `200`: `91.06 MB` | **0 crashes** في `logcat`.
+  - **الاختبارات الآلية:** `STATIC_CHECKS 223/223` | `UNIT_TESTS 2/2` | `INTEGRATION_TESTS 4/4` | `coinstall_lite_full = true`.
+  - **المخرجات المرئية (مُعايَنة بالكامل بصريًا):** 17 لقطة في `screenshots_v6/` (بما فيها `02_onboarding_landscape_ar.png`، `08_studio_landscape_workspace_16x9_ar.png`، `09_studio_fullscreen_preview_16x9_ar.png`، `10_tv_actual_home_0172.png`، `12_home_font_scale_2x_ar.png`، `13_home_720p_ar.png`، `14_home_en_ltr.png`، `15_studio_en_ltr.png`) وفيديوهان في `videos_v6/`.
+  - **ملاحظة إمكانية الوصول الصريحة عند `font_scale = 2.0x`:** يعمل التطبيق بثبات وبدون أعطال (`12_home_font_scale_2x_ar.png`)؛ عند التكبير الأقصى `2.0x` يظهر ضغط محدود لنص بطاقة معاينة التلفزيون الثابتة (`136dp`) وتسميات الدوك، بينما `1.0x–1.3x` نظيفة تمامًا.
+- **العوائق الخارجية الصريحة (غير مخفية):**
+  - التلفزيون الفعلي `TV1` (`192.168.80.150:8765`) كان غير متصل أثناء الجولة.
+  - تتوفر صورة نظام `API 30` فقط محليًا (لا تتوفر محاكيات `API 28` أو `API 31+` على الجهاز)، كما يعمل المحاكي برمجيًا عبر `SwiftShader` لعدم توفر تسريع عتادي في بيئة الطرفية.
+  - `TV_RELEASE_URL` والنشر العام على GitHub والتوقيع بمفتاح إنتاجي متوقفة لحين موافقة صاحب المشروع الصريحة.

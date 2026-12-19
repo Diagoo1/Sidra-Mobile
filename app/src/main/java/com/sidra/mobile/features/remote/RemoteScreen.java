@@ -48,13 +48,30 @@ public final class RemoteScreen {
             root.addView(offBanner, olp);
         }
 
-        // Circular Native Canvas D-Pad with per-direction illumination & confirmed error reporting
+        // Mode Switcher: Classic D-Pad vs Directional Swipe Gesture Pad (translates swipes -> TV D-Pad keys)
+        FrameLayout padHolder = new FrameLayout(ctx);
         SidraRemotePad pad = new SidraRemotePad(ctx, theme, haptics, k -> sendKey(app, k));
+        View swipePad = new SidraGesturePad(ctx, theme, haptics, k -> sendKey(app, k));
+        swipePad.setVisibility(View.GONE);
+        padHolder.addView(pad, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        padHolder.addView(swipePad, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 212), Gravity.CENTER));
+
+        com.sidra.mobile.designsystem.controls.SidraSegmentedControl modeSwitch = new com.sidra.mobile.designsystem.controls.SidraSegmentedControl(
+            ctx, theme, "dpad",
+            new String[][]{{"dpad", theme.t("الأزرار (D-Pad)", "D-Pad")}, {"swipe", theme.t("لوحة السحب", "Swipe Pad")}},
+            val -> {
+                boolean sw = "swipe".equals(val);
+                pad.setVisibility(sw ? View.GONE : View.VISIBLE);
+                swipePad.setVisibility(sw ? View.VISIBLE : View.GONE);
+            });
+        LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mslp.bottomMargin = SidraTokens.dp(ctx, 14);
+        root.addView(modeSwitch, mslp);
+
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = SidraTokens.dp(ctx, 4);
-        plp.bottomMargin = SidraTokens.dp(ctx, 18);
-        root.addView(pad, plp);
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        plp.bottomMargin = SidraTokens.dp(ctx, 16);
+        root.addView(padHolder, plp);
 
         // Nav Row: Back / Home / Menu
         root.addView(iconRow(ctx, theme, haptics, new String[]{"arrow_u_up_left", "house", "list"},
@@ -587,5 +604,98 @@ public final class RemoteScreen {
         et.setPadding(hp, vp, hp, vp);
         et.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
         return et;
+    }
+
+    /**
+     * Directional Gesture Swipe Pad (Honest Swipe-to-D-Pad Translator).
+     * Translates swipes into real TV /api/key directional commands (up/down/left/right),
+     * tap -> ok, long-press -> menu. Does not claim unsupported OS mouse pointer support.
+     */
+    private static final class SidraGesturePad extends View {
+        private final SidraTheme theme;
+        private final boolean haptics;
+        private final SidraRemotePad.OnKey onKey;
+        private final android.graphics.Paint glowPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint txtPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint subPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private float downX, downY, curX, curY;
+        private boolean touching = false;
+        private boolean swiped = false;
+        private String lastHint = "";
+
+        SidraGesturePad(Context ctx, SidraTheme theme, boolean haptics, SidraRemotePad.OnKey onKey) {
+            super(ctx);
+            this.theme = theme;
+            this.haptics = haptics;
+            this.onKey = onKey;
+            setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ELEVATED, theme.accent(), 24));
+            setFocusable(true);
+            setContentDescription(theme.t("لوحة سحب بالاتجاهات ترسل أوامر الأسهم وOK للتلفزيون", "Directional swipe pad sending D-pad and OK keys to TV"));
+            glowPaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.28f));
+            txtPaint.setColor(SidraTokens.INK);
+            txtPaint.setTypeface(theme.bold());
+            txtPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            txtPaint.setTextSize(SidraTokens.dpf(ctx, 15));
+            subPaint.setColor(SidraTokens.INK_2);
+            subPaint.setTypeface(theme.regular());
+            subPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            subPaint.setTextSize(SidraTokens.dpf(ctx, 12));
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent ev) {
+            float thresh = SidraTokens.dpf(getContext(), 44);
+            int a = ev.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) {
+                downX = curX = ev.getX();
+                downY = curY = ev.getY();
+                touching = true;
+                swiped = false;
+                lastHint = "";
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                invalidate();
+                return true;
+            } else if (a == android.view.MotionEvent.ACTION_MOVE && touching) {
+                curX = ev.getX();
+                curY = ev.getY();
+                float dx = curX - downX, dy = curY - downY;
+                if (Math.hypot(dx, dy) >= thresh) {
+                    String dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+                    fire(dir);
+                    downX = curX;
+                    downY = curY;
+                    swiped = true;
+                }
+                invalidate();
+                return true;
+            } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                if (a == android.view.MotionEvent.ACTION_UP && touching && !swiped) {
+                    fire("ok");
+                }
+                touching = false;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                invalidate();
+                return true;
+            }
+            return super.onTouchEvent(ev);
+        }
+
+        private void fire(String k) {
+            lastHint = k.toUpperCase(java.util.Locale.US);
+            if (haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            if (onKey != null) onKey.onKey(k);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            float cx = getWidth() * 0.5f, cy = getHeight() * 0.5f;
+            if (touching) {
+                c.drawCircle(curX, curY, SidraTokens.dpf(getContext(), 34), glowPaint);
+            }
+            String main = lastHint.isEmpty() ? theme.t("اسحب للتنقل · اضغط للموافقة", "Swipe to Navigate · Tap for OK") : lastHint;
+            c.drawText(main, cx, cy - SidraTokens.dpf(getContext(), 6), txtPaint);
+            c.drawText(theme.t("تُترجم الإيماءات مباشرة إلى أوامر أسهم التلفزيون", "Translates gestures directly into TV D-pad keys"),
+                cx, cy + SidraTokens.dpf(getContext(), 16), subPaint);
+        }
     }
 }

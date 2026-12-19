@@ -131,36 +131,43 @@ public final class OnboardingView extends LinearLayout {
         return fl;
     }
 
+    private boolean inWelcome = true;
+
+    public void onOrientationChanged(boolean isLandscape) {
+        if (inWelcome) showWelcome();
+    }
+
     private void showWelcome() {
+        inWelcome = true;
         stopJobs();
         body.removeAllViews();
         Context ctx = getContext();
+        boolean isLand = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
-        // Native Canvas miniature SIDRA TV + animated Phone connection Hero
         TvPhoneArtwork art = new TvPhoneArtwork(ctx, theme);
-        LayoutParams alp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 252));
-        alp.topMargin = SidraTokens.dp(ctx, 10);
-        alp.bottomMargin = SidraTokens.dp(ctx, 18);
-        body.addView(art, alp);
+        art.setContentDescription(theme.t("معاينة مصغرة لواجهة تلفزيون سِدرة والريموت", "Miniature preview of Sidra TV and mobile remote"));
+
+        LinearLayout actionsCol = new LinearLayout(ctx);
+        actionsCol.setOrientation(VERTICAL);
 
         TextView title = new TextView(ctx);
         title.setText(theme.t("تلفزيونك بين إيديك", "Your TV, in your hands"));
         title.setTextColor(SidraTokens.INK);
-        title.setTextSize(26f);
+        title.setTextSize(isLand ? 22f : 26f);
         title.setTypeface(theme.bold());
-        title.setGravity(Gravity.CENTER);
-        body.addView(title, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        title.setGravity(isLand ? Gravity.START : Gravity.CENTER);
+        actionsCol.addView(title, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         TextView sub = new TextView(ctx);
         sub.setText(theme.t("جهّز سِدرة على التلفزيون، وتحكّم فيه من موبايلك بكل سلاسة.", "Set up Sidra on your TV and control every detail from your phone."));
         sub.setTextColor(SidraTokens.INK_2);
-        sub.setTextSize(14f);
+        sub.setTextSize(13.5f);
         sub.setTypeface(theme.regular());
-        sub.setGravity(Gravity.CENTER);
+        sub.setGravity(isLand ? Gravity.START : Gravity.CENTER);
         LayoutParams slp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        slp.topMargin = SidraTokens.dp(ctx, 8);
-        slp.bottomMargin = SidraTokens.dp(ctx, 32);
-        body.addView(sub, slp);
+        slp.topMargin = SidraTokens.dp(ctx, 6);
+        slp.bottomMargin = SidraTokens.dp(ctx, isLand ? 14 : 26);
+        actionsCol.addView(sub, slp);
 
         String savedIp = app.prefs().getSavedTvIp();
         if (!savedIp.isEmpty()) {
@@ -169,30 +176,48 @@ public final class OnboardingView extends LinearLayout {
                 ? theme.t("إعادة الاتصال بتلفزيون سِدرة", "Reconnect to Sidra TV")
                 : theme.t("اتصل بـ ", "Connect to ") + savedName;
             SidraGlassButton btnConnectLast = new SidraGlassButton(ctx, theme, label, "television", true);
-            btnConnectLast.setOnClickListener(v -> connectToIp(savedIp));
+            btnConnectLast.setOnClickListener(v -> { inWelcome = false; connectToIp(savedIp); });
             LayoutParams lp1 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            lp1.bottomMargin = SidraTokens.dp(ctx, 12);
-            body.addView(btnConnectLast, lp1);
+            lp1.bottomMargin = SidraTokens.dp(ctx, 10);
+            actionsCol.addView(btnConnectLast, lp1);
         }
 
         SidraGlassButton btnDiscover = new SidraGlassButton(ctx, theme,
             theme.t("اكتشاف أو تثبيت على التلفزيون", "Discover or Install on TV"), "sliders_horizontal", savedIp.isEmpty());
-        btnDiscover.setOnClickListener(v -> showDiscoveryStep());
+        btnDiscover.setOnClickListener(v -> { inWelcome = false; showDiscoveryStep(); });
         LayoutParams lp2 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lp2.bottomMargin = SidraTokens.dp(ctx, 12);
-        body.addView(btnDiscover, lp2);
+        lp2.bottomMargin = SidraTokens.dp(ctx, 10);
+        actionsCol.addView(btnDiscover, lp2);
 
         SidraGlassButton btnManual = new SidraGlassButton(ctx, theme,
             theme.t("إدخال عنوان IP يدويًا", "Enter TV IP Manually"), "globe", false);
-        btnManual.setOnClickListener(v -> showManualIpStep());
+        btnManual.setOnClickListener(v -> { inWelcome = false; showManualIpStep(); });
         LayoutParams lp3 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lp3.bottomMargin = SidraTokens.dp(ctx, 12);
-        body.addView(btnManual, lp3);
+        lp3.bottomMargin = SidraTokens.dp(ctx, 10);
+        actionsCol.addView(btnManual, lp3);
 
         SidraGlassButton btnPreview = new SidraGlassButton(ctx, theme,
             theme.t("معاينة التطبيق بدون تلفزيون", "Preview App Without TV"), "sparkle", false);
         btnPreview.setOnClickListener(v -> app.onTvConnected("", true));
-        body.addView(btnPreview, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        actionsCol.addView(btnPreview, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        if (isLand) {
+            // Dedicated Responsive Landscape 2-Column Workspace (No stretched artwork, all actions visible)
+            LinearLayout split = new LinearLayout(ctx);
+            split.setOrientation(HORIZONTAL);
+            split.setGravity(Gravity.CENTER_VERTICAL);
+            LayoutParams artLp = new LayoutParams(0, SidraTokens.dp(ctx, 210), 1f);
+            artLp.setMarginEnd(SidraTokens.dp(ctx, 20));
+            split.addView(art, artLp);
+            split.addView(actionsCol, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.15f));
+            body.addView(split, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        } else {
+            LayoutParams alp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 236));
+            alp.topMargin = SidraTokens.dp(ctx, 8);
+            alp.bottomMargin = SidraTokens.dp(ctx, 16);
+            body.addView(art, alp);
+            body.addView(actionsCol, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        }
     }
 
     private void showDiscoveryStep() {
@@ -527,6 +552,15 @@ public final class OnboardingView extends LinearLayout {
                     invalidate();
                 });
                 pulseAnim.start();
+            }
+        }
+
+        @Override
+        protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            if (pulseAnim != null) {
+                if (visibility == View.VISIBLE) { if (!pulseAnim.isRunning()) pulseAnim.start(); }
+                else { pulseAnim.pause(); }
             }
         }
 

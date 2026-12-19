@@ -211,12 +211,16 @@ public final class HomeScreen {
                             app.prefs().setSavedTvName(app.currentIp(), customName);
                             tvTitle.setText(customName);
                         }
-                        String clk = live.optString("clock", "");
+                        String clk = theme.isArabic()
+                            ? live.optString("clock", "")
+                            : live.optString("clock_en", live.optString("clock", ""));
                         if (!clk.isEmpty()) {
                             liveClockTv.setText(clk);
                             liveClockTv.setVisibility(View.VISIBLE);
                         }
-                        String hj = live.optString("hijri", "");
+                        String hj = theme.isArabic()
+                            ? live.optString("hijri", "")
+                            : live.optString("hijri_en", live.optString("hijri", ""));
                         if (!hj.isEmpty()) {
                             liveDateTv.setText(hj);
                             liveDateTv.setVisibility(View.VISIBLE);

@@ -58,6 +58,8 @@ public final class SidraRemotePad extends View {
         this.theme = theme;
         this.haptics = haptics;
         this.listener = listener;
+        setFocusable(true);
+        setContentDescription(theme.t("دائرة التحكم بالاتجاهات وزر الموافقة للريموت", "Directional remote D-pad and OK button"));
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(SidraTokens.dpf(ctx, 1.3f));
         borderPaint.setColor(0x38FFFFFF);

@@ -56,6 +56,7 @@ public final class SidraGlassDock extends FrameLayout {
             tab.setMinimumHeight(SidraTokens.dp(ctx, 56));
             tab.setClickable(true);
             tab.setFocusable(true);
+            tab.setContentDescription(theme.t(arNames[i], enNames[i]));
 
             ImageView iv = SidraIcons.view(ctx, REG_ICONS[i], 22, SidraTokens.INK_2);
             LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) iv.getLayoutParams();

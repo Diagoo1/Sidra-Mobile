@@ -66,6 +66,11 @@ public final class MainActivity extends Activity implements AppController {
     private int currentTab = 0;
     private String currentSub = null;
     private final Map<String, JSONObject> domainCache = new HashMap<>();
+    private final View[] tabCache = new View[4];
+
+    private void invalidateTabCache() {
+        for (int i = 0; i < tabCache.length; i++) tabCache[i] = null;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -228,15 +233,39 @@ public final class MainActivity extends Activity implements AppController {
         else if ("set_addons".equals(currentSub)) screen = AddonsScreen.create(this, this);
         else if ("set_a11y".equals(currentSub)) screen = MaintenanceScreens.createAccessibility(this, this);
         else if ("set_device".equals(currentSub)) screen = MaintenanceScreens.createDevice(this, this);
-        else if (currentTab == 1) screen = RemoteScreen.create(this, this);
-        else if (currentTab == 2) screen = LibraryScreen.create(this, this);
-        else if (currentTab == 3) screen = SettingsScreen.create(this, this);
-        else screen = HomeScreen.create(this, this);
+        else {
+            // Reuse cached primary tab views for 60fps zero-rebuild tab transitions
+            int t = Math.max(0, Math.min(3, currentTab));
+            if (tabCache[t] == null) {
+                if (t == 1) tabCache[t] = RemoteScreen.create(this, this);
+                else if (t == 2) tabCache[t] = LibraryScreen.create(this, this);
+                else if (t == 3) tabCache[t] = SettingsScreen.create(this, this);
+                else tabCache[t] = HomeScreen.create(this, this);
+            }
+            screen = tabCache[t];
+            if (screen.getParent() instanceof ViewGroup) {
+                ((ViewGroup) screen.getParent()).removeView(screen);
+            }
+        }
 
         mainContent.addView(screen, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         SidraMotion.fadeIn(screen, theme);
         if (dock != null) dock.setActive(currentTab, true);
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (fullOverlay.getVisibility() == View.VISIBLE && fullOverlay.getChildCount() > 0) {
+            View top = fullOverlay.getChildAt(0);
+            boolean isLand = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            if (top instanceof CardStudioView) {
+                ((CardStudioView) top).onOrientationChanged(isLand);
+            } else if (top instanceof OnboardingView) {
+                ((OnboardingView) top).onOrientationChanged(isLand);
+            }
+        }
     }
 
     @Override public Context context() { return this; }
@@ -342,6 +371,7 @@ public final class MainActivity extends Activity implements AppController {
         this.activeIp = ip == null ? "" : ip;
         this.previewMode = preview;
         domainCache.clear();
+        invalidateTabCache();
         assetLoader.clearCache();
         fullOverlay.setVisibility(View.GONE);
         fullOverlay.removeAllViews();
@@ -353,6 +383,7 @@ public final class MainActivity extends Activity implements AppController {
 
     @Override
     public void refreshAllChrome() {
+        invalidateTabCache();
         rebuildChrome();
         if (fullOverlay.getVisibility() != View.VISIBLE) {
             renderCurrentScreen();
@@ -399,6 +430,7 @@ public final class MainActivity extends Activity implements AppController {
             }
             if (r.optBoolean("ok")) {
                 domainCache.put(domain, r);
+                invalidateTabCache();
                 toast(okMsg != null ? okMsg : theme.t("تم الحفظ", "Saved"));
                 if (afterSave != null) afterSave.run();
                 else renderCurrentScreen();
