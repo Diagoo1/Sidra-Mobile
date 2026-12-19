@@ -683,3 +683,38 @@
   - `STATIC_CHECKS 380/380` | `UNIT_TESTS 2/2` | `INTEGRATION_TESTS 4/4` | **Live E2E Integration 7/7 PASS** (`unauth`, `pair`, `stale conflict`, `design save`, `prayer offset roundtrip`, `quran bookmark roundtrip`, `backup ZIP PK`) | `0 crashes`.
   - الإقلاع البارد: `SIDRA Lite = 738ms` | `SIDRA = 775ms` | 100 تبديل تبويب (Release): الذاكرة `71.11 → 73.21 MB` (`+2.1 MB`) | `GPU P50 = 4ms`, `P90 = 13ms`, `P95 = 19ms` | `CPU+GPU P50 = 21ms`, `P95 = 42ms`.
   - **حالة الجاهزية الإنتاجية (صريحة):** لا يُعلَن الإطلاق الإنتاجي النهائي قبل التحقق الميداني على `TV1` وهاتف فعلي بـ GPU عتادي لـ 60 FPS، واعتماد مفتاح التوقيع الإنتاجي ورابط `TV_RELEASE_URL`.
+
+
+---
+
+## دفعة 2026-12-19 — Sidra Mobile V9 (Display Names + DeviceIdentityResolver + TV Scene Snapshot v2 + Liquid Glass V9 + Visual Swatches + Signing Audit)
+
+- **الفرع:** `feat/java-native-migration` (استكمالًا من `cec1715`، Java Native 100% + Native Canvas، بدون WebView/HTML/CSS/JS).
+- **1. توحيد أسماء العرض الرسمية (`versionCode = 17` · `versionName = 1.0.0`):**
+  - `com.sidra.mobile` (`debug`: `com.sidra.mobile.debug`): **`Sidra`** / **`سدرة`** (بدون أي شارة `FULL`).
+  - `com.sidra.mobile.lite` (`debug`: `com.sidra.mobile.lite.debug`): **`Sidra Lite`** / **`سدرة لايت`** (شارة `LITE` فقط).
+  - الحفاظ على `com.sidra.tv` دون تغيير (`0.17.2-mobile-preview`, `vc = 1702`)، والتحقق عبر `aapt2 dump badging` وبناء حزم **AAB** (`app-full-release.aab` بحجم `34.41 MB` و`app-lite-release.aab` بحجم `604 KB`).
+- **2. محرك اكتشاف الأجهزة وتنظيف الأسماء (`DeviceIdentityResolver.java` + `TvDiscovery.java` + `SidraPrefs.java` + `OnboardingView.java`):**
+  - أولوية صارمة من 6 مستويات: (1) اسم المستخدم المخصص، (2) اسم سِدرة الموثّق، (3) الاسم الودّي في mDNS TXT (`fn`)، (4) الشركة المصنعة والموديل الموثقان (`md`/`mf` دون اختلاق)، (5) تنقية اسم الخدمة (`JAWWY-TV-2.0-84790ef5...` ← `Jawwy TV 2.0`، `Smart-TV-Pro-8d7a45b9...` ← `Smart TV Pro`، ورفض `adb-205A8F14338D` والـMAC والـIP الخام)، (6) الاسم المحلي العام (`تلفزيون Android` / `Android TV`).
+  - دمج البروتوكولات المتعددة (`_androidtvremote2._tcp.`, `_googlecast._tcp.`, `_adb._tcp.`) في بطاقة جهاز واحدة بمعرّف ثابت (`hw:` / `ip:`) + حفظ قائمة التلفزيونات وتخصيص الاسم عبر `SidraGlassDialog.showInput()` + حالات التحديث والبحث وانتهاء المهلة والفراغ.
+- **3. مطابقة شاشة التلفزيون الحية (`scene_snapshot_v = 2` + `CardStudioView.java` + `MainActivity.java`):**
+  - ترقية `PhoneService.homeLive()` في `D:\TV\mobile-tv-preview` لقراءة النصوص المعروضة فعليًا من `MainActivity.front.cards` (`CardsRow`) مع صياغة الأرقام العربية للطقس والذاكرة والمساحة وعلامة `is_addons` على الدوك (`TV_SHA256 = 39387074...506222`).
+  - رسم النقطتين الذهبيتين للساعة (`:`)، الأرقام والوحدات العربية الدقيقة (`٢٩°`، `١٫١ جيجا من ١٫٩ جيجا`)، أيقونة `+` على بطاقة `الإضافات`، واستخلاص اللون السائد من أيقونة كل تطبيق لخلفية بطاقته في الدوك.
+  - شريط فئات أفقي 2×3 منظم داخل الشريط الجانبي الأفقي (`10_studio_landscape_sidebar_ar.png`) + **ملء شاشة حقيقي (Immersive)** يخفي أشرطة النظام (`WindowInsetsController`) + وضع **معاينة نقية (`Clean Preview`)** يخفي إطار ومقابض التحديد بالكامل (`11` و`12`) + إصلاح أسماء الأيقونات (`book_open_text`, `sun_horizon`, `users_three`).
+- **4. Liquid Glass V9، الإعدادات، الرئيسية، والمكتبة (`SidraGlassDrawable.java`, `SidraBackgroundView.java`, `SettingsScreen.java`, `HomeScreen.java`, `LibraryScreen.java`):**
+  - شفافية بلورية أنقى بدون رمادي معتم + عمق خلفي متعدد الطبقات (`SidraBackgroundView`) + دوك عائم داكن بعدسة بلورية مضيئة (`04`–`08`).
+  - بطاقات صفوف منفصلة في الإعدادات + منتقي **مظهر التمييز الزجاجي** بـ 3 بطاقات متساوية مع دوائر الألوان (`كلاسيك` / `زمردي` / `ليلي`) واضحة بالكامل فوق الدوك (`06_settings_bottom_above_dock.png`).
+  - زر تعديل مصغّر لاسم التلفزيون وتبديل الأجهزة في الرئيسية + تخطيط تابلت بعمودين عند العرض `≥ 780dp` + إزالة النص التقني `"بصورهم الحقيقية"` من المكتبة (`"تصفّح واختر من بين ٤٣ قارئًا"`).
+  - مستمع ديناميكي لـ `WindowInsets` وارتفاع `dockSlot` يضمن بقاء آخر عنصر قابلًا للتمرير والتفاعل فوق الدوك في كل المقاسات وتكبير الخط.
+- **5. مراجعة التوقيع والأمان وPlay Protect (صريحة وشفافة):**
+  - فصل صريح للتوقيع الإنتاجي عبر متغيرات البيئة المحمية (`SIDRA_KEYSTORE_PATH/PASS`, `SIDRA_KEY_ALIAS/PASS`) أو `signing.properties` غير المتتبَّع (في `.gitignore`) مع علم `BuildConfig.IS_PRODUCTION_SIGNED = false` للنسخ المحلية الموقّعة بـ Debug keystore (شهادة `SHA-256: 10419283...8b890`). **هذه النسخ المحلية للتجربة فقط وليست موقّعة للتوزيع الإنتاجي.**
+  - سبب تحذير Play Protect هو التثبيت الجانبي بتوقيع Debug لحزمة غير منشورة؛ الحل السليم الوحيد هو التوقيع بمفتاح الرفع الإنتاجي لصاحب المشروع والتوزيع عبر Google Play App Signing (دون أي محاولة التفاف).
+  - فحص `AndroidManifest.xml`: صلاحيتان فقط (`INTERNET`, `ACCESS_NETWORK_STATE`)، `allowBackup="false"`، مكوّن مُصدَّر واحد (`MainActivity`)، و`TvApiClient.validIp()` يحصر HTTP المحلي في شبكات RFC1918 فقط.
+- **6. نتائج الاختبارات والأداء المستقل (Release R8 على `emulator-5554` API 30 SwiftShader بدون `screenrecord`):**
+  - `STATIC_CHECKS 392/392` | `UNIT_TESTS 2/2` (تشمل اختبارات Java فعلية لـ `DeviceIdentityResolver` والأسماء الـ3 الواقعية والدمج) | `INTEGRATION_TESTS 4/4` | `SIGNING_BADGING 17/17` (`apksigner` + `aapt2` للـ 5 APKs) | **`0 crashes`**.
+  - **مقارنة الأداء V9 مقابل V8 (100 تبديل تبويب، بدون تسجيل فيديو):**
+    - `CPU+GPU`: **`P50 = 18ms`** (مقابل `21ms`) | **`P90 = 23ms`** (مقابل `36ms`، تحسن **-36%**) | **`P95 = 28ms`** (مقابل `42ms`، تحسن **-33%**) | `P99 = 57ms`.
+    - `GPU`: **`P50 = 3ms`** (مقابل `4ms`) | **`P90 = 10ms`** (مقابل `13ms`) | **`P95 = 13ms`** (مقابل `19ms`).
+    - الذاكرة `PSS` بعد 100 تبديل: **`71.36 MB`** (مقابل `73.21 MB`) | الإقلاع البارد: `Lite = 793ms`، `Primary = 850ms`.
+  - **المخرجات:** `screenshots_v9/` (18 لقطة مُعايَنة بصريًا) و`videos_v9/` (`v9_glass_navigation_demo.mp4` و`v9_studio_parity_demo.mp4`).
+  - **العوائق الخارجية وبنود موافقة صاحب المشروع:** `TV1` غير متصل؛ المحاكي المتاح `API 30` برمجي (`SwiftShader`) دون GPU عتادي أو Android 9/12–15؛ التوقيع الإنتاجي ورابط `TV_RELEASE_URL` والنشر بانتظار قرار صاحب المشروع.

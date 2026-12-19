@@ -17,22 +17,24 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import com.sidra.mobile.app.AppController;
+import com.sidra.mobile.core.discovery.DeviceIdentityResolver;
 import com.sidra.mobile.core.discovery.TvDiscovery;
 import com.sidra.mobile.core.installer.EditionPackageProvider;
 import com.sidra.mobile.core.installer.TvInstaller;
 import com.sidra.mobile.core.installer.TvPackageProvider;
 import com.sidra.mobile.core.network.TvApiClient;
+import com.sidra.mobile.core.storage.SidraPrefs;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
 import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.controls.SidraProgressBar;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.designsystem.dialogs.SidraGlassDialog;
 import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
 import com.sidra.mobile.designsystem.icons.SidraIcons;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 import java.io.InputStream;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -45,8 +47,11 @@ public final class OnboardingView extends LinearLayout {
     private TvDiscovery discovery;
     private TvInstaller activeInstaller;
     private final TvPackageProvider packageProvider = new EditionPackageProvider();
-    private final Map<String, String> foundTvs = new LinkedHashMap<>();
+    private final DeviceIdentityResolver resolver = new DeviceIdentityResolver();
+    private Runnable scanTimeoutTask;
+    private boolean scanningActive = false;
     private String pendingIp = "";
+    private boolean inWelcome = true;
 
     public OnboardingView(Context ctx, AppController app, boolean startAtPin) {
         super(ctx);
@@ -134,8 +139,6 @@ public final class OnboardingView extends LinearLayout {
         return fl;
     }
 
-    private boolean inWelcome = true;
-
     public void onOrientationChanged(boolean isLandscape) {
         if (inWelcome) showWelcome();
     }
@@ -169,7 +172,7 @@ public final class OnboardingView extends LinearLayout {
         sub.setGravity(isLand ? Gravity.START : Gravity.CENTER);
         LayoutParams slp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         slp.topMargin = SidraTokens.dp(ctx, 6);
-        slp.bottomMargin = SidraTokens.dp(ctx, isLand ? 14 : 26);
+        slp.bottomMargin = SidraTokens.dp(ctx, isLand ? 14 : 24);
         actionsCol.addView(sub, slp);
 
         String savedIp = app.prefs().getSavedTvIp();
@@ -205,7 +208,6 @@ public final class OnboardingView extends LinearLayout {
         actionsCol.addView(btnPreview, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         if (isLand) {
-            // Dedicated Responsive Landscape 2-Column Workspace (No stretched artwork, all actions visible)
             LinearLayout split = new LinearLayout(ctx);
             split.setOrientation(HORIZONTAL);
             split.setGravity(Gravity.CENTER_VERTICAL);
@@ -215,37 +217,82 @@ public final class OnboardingView extends LinearLayout {
             split.addView(actionsCol, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.15f));
             body.addView(split, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         } else {
-            LayoutParams alp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 236));
-            alp.topMargin = SidraTokens.dp(ctx, 8);
-            alp.bottomMargin = SidraTokens.dp(ctx, 16);
+            LayoutParams alp = new LayoutParams(LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 224));
+            alp.topMargin = SidraTokens.dp(ctx, 6);
+            alp.bottomMargin = SidraTokens.dp(ctx, 14);
             body.addView(art, alp);
             body.addView(actionsCol, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         }
     }
 
+    public void openDiscoveryDirectly() {
+        inWelcome = false;
+        showDiscoveryStep();
+    }
+
     private void showDiscoveryStep() {
         stopJobs();
-        foundTvs.clear();
+        resolver.clear();
         body.removeAllViews();
         Context ctx = getContext();
 
-        body.addView(SidraSectionHeader.create(ctx, theme, theme.t("البحث عن التلفزيونات على الشبكة", "Searching for TVs on Wi-Fi"), true));
+        // Saved TVs section (multi-TV management)
+        List<SidraPrefs.SavedTv> savedTvs = app.prefs().getSavedTvs();
+        if (!savedTvs.isEmpty()) {
+            body.addView(SidraSectionHeader.create(ctx, theme, theme.t("التلفزيونات المحفوظة", "Saved TVs"), true));
+            for (SidraPrefs.SavedTv st : savedTvs) {
+                SidraSettingsRow srow = SidraSettingsRow.action(ctx, theme, "television",
+                    st.bestLabel(theme.isArabic()),
+                    "\u2068" + st.ip + "\u2069",
+                    theme.t("اتصال", "Connect"),
+                    v -> showDeviceActions(st.ip, st.bestLabel(theme.isArabic()), st.stableId));
+                LayoutParams rlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                rlp.bottomMargin = SidraTokens.dp(ctx, 8);
+                body.addView(srow, rlp);
+            }
+        }
+
+        // Discovered Devices header + Refresh pill
+        LinearLayout discHdr = new LinearLayout(ctx);
+        discHdr.setOrientation(HORIZONTAL);
+        discHdr.setGravity(Gravity.CENTER_VERTICAL);
+        LayoutParams dhlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        dhlp.topMargin = SidraTokens.dp(ctx, savedTvs.isEmpty() ? 2 : 12);
+        dhlp.bottomMargin = SidraTokens.dp(ctx, 8);
+        TextView hdrTitle = new TextView(ctx);
+        hdrTitle.setText(theme.t("الأجهزة القريبة على Wi-Fi", "Nearby TVs on Wi-Fi"));
+        hdrTitle.setTextColor(SidraTokens.INK);
+        hdrTitle.setTextSize(15f);
+        hdrTitle.setTypeface(theme.bold());
+        discHdr.addView(hdrTitle, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView refreshBtn = new TextView(ctx);
+        refreshBtn.setText(theme.t("تحديث", "Refresh"));
+        refreshBtn.setTextColor(theme.accent());
+        refreshBtn.setTextSize(12.5f);
+        refreshBtn.setTypeface(theme.semibold());
+        refreshBtn.setPadding(SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 6), SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 6));
+        refreshBtn.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+        refreshBtn.setOnClickListener(v -> showDiscoveryStep());
+        discHdr.addView(refreshBtn);
+        body.addView(discHdr, dhlp);
+
+        TextView statusBanner = new TextView(ctx);
+        statusBanner.setText(theme.t("جارٍ البحث عن أجهزة Android TV على الشبكة المحلية...", "Scanning your local Wi-Fi network for Android TVs..."));
+        statusBanner.setTextColor(SidraTokens.INK_2);
+        statusBanner.setTextSize(13f);
+        statusBanner.setTypeface(theme.regular());
+        statusBanner.setPadding(SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 2), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 10));
+        body.addView(statusBanner);
+
         LinearLayout listBox = new LinearLayout(ctx);
         listBox.setOrientation(VERTICAL);
         body.addView(listBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        TextView scanning = new TextView(ctx);
-        scanning.setText(theme.t("جارٍ البحث عن أجهزة Android TV...", "Scanning local network for Android TVs..."));
-        scanning.setTextColor(SidraTokens.INK_2);
-        scanning.setTextSize(13.5f);
-        scanning.setTypeface(theme.regular());
-        scanning.setPadding(SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 16));
-        listBox.addView(scanning);
-
         SidraGlassButton manualBtn = new SidraGlassButton(ctx, theme, theme.t("إدخال عنوان IP يدويًا", "Enter IP Manually"), "globe", false);
         manualBtn.setOnClickListener(v -> showManualIpStep());
         LayoutParams mlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        mlp.topMargin = SidraTokens.dp(ctx, 16);
+        mlp.topMargin = SidraTokens.dp(ctx, 14);
         mlp.bottomMargin = SidraTokens.dp(ctx, 10);
         body.addView(manualBtn, mlp);
 
@@ -253,17 +300,77 @@ public final class OnboardingView extends LinearLayout {
         backBtn.setOnClickListener(v -> showWelcome());
         body.addView(backBtn, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
+        Runnable renderList = () -> {
+            listBox.removeAllViews();
+            List<DeviceIdentityResolver.DeviceRecord> items = resolver.list();
+            if (items.isEmpty()) {
+                if (!scanningActive) {
+                    TextView empty = new TextView(ctx);
+                    empty.setText(theme.t(
+                        "لم يُعثر على أجهزة تلقائيًا. تأكد أن الموبايل والتلفزيون على نفس شبكة Wi-Fi أو أدخل عنوان IP يدويًا.",
+                        "No TVs discovered automatically. Make sure your phone and TV share the same Wi-Fi, or enter the IP manually."));
+                    empty.setTextColor(SidraTokens.INK_2);
+                    empty.setTextSize(13f);
+                    empty.setTypeface(theme.regular());
+                    empty.setPadding(SidraTokens.dp(ctx, 14), SidraTokens.dp(ctx, 14), SidraTokens.dp(ctx, 14), SidraTokens.dp(ctx, 14));
+                    empty.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 16));
+                    listBox.addView(empty, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+                }
+                return;
+            }
+            statusBanner.setText(theme.t(
+                "تم العثور على " + items.size() + " جهاز — اختر تلفزيونك للاتصال أو التثبيت",
+                "Found " + items.size() + " device" + (items.size() > 1 ? "s" : "") + " — tap to connect or install"));
+            for (DeviceIdentityResolver.DeviceRecord rec : items) {
+                String primaryTitle = rec.displayName(theme.isArabic());
+                String subTxt = rec.subtitle(theme.isArabic());
+                String actionLabel = rec.compatibility == DeviceIdentityResolver.CompatibilityState.SIDRA_COMPATIBLE
+                    ? theme.t("اتصال", "Connect")
+                    : theme.t("اختيار", "Select");
+                SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "television",
+                    primaryTitle, subTxt, actionLabel,
+                    v -> showDeviceActions(rec.ip, primaryTitle, rec.stableId));
+                LayoutParams rlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                rlp.bottomMargin = SidraTokens.dp(ctx, 10);
+                listBox.addView(row, rlp);
+            }
+        };
+
+        scanningActive = true;
+        scanTimeoutTask = () -> {
+            scanningActive = false;
+            if (resolver.list().isEmpty()) {
+                statusBanner.setText(theme.t("انتهت مهلة البحث التلقائي", "Automatic scan finished"));
+                renderList.run();
+            }
+        };
+        main.postDelayed(scanTimeoutTask, 9000);
+
         NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
-        discovery = new TvDiscovery(nsd, (ip, name) -> main.post(() -> {
-            if (!TvApiClient.validIp(ip) || foundTvs.containsKey(ip)) return;
-            foundTvs.put(ip, name);
-            if (foundTvs.size() == 1) listBox.removeAllViews();
-            SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "television",
-                name == null || name.isEmpty() ? theme.t("تلفزيون Android", "Android TV") : name,
-                "\u2068" + ip + "\u2069", theme.t("اتصال", "Connect"), v -> showDeviceActions(ip));
-            LayoutParams rlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = SidraTokens.dp(ctx, 10);
-            listBox.addView(row, rlp);
+        discovery = new TvDiscovery(nsd, signal -> main.post(() -> {
+            if (!TvApiClient.validIp(signal.ip)) return;
+            boolean existed = resolver.findByIp(signal.ip) != null;
+            String savedAlias = app.prefs().getDeviceAlias(signal.stableHardwareId, signal.ip);
+            String savedSidra = app.prefs().getAuthenticatedSidraName(signal.ip);
+            DeviceIdentityResolver.DeviceRecord rec = resolver.ingest(signal, savedAlias, savedSidra);
+            if (rec == null) return;
+            renderList.run();
+            if (!existed) {
+                rec.compatibility = DeviceIdentityResolver.CompatibilityState.CHECKING;
+                app.api().probe(rec.ip, probeRes -> {
+                    if (probeRes != null && !probeRes.optBoolean("offline")) {
+                        rec.compatibility = DeviceIdentityResolver.CompatibilityState.SIDRA_COMPATIBLE;
+                        String tvName = probeRes.optString("device", probeRes.optString("name", ""));
+                        if (!tvName.isEmpty()) {
+                            rec.authenticatedSidraName = tvName;
+                            app.prefs().setAuthenticatedSidraName(rec.stableId, rec.ip, tvName);
+                        }
+                    } else {
+                        rec.compatibility = DeviceIdentityResolver.CompatibilityState.SIDRA_NOT_INSTALLED;
+                    }
+                    renderList.run();
+                });
+            }
         }));
         discovery.start();
     }
@@ -310,23 +417,53 @@ public final class OnboardingView extends LinearLayout {
         body.addView(backBtn, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     }
 
-    private void showDeviceActions(String ip) {
+    private void showDeviceActions(String ip, String displayName, String stableId) {
         stopJobs();
         body.removeAllViews();
         Context ctx = getContext();
-        body.addView(SidraSectionHeader.create(ctx, theme, "\u2068" + ip + "\u2069", true));
+        String title = (displayName == null || displayName.isEmpty())
+            ? theme.t("تلفزيون Android", "Android TV")
+            : displayName;
+        body.addView(SidraSectionHeader.create(ctx, theme, title, true));
+
+        TextView ipLine = new TextView(ctx);
+        ipLine.setText("\u2068" + ip + "\u2069");
+        ipLine.setTextColor(SidraTokens.INK_2);
+        ipLine.setTextSize(13f);
+        ipLine.setTypeface(theme.regular());
+        LayoutParams iplp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        iplp.bottomMargin = SidraTokens.dp(ctx, 14);
+        body.addView(ipLine, iplp);
 
         SidraGlassButton b1 = new SidraGlassButton(ctx, theme, theme.t("اتصال بسِدرة المثبّتة", "Connect to Sidra TV"), "television", true);
         b1.setOnClickListener(v -> connectToIp(ip));
         LayoutParams lp1 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lp1.bottomMargin = SidraTokens.dp(ctx, 12);
+        lp1.bottomMargin = SidraTokens.dp(ctx, 10);
         body.addView(b1, lp1);
 
         SidraGlassButton b2 = new SidraGlassButton(ctx, theme, theme.t("تثبيت / تحديث سِدرة على التلفزيون", "Install / Update Sidra on TV"), "cloud_arrow_down", false);
         b2.setOnClickListener(v -> startInstall(ip));
         LayoutParams lp2 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lp2.bottomMargin = SidraTokens.dp(ctx, 12);
+        lp2.bottomMargin = SidraTokens.dp(ctx, 10);
         body.addView(b2, lp2);
+
+        SidraGlassButton bRename = new SidraGlassButton(ctx, theme, theme.t("تعيين اسم مخصص لهذا الجهاز", "Set Custom Device Name"), "sliders_horizontal", false);
+        bRename.setOnClickListener(v -> SidraGlassDialog.showInput(ctx, theme,
+            theme.t("تسمية التلفزيون", "Rename TV"),
+            theme.t("مثال: تلفزيون الصالة", "e.g. Living Room TV"),
+            title,
+            theme.t("حفظ", "Save"),
+            val -> {
+                String clean = val == null ? "" : val.trim();
+                if (!clean.isEmpty()) {
+                    app.prefs().setDeviceAlias(stableId, ip, clean);
+                    app.toast(theme.t("تم حفظ اسم الجهاز", "Device name saved"));
+                    showDeviceActions(ip, clean, stableId);
+                }
+            }));
+        LayoutParams lpR = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lpR.bottomMargin = SidraTokens.dp(ctx, 10);
+        body.addView(bRename, lpR);
 
         SidraGlassButton b3 = new SidraGlassButton(ctx, theme, theme.t("رجوع", "Back"), null, false);
         b3.setOnClickListener(v -> showDiscoveryStep());
@@ -340,6 +477,10 @@ public final class OnboardingView extends LinearLayout {
             if (r == null || r.optBoolean("offline")) {
                 app.toast(theme.t("تعذّر الوصول للتلفزيون، تأكد من تشغيل سِدرة", "Cannot reach TV; ensure Sidra TV is open"));
                 return;
+            }
+            String tvName = r.optString("device", r.optString("name", ""));
+            if (!tvName.isEmpty()) {
+                app.prefs().setAuthenticatedSidraName("", ip, tvName);
             }
             if (r.optBoolean("auth")) {
                 showPinStep(ip);
@@ -410,6 +551,8 @@ public final class OnboardingView extends LinearLayout {
         Runnable[] renderPhase = new Runnable[1];
         int[] state = {0, 0};
         String[] customMsg = {null};
+        String edSuffix = packageProvider.editionBadge();
+        String titleSuffix = (edSuffix == null || edSuffix.isEmpty()) ? "" : " (" + edSuffix + ")";
         renderPhase[0] = () -> {
             progressSlot.removeAllViews();
             String phaseTxt;
@@ -426,7 +569,7 @@ public final class OnboardingView extends LinearLayout {
                 }
             }
             progressSlot.addView(new SidraProgressBar(ctx, theme,
-                theme.t("تثبيت سِدرة على التلفزيون", "Installing Sidra TV") + " (" + packageProvider.editionBadge() + ")",
+                theme.t("تثبيت سِدرة على التلفزيون", "Installing Sidra TV") + titleSuffix,
                 state[1] + "%", phaseTxt, state[1]));
         };
         renderPhase[0].run();
@@ -502,6 +645,8 @@ public final class OnboardingView extends LinearLayout {
     }
 
     public void stopJobs() {
+        scanningActive = false;
+        if (scanTimeoutTask != null) { main.removeCallbacks(scanTimeoutTask); scanTimeoutTask = null; }
         if (discovery != null) { discovery.stop(); discovery = null; }
         packageProvider.cancel();
         if (activeInstaller != null) { activeInstaller.close(); activeInstaller = null; }
@@ -513,7 +658,7 @@ public final class OnboardingView extends LinearLayout {
         stopJobs();
     }
 
-    /* Native Canvas Miniature SIDRA TV UI + Animated Phone-to-TV Connection Pulse (Zero onDraw allocations) */
+    /* Native Canvas Miniature Sidra TV UI + Animated Phone-to-TV Connection Pulse (Zero onDraw allocations) */
     private static final class TvPhoneArtwork extends View {
         private final SidraTheme theme;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -593,20 +738,20 @@ public final class OnboardingView extends LinearLayout {
             float tvW = tvR - tvL, tvH = tvB - tvT;
             float rad = SidraTokens.dpf(getContext(), 16);
 
-            // 1. Miniature SIDRA TV 16:9 Shell
+            // 1. Miniature Sidra TV 16:9 Shell
             c.drawRoundRect(tvRect, rad, rad, fillPaint);
             strokePaint.setStrokeWidth(SidraTokens.dpf(getContext(), 1.5f));
             strokePaint.setColor(0x45FFFFFF);
             c.drawRoundRect(tvRect, rad, rad, strokePaint);
 
-            // TV Header Clock & Greeting (Positioned cleanly clear of the companion phone overlay)
+            // TV Header Clock & Greeting (Clear of companion phone overlay)
             float clkCenterX = tvL + tvW * 0.72f;
             txt.setColor(0xFFF5F9F9);
             txt.setTextSize(tvH * 0.175f);
             c.drawText(theme.isArabic() ? "١٢:٣٠" : "12:30", clkCenterX, tvT + tvH * 0.27f, txt);
             subTxt.setColor(0xC2C7DCDE);
             subTxt.setTextSize(tvH * 0.068f);
-            c.drawText(theme.t("سِدرة للتلفزيون", "SIDRA TV"), clkCenterX, tvT + tvH * 0.37f, subTxt);
+            c.drawText(theme.t("سِدرة للتلفزيون", "Sidra TV"), clkCenterX, tvT + tvH * 0.37f, subTxt);
 
             // Miniature Glass Prayer Card (Top-left)
             card1.set(tvL + tvW * 0.05f, tvT + tvH * 0.14f, tvL + tvW * 0.54f, tvT + tvH * 0.44f);
@@ -614,7 +759,6 @@ public final class OnboardingView extends LinearLayout {
             strokePaint.setStrokeWidth(1f);
             strokePaint.setColor(0x28FFFFFF);
             c.drawRoundRect(card1, 10f, 10f, strokePaint);
-            // 5 mini prayer columns inside Prayer card
             float pw = (card1.width() - 24f) / 5f;
             for (int i = 0; i < 5; i++) {
                 float px = card1.left + 12f + i * pw;
@@ -634,17 +778,17 @@ public final class OnboardingView extends LinearLayout {
             subTxt.setTextSize(tvH * 0.072f);
             c.drawText(theme.t("المصحف الشريف · الأذكار", "Noble Mushaf · Adhkar"), card2.centerX(), card2.centerY() + tvH * 0.025f, subTxt);
 
-            // Miniature TV Bottom Glass Dock
-            dockRect.set(tvL + tvW * 0.10f, tvB - tvH * 0.21f, tvL + tvW * 0.70f, tvB - tvH * 0.06f);
+            // Miniature TV Bottom Glass Dock (Rectangular tinted tiles matching real TV)
+            dockRect.set(tvL + tvW * 0.08f, tvB - tvH * 0.21f, tvL + tvW * 0.68f, tvB - tvH * 0.06f);
             c.drawRoundRect(dockRect, 12f, 12f, cardPaint);
-            float iconW = dockRect.height() * 0.66f;
-            float iconGap = (dockRect.width() - iconW * 4f) / 5f;
-            int[] iconCols = {0xFF53B8A6, 0xFF7FA8E8, 0xFFE6B97A, 0xFF9C8CE8};
+            float tileW = (dockRect.width() - 30f) / 4f;
+            float tileH = dockRect.height() * 0.68f;
+            int[] iconCols = {0x9953B8A6, 0x995B8ED6, 0x999B6B7F, 0x99989060};
             strokePaint.setStyle(Paint.Style.FILL);
             for (int i = 0; i < 4; i++) {
-                float ix = dockRect.left + iconGap + i * (iconW + iconGap);
-                float iy = dockRect.centerY() - iconW * 0.5f;
-                tmpRect.set(ix, iy, ix + iconW, iy + iconW);
+                float ix = dockRect.left + 6f + i * (tileW + 6f);
+                float iy = dockRect.centerY() - tileH * 0.5f;
+                tmpRect.set(ix, iy, ix + tileW, iy + tileH);
                 strokePaint.setColor(iconCols[i]);
                 c.drawRoundRect(tmpRect, 6f, 6f, strokePaint);
             }
@@ -661,7 +805,7 @@ public final class OnboardingView extends LinearLayout {
                 c.drawArc(tmpRect, 195f, 65f, false, pulsePaint);
             }
 
-            // 3. Sleek Miniature Mobile Companion Phone (Bottom-right, cleanly clear of TV clock)
+            // 3. Sleek Miniature Mobile Companion Phone (Bottom-right)
             float phL = w * 0.70f, phT = h * 0.34f, phR = w * 0.94f, phB = h * 0.95f;
             phoneRect.set(phL, phT, phR, phB);
             strokePaint.setStyle(Paint.Style.FILL);
@@ -672,7 +816,6 @@ public final class OnboardingView extends LinearLayout {
             strokePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.58f));
             c.drawRoundRect(phoneRect, rad, rad, strokePaint);
 
-            // Miniature Remote D-Pad inside phone (clamped to min(width, height) for landscape QA)
             float pcx = phoneRect.centerX(), pcy = phT + phoneRect.height() * 0.44f;
             float pr = Math.min(phoneRect.width(), phoneRect.height()) * 0.28f;
             strokePaint.setStyle(Paint.Style.FILL);
@@ -686,7 +829,6 @@ public final class OnboardingView extends LinearLayout {
             strokePaint.setColor(SidraTheme.withAlpha(theme.accent(), 0.40f));
             c.drawCircle(pcx, pcy, pr * 0.42f, strokePaint);
 
-            // Mini status pill at bottom of phone
             tmpRect.set(phL + phoneRect.width() * 0.16f, phB - phoneRect.height() * 0.18f,
                 phR - phoneRect.width() * 0.16f, phB - phoneRect.height() * 0.08f);
             strokePaint.setColor(SidraTheme.withAlpha(SidraTokens.SEM_OK, 0.30f));

@@ -121,7 +121,7 @@ public final class LibraryScreen {
             }
             addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "waveform",
                 recName.isEmpty() ? theme.t("عرض جميع القراء (٤٣)", "Browse All Reciters (43)") : recName,
-                theme.t("بحث وتصفية القراء بصورهم الحقيقية", "Search & filter all reciters with portraits"),
+                theme.t("تصفّح واختر من بين ٤٣ قارئًا", "Browse and select from 43 reciters"),
                 theme.t("الكل", "All"), v -> openRecitersSheet(ctx, app, reciters, curRecId)), 10);
 
             addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "play_fill",

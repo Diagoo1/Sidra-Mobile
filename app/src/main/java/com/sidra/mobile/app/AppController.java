@@ -23,8 +23,10 @@ public interface AppController {
     void openSub(String subId);
     void closeSub();
     void openOnboarding(boolean jumpToPin);
+    void openDiscovery();
     void openStudio();
     void setLandscape(boolean landscape);
+    void setImmersive(boolean immersive);
     void pickPhotoForTv();
     void onTvConnected(String ip, boolean preview);
     void refreshAllChrome();

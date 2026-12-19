@@ -25,7 +25,7 @@ public final class EditionPackageProvider implements TvPackageProvider {
 
     @Override public boolean isOfflineReady() { return true; }
     @Override public String editionBadge() { return ""; }
-    @Override public String editionTitle(boolean ar) { return ar ? "سدرة" : "SIDRA"; }
+    @Override public String editionTitle(boolean ar) { return ar ? "سدرة" : "Sidra"; }
 
     @Override
     public long cachedBytes(Context ctx) {

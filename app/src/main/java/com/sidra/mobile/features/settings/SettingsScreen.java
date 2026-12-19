@@ -4,8 +4,10 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import com.sidra.mobile.app.AppController;
 import com.sidra.mobile.designsystem.SidraPageHeader;
 import com.sidra.mobile.designsystem.SidraSectionHeader;
@@ -39,14 +41,74 @@ public final class SettingsScreen {
             theme.t("إضافات سِدرة", "Sidra Add-ons"),
             theme.t("القرآن والذكر، العائلة، والمظهر والأدوات", "Quran & Dhikr, Family, Look & Tools"),
             null, v -> app.openSub("set_addons")), 12);
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
-            theme.t("لغة التلفزيون", "TV Language & Accessibility"),
-            theme.t("اللغة وإمكانية الوصول وتقليل الحركة", "Language, 24h clock & motion"),
-            null, v -> app.openSub("set_a11y")), 12);
         addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "hard_drives",
-            theme.t("المساحة والتنظيف والجهاز", "Device, Storage & Backup"),
-            theme.t("إدارة ملفات الجهاز، النسخ الاحتياطي و ", "Storage bar, backup & ") + "\u2068HDMI\u2069",
+            theme.t("المساحة والتنظيف", "Storage & Cleanup"),
+            theme.t("إدارة ملفات الجهاز، النسخ الاحتياطي و ", "Device storage, backup & ") + "\u2068HDMI\u2069",
             null, v -> app.openSub("set_device")), 12);
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+            theme.t("لغة التلفزيون", "TV Language"),
+            theme.t("اللغة وإمكانية الوصول", "Language & accessibility"),
+            null, v -> app.openSub("set_a11y")), 14);
+
+        // Quick 3-tile Visual Swatch Picker (matches approved visual reference: equal glass cards with circular swatches!)
+        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("مظهر التمييز الزجاجي", "Glass Accent Preset"), false));
+        String[][] presets = {
+            {"#DCE1E9", theme.t("كلاسيك", "Classic"), "#CBB896"},
+            {"#62C29E", theme.t("زمردي", "Emerald"), "#3B8A68"},
+            {"#92B9E6", theme.t("ليلي", "Midnight"), "#2F435E"}
+        };
+        LinearLayout swatchRow = new LinearLayout(ctx);
+        swatchRow.setOrientation(LinearLayout.HORIZONTAL);
+        String curHex = theme.accentHex();
+        for (int i = 0; i < presets.length; i++) {
+            final String hex = presets[i][0];
+            final String lbl = presets[i][1];
+            final String dotCol = presets[i][2];
+            boolean selected = curHex.equalsIgnoreCase(hex);
+
+            LinearLayout tile = new LinearLayout(ctx);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            int vp = SidraTokens.dp(ctx, 14), hp = SidraTokens.dp(ctx, 10);
+            tile.setPadding(hp, vp, hp, vp);
+            tile.setClickable(true);
+            tile.setFocusable(true);
+            tile.setBackground(new SidraGlassDrawable(ctx,
+                selected ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.SURFACE,
+                theme.accent(), SidraTokens.R_CARD).selected(selected));
+
+            View dot = new View(ctx);
+            int dsz = SidraTokens.dp(ctx, 28);
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor(Color.parseColor(dotCol));
+            dg.setStroke(SidraTokens.dp(ctx, selected ? 2 : 1), selected ? 0xFFFFFFFF : 0x55FFFFFF);
+            dot.setBackground(dg);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dsz, dsz);
+            dlp.bottomMargin = SidraTokens.dp(ctx, 8);
+            tile.addView(dot, dlp);
+
+            TextView tv = new TextView(ctx);
+            tv.setText(lbl);
+            tv.setTextColor(selected ? SidraTokens.INK : SidraTokens.INK_2);
+            tv.setTextSize(13f);
+            tv.setTypeface(selected ? theme.bold() : theme.semibold());
+            tv.setGravity(Gravity.CENTER);
+            tv.setMaxLines(1);
+            tile.addView(tv);
+
+            tile.setOnClickListener(v -> {
+                theme.setAccentHex(hex);
+                app.toast(theme.t("تم تطبيق مظهر ", "Applied ") + lbl);
+                app.refreshAllChrome();
+            });
+            SidraMotion.attachPressScale(tile, theme);
+
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) tlp.setMarginStart(SidraTokens.dp(ctx, 10));
+            swatchRow.addView(tile, tlp);
+        }
+        addSpaced(ctx, root, swatchRow, 14);
 
         return root;
     }

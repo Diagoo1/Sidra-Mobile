@@ -65,8 +65,40 @@ public final class MainActivity extends Activity implements AppController {
     private boolean previewMode = false;
     private int currentTab = 0;
     private String currentSub = null;
+    private int lastNavInsetPx = 0;
     private final Map<String, JSONObject> domainCache = new HashMap<>();
     private final View[] tabCache = new View[4];
+
+    private int resolveContentMaxWidth() {
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        if (screenDp >= 840) return SidraTokens.dp(this, 880);
+        if (screenDp >= 600) return SidraTokens.dp(this, 760);
+        return ViewGroup.LayoutParams.MATCH_PARENT;
+    }
+
+    private void updateResponsiveLayoutMetrics() {
+        if (mainContent == null) return;
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int hp = SidraTokens.dp(this, screenDp < 350 ? 12 : (screenDp >= 600 ? 22 : 16));
+        int curBot = Math.max(mainContent.getPaddingBottom(), SidraTokens.dp(this, 156));
+        mainContent.setPadding(hp, SidraTokens.dp(this, 12), hp, curBot);
+        ViewGroup.LayoutParams lp = mainContent.getLayoutParams();
+        if (lp != null) {
+            lp.width = resolveContentMaxWidth();
+            mainContent.setLayoutParams(lp);
+        }
+    }
+
+    private void updateScrollBottomClearance() {
+        if (mainContent == null) return;
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int hp = SidraTokens.dp(this, screenDp < 350 ? 12 : (screenDp >= 600 ? 22 : 16));
+        int dh = dockSlot != null ? dockSlot.getHeight() : 0;
+        int clearance = Math.max(SidraTokens.dp(this, 136), dh + lastNavInsetPx + SidraTokens.dp(this, 44));
+        if (mainContent.getPaddingBottom() != clearance || mainContent.getPaddingLeft() != hp) {
+            mainContent.setPadding(hp, SidraTokens.dp(this, 12), hp, clearance);
+        }
+    }
 
     private void invalidateTabCache() {
         for (int i = 0; i < tabCache.length; i++) tabCache[i] = null;
@@ -97,12 +129,9 @@ public final class MainActivity extends Activity implements AppController {
         mainScroll.setVerticalScrollBarEnabled(false);
         mainScroll.setClipToPadding(false);
         mainContent = new FrameLayout(this);
-        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-        int hp = SidraTokens.dp(this, screenDp < 350 ? 12 : 16);
-        mainContent.setPadding(hp, SidraTokens.dp(this, 12), hp, SidraTokens.dp(this, 176));
-        int contentMaxW = screenDp >= 600 ? SidraTokens.dp(this, 640) : ViewGroup.LayoutParams.MATCH_PARENT;
+        updateResponsiveLayoutMetrics();
         mainScroll.addView(mainContent, new FrameLayout.LayoutParams(
-            contentMaxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+            resolveContentMaxWidth(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         shellColumn.addView(mainScroll, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -119,12 +148,19 @@ public final class MainActivity extends Activity implements AppController {
             ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 134), Gravity.BOTTOM));
 
         dockSlot = new FrameLayout(this);
-        int dockMaxW = screenDp >= 600 ? SidraTokens.dp(this, 520) : ViewGroup.LayoutParams.MATCH_PARENT;
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int dockMaxW = screenDp >= 600 ? SidraTokens.dp(this, 560) : ViewGroup.LayoutParams.MATCH_PARENT;
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
             dockMaxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         int dm = SidraTokens.dp(this, screenDp < 350 ? 10 : 16);
         dlp.setMargins(dm, 0, dm, SidraTokens.dp(this, 14));
         rootBg.addView(dockSlot, dlp);
+        dockSlot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> updateScrollBottomClearance());
+        rootBg.setOnApplyWindowInsetsListener((v, insets) -> {
+            lastNavInsetPx = insets.getSystemWindowInsetBottom();
+            updateScrollBottomClearance();
+            return insets;
+        });
 
         fullOverlay = new FrameLayout(this);
         fullOverlay.setVisibility(View.GONE);
@@ -223,13 +259,7 @@ public final class MainActivity extends Activity implements AppController {
         });
         dock.setActive(currentTab, false);
         dockSlot.addView(dock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dockSlot.post(() -> {
-            int dh = dockSlot.getHeight();
-            if (dh > 0) {
-                int padH = SidraTokens.dp(this, 16);
-                mainContent.setPadding(padH, SidraTokens.dp(this, 14), padH, dh + SidraTokens.dp(this, 46));
-            }
-        });
+        dockSlot.post(this::updateScrollBottomClearance);
     }
 
     private void renderCurrentScreen() {
@@ -269,6 +299,7 @@ public final class MainActivity extends Activity implements AppController {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        updateResponsiveLayoutMetrics();
         if (fullOverlay.getVisibility() == View.VISIBLE && fullOverlay.getChildCount() > 0) {
             View top = fullOverlay.getChildAt(0);
             boolean isLand = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -277,6 +308,9 @@ public final class MainActivity extends Activity implements AppController {
             } else if (top instanceof OnboardingView) {
                 ((OnboardingView) top).onOrientationChanged(isLand);
             }
+        } else {
+            invalidateTabCache();
+            renderCurrentScreen();
         }
     }
 
@@ -313,8 +347,21 @@ public final class MainActivity extends Activity implements AppController {
 
     @Override
     public void openOnboarding(boolean jumpToPin) {
+        setImmersive(false);
         fullOverlay.removeAllViews();
         fullOverlay.addView(new OnboardingView(this, this, jumpToPin),
+            new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fullOverlay.setVisibility(View.VISIBLE);
+        fullOverlay.setBackgroundColor(SidraTokens.BG_BASE);
+    }
+
+    @Override
+    public void openDiscovery() {
+        setImmersive(false);
+        fullOverlay.removeAllViews();
+        OnboardingView ov = new OnboardingView(this, this, false);
+        ov.openDiscoveryDirectly();
+        fullOverlay.addView(ov,
             new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         fullOverlay.setVisibility(View.VISIBLE);
         fullOverlay.setBackgroundColor(SidraTokens.BG_BASE);
@@ -324,6 +371,7 @@ public final class MainActivity extends Activity implements AppController {
     public void openStudio() {
         fullOverlay.removeAllViews();
         CardStudioView studio = new CardStudioView(this, this, () -> {
+            setImmersive(false);
             setLandscape(false);
             fullOverlay.setVisibility(View.GONE);
             fullOverlay.removeAllViews();
@@ -338,6 +386,35 @@ public final class MainActivity extends Activity implements AppController {
     @Override
     public void setLandscape(boolean landscape) {
         setRequestedOrientation(landscape ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setImmersive(boolean immersive) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            android.view.WindowInsetsController ctrl = getWindow().getInsetsController();
+            if (ctrl != null) {
+                if (immersive) {
+                    ctrl.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    ctrl.hide(android.view.WindowInsets.Type.statusBars() | android.view.WindowInsets.Type.navigationBars());
+                } else {
+                    ctrl.show(android.view.WindowInsets.Type.statusBars() | android.view.WindowInsets.Type.navigationBars());
+                }
+            }
+        } else {
+            View decor = getWindow().getDecorView();
+            if (immersive) {
+                decor.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            } else {
+                decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+            }
+        }
     }
 
     @Override

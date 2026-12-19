@@ -131,21 +131,21 @@ public final class HomeScreen {
         nameRow.addView(tvTitle, tvTlp);
 
         if (app.isConnected()) {
-            TextView renamePill = new TextView(ctx);
-            renamePill.setText(theme.t("تسمية", "Rename"));
-            renamePill.setTextColor(SidraTokens.INK);
-            renamePill.setTextSize(11f);
-            renamePill.setTypeface(theme.semibold());
-            renamePill.setMaxLines(1);
-            renamePill.setPadding(SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4));
-            renamePill.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
-            renamePill.setOnClickListener(v -> openRenameSheet(ctx, app, currentTvName[0], newName -> {
+            // Compact edit icon button (pencil/sliders) instead of bulky text pill!
+            FrameLayout editBtn = new FrameLayout(ctx);
+            editBtn.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.ICON_BADGE, theme.accent(), 11));
+            editBtn.setClickable(true);
+            editBtn.setFocusable(true);
+            editBtn.setContentDescription(theme.t("تعديل اسم التلفزيون", "Rename TV"));
+            editBtn.addView(SidraIcons.view(ctx, "sliders_horizontal", 16, SidraTokens.INK),
+                new FrameLayout.LayoutParams(SidraTokens.dp(ctx, 16), SidraTokens.dp(ctx, 16), Gravity.CENTER));
+            editBtn.setOnClickListener(v -> openRenameSheet(ctx, app, currentTvName[0], newName -> {
                 app.prefs().setSavedTvName(app.currentIp(), newName);
                 currentTvName[0] = newName.isEmpty() ? theme.t("تلفزيون سِدرة", "Sidra TV") : newName;
                 tvTitle.setText(currentTvName[0]);
             }));
-            SidraMotion.attachPressScale(renamePill, theme);
-            nameRow.addView(renamePill);
+            SidraMotion.attachPressScale(editBtn, theme);
+            nameRow.addView(editBtn, new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 34), SidraTokens.dp(ctx, 34)));
         }
         heroFlow.addView(nameRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -180,20 +180,33 @@ public final class HomeScreen {
         svlp.bottomMargin = SidraTokens.dp(ctx, 12);
         hero.addView(serviceStrip, svlp);
 
-        // Primary & Secondary CTAs
+        // Primary & Secondary CTAs (adaptive row on tablets >=600dp, clean stack on narrow phones)
+        int screenDp = Math.round(ctx.getResources().getDisplayMetrics().widthPixels / ctx.getResources().getDisplayMetrics().density);
         SidraGlassButton btnCustomize = new SidraGlassButton(ctx, theme,
             theme.t("تخصيص الشاشة", "Customize Screen"), "sliders_horizontal", true);
         btnCustomize.setOnClickListener(v -> app.openStudio());
-        LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        clp1.bottomMargin = SidraTokens.dp(ctx, 10);
-        hero.addView(btnCustomize, clp1);
 
         SidraGlassButton btnDevices = new SidraGlassButton(ctx, theme,
-            theme.t("إدارة الأجهزة والاقتران", "Manage Devices & Pairing"), "television", false);
-        btnDevices.setOnClickListener(v -> app.openOnboarding(false));
-        hero.addView(btnDevices, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            theme.t("الأجهزة وتبديل التلفزيون", "Devices & Switch TV"), "television", false);
+        btnDevices.setOnClickListener(v -> app.openDiscovery());
+
+        if (screenDp >= 600) {
+            LinearLayout ctaRow = new LinearLayout(ctx);
+            ctaRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.35f);
+            clp1.setMarginEnd(SidraTokens.dp(ctx, 10));
+            ctaRow.addView(btnCustomize, clp1);
+            ctaRow.addView(btnDevices, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            hero.addView(ctaRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        } else {
+            LinearLayout.LayoutParams clp1 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            clp1.bottomMargin = SidraTokens.dp(ctx, 10);
+            hero.addView(btnCustomize, clp1);
+            hero.addView(btnDevices, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -306,8 +319,10 @@ public final class HomeScreen {
             loadAppsStrip(ctx, app, theme, appsSection);
         }
 
-        // 4. 2x2 Bento Customization Grid
-        root.addView(SidraSectionHeader.create(ctx, theme, theme.t("أقسام التحكم والتخصيص", "Control & Customization"), false));
+        // 4. 2x2 Bento Customization Grid (Adaptive 2-Column Tablet Split when >= 780dp!)
+        LinearLayout bentoSection = new LinearLayout(ctx);
+        bentoSection.setOrientation(LinearLayout.VERTICAL);
+        bentoSection.addView(SidraSectionHeader.create(ctx, theme, theme.t("أقسام التحكم والتخصيص", "Control & Customization"), screenDp >= 780));
         String[][] cards = {
             {"home_cfg", "squares_four", theme.t("الرئيسية والكروت", "Home & Cards"), theme.t("تخصيص شاشتك", "Customize layout")},
             {"scenes_cfg", "image", theme.t("الخلفيات والمشاهد", "Scenes & Photos"), theme.t("المشاهد والأجواء", "Scenes & moods")},
@@ -328,7 +343,26 @@ public final class HomeScreen {
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             rlp.bottomMargin = SidraTokens.dp(ctx, 12);
-            root.addView(row, rlp);
+            bentoSection.addView(row, rlp);
+        }
+
+        if (screenDp >= 780) {
+            // Re-parent hero, nowPlaying, appsSection into Left column and bentoSection into Right column
+            root.removeAllViews();
+            LinearLayout split = new LinearLayout(ctx);
+            split.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout leftCol = new LinearLayout(ctx);
+            leftCol.setOrientation(LinearLayout.VERTICAL);
+            leftCol.addView(hero, hlp);
+            leftCol.addView(nowPlayingSlot, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            leftCol.addView(appsSection, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams lColLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.1f);
+            lColLp.setMarginEnd(SidraTokens.dp(ctx, 16));
+            split.addView(leftCol, lColLp);
+            split.addView(bentoSection, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            root.addView(split, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        } else {
+            root.addView(bentoSection, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
         return root;

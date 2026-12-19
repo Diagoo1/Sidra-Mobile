@@ -231,14 +231,15 @@ public final class MaintenanceScreens {
         String sub = prov.isOfflineReady()
             ? theme.t("حزمة التلفزيون مدمجة وموثّقة دون إنترنت (", "Verified offline TV package bundled (") + mb + ")"
             : (cached > 0
-                ? theme.t("سدرة لايت — نسخة تلفزيون موثّقة محفوظة محليًا (", "SIDRA Lite — verified cached TV package (") + mb + ")"
-                : theme.t("سدرة لايت — خفيفة الحجم (تُنزّل حزمة التلفزيون عند الحاجة فقط)", "SIDRA Lite — ultra-light (downloads TV package on demand)"));
+                ? theme.t("سدرة لايت — نسخة تلفزيون موثّقة محفوظة محليًا (", "Sidra Lite — verified cached TV package (") + mb + ")"
+                : theme.t("سدرة لايت — خفيفة الحجم (تُنزّل حزمة التلفزيون عند الحاجة فقط)", "Sidra Lite — ultra-light (downloads TV package on demand)"));
         String actionTxt = (!prov.isOfflineReady() && cached > 0) ? theme.t("مسح الكاش", "Clear Cache") : null;
         String appTitle = BuildConfig.IS_FULL_EDITION
-            ? theme.t("سدرة", "SIDRA")
-            : theme.t("سدرة لايت", "SIDRA Lite");
+            ? theme.t("سدرة", "Sidra")
+            : theme.t("سدرة لايت", "Sidra Lite");
+        String signTag = BuildConfig.IS_PRODUCTION_SIGNED ? "" : theme.t(" · نسخة اختبار محلية", " · Local Test Build");
         addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
-            appTitle + " · v" + BuildConfig.VERSION_NAME,
+            appTitle + " · v" + BuildConfig.VERSION_NAME + signTag,
             sub, actionTxt, v -> {
                 if (!prov.isOfflineReady() && cached > 0) {
                     prov.clearCache(ctx);

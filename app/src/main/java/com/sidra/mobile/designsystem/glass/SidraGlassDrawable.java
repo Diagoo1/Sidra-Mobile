@@ -15,13 +15,15 @@ import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 
 /**
- * SIDRA Liquid Glass V8 Material Engine (Optical Dual-Corner Specular Glass).
+ * Sidra Liquid Glass V9 Optical Material Engine.
  *
- * - Diagonal dual-corner specular rim (razor-thin 0.8dp stroke catching crisp light at
- *   top-left and secondary caustic refraction at bottom-right, whisper-quiet along mid edges).
- * - Pure translucent optical interiors (eliminates cloudy gray wash and thick outlines).
- * - Consistent pressed, selected, and disabled states without per-frame allocations.
- * - ZERO object allocations inside draw(); all gradients precomputed in onBoundsChange().
+ * Designed for genuine iOS-class optical depth without muddy gray fills or heavy borders:
+ * - High-clarity translucent crystal interiors letting the Sidra ambient depth breathe through.
+ * - Top-lip inner refraction caustic + diagonal dual-corner specular rim highlight.
+ * - Distinct optical tiers: DOCK (obsidian floating pill), LENS (crystal active bubble),
+ *   ELEVATED (hero glass), SURFACE (clean translucent card), ICON_BADGE (recessed icon crystal),
+ *   INTERACTIVE (primary frosted CTA), MODAL (smoked overlay glass).
+ * - ZERO allocations inside draw(); all shaders precomputed once in onBoundsChange().
  */
 public final class SidraGlassDrawable extends Drawable {
     public enum Tier {
@@ -43,11 +45,13 @@ public final class SidraGlassDrawable extends Drawable {
     private final float insetPx;
     private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint innerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final RectF innerRect = new RectF();
     private boolean hasSheen;
+    private boolean hasInnerRim;
     private boolean selected;
     private boolean pressed;
     private boolean disabled;
@@ -57,14 +61,16 @@ public final class SidraGlassDrawable extends Drawable {
         this.tier = tier;
         this.accent = accent;
         this.radiusPx = SidraTokens.dpf(ctx, radiusDp);
-        // Razor-thin optical glass edge (0.8dp - 1.0dp, never heavy thick borders)
-        float stDp = (tier == Tier.LENS || tier == Tier.MODAL) ? 0.95f : 0.80f;
+        // Razor-crisp optical specular rim (0.85dp - 1.05dp)
+        float stDp = (tier == Tier.LENS || tier == Tier.DOCK || tier == Tier.MODAL) ? 1.0f : 0.85f;
         this.strokePx = Math.max(1f, SidraTokens.dpf(ctx, stDp));
-        this.insetPx = SidraTokens.dpf(ctx, 1.0f);
+        this.insetPx = SidraTokens.dpf(ctx, 1.1f);
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(strokePx);
+        innerRimPaint.setStyle(Paint.Style.STROKE);
+        innerRimPaint.setStrokeWidth(Math.max(1f, SidraTokens.dpf(ctx, 0.7f)));
         pressPaint.setStyle(Paint.Style.FILL);
-        pressPaint.setColor(0x18FFFFFF);
+        pressPaint.setColor(0x1CFFFFFF);
     }
 
     public SidraGlassDrawable selected(boolean s) {
@@ -105,11 +111,11 @@ public final class SidraGlassDrawable extends Drawable {
         return Color.argb(a, r, g, bl);
     }
 
-    /** Diagonal dual-corner specular rim catching light at top-left (0.0) and bottom-right (1.0). */
+    /** Diagonal dual-corner specular rim catching bright refraction at top-left & soft caustic at bottom-right. */
     private static LinearGradient specularRim(float l, float t, float r, float b, int topLeft, int mid, int botRight) {
         return new LinearGradient(l, t, r, b,
-            new int[]{topLeft, mid, 0x06FFFFFF, mid, botRight},
-            new float[]{0f, 0.22f, 0.50f, 0.78f, 1f},
+            new int[]{topLeft, mid, 0x0AFFFFFF, mid, botRight},
+            new float[]{0f, 0.20f, 0.50f, 0.80f, 1f},
             Shader.TileMode.CLAMP);
     }
 
@@ -122,98 +128,107 @@ public final class SidraGlassDrawable extends Drawable {
 
         float l = rect.left, t = rect.top, r = rect.right, b = rect.bottom;
         hasSheen = false;
+        hasInnerRim = false;
         sheenPaint.setShader(null);
+        innerRimPaint.setShader(null);
 
         switch (tier) {
             case DOCK:
-                // Deep translucent floating iOS-style obsidian-teal dock capsule
+                // Deep obsidian-teal floating capsule matching iOS Liquid Glass Dock reference
                 basePaint.setShader(new LinearGradient(0, t, 0, b,
-                    blend(0xA407181E, accent, 0.03f), 0xC2030C10, Shader.TileMode.CLAMP));
+                    blend(0xB4041015, accent, 0.03f), 0xCE02080C, Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.28f,
-                    0x12FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x52FFFFFF, 0x16FFFFFF, 0x34FFFFFF));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.26f,
+                    0x1AFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                hasInnerRim = true;
+                innerRimPaint.setShader(new LinearGradient(0, t, 0, b,
+                    0x2AFFFFFF, 0x08FFFFFF, Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0x72FFFFFF, 0x1EFFFFFF, 0x44FFFFFF));
                 break;
 
             case LENS:
-                // Luminous optical floating crystal pill for active Dock tab & active segment
-                basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x3CFFFFFF, accent, 0.22f), blend(0x18D2EAEE, accent, 0.14f), Shader.TileMode.CLAMP));
+                // Luminous crystal active bubble — pure translucent glass refraction, zero gray mud
+                basePaint.setShader(new LinearGradient(0, t, 0, b,
+                    blend(0x3AFFFFFF, accent, 0.14f), blend(0x14E4F4F6, accent, 0.08f), Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.45f,
-                    0x24FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x9CFFFFFF, 0x22FFFFFF, 0x58FFFFFF));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.42f,
+                    0x30FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                hasInnerRim = true;
+                innerRimPaint.setShader(new LinearGradient(0, t, 0, b,
+                    0x44FFFFFF, 0x10FFFFFF, Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0xC8FFFFFF, 0x2CFFFFFF, 0x6CFFFFFF));
                 break;
 
             case MODAL:
-                // Smoked high-clarity frosted modal glass for unified SIDRA dialogs & sheets
+                // High-clarity smoked liquid glass for unified dialogs & bottom sheets
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0xE20B232A, accent, 0.05f), 0xF2041116, Shader.TileMode.CLAMP));
+                    blend(0xE0091E24, accent, 0.04f), 0xF0030D12, Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(l, t, l + w * 0.55f, t + h * 0.30f,
-                    0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x6CFFFFFF, 0x1AFFFFFF, 0x3CFFFFFF));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.22f,
+                    0x1CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0x78FFFFFF, 0x1EFFFFFF, 0x44FFFFFF));
                 break;
 
             case ELEVATED:
-                // Architectural translucent hero card — lets SIDRA emerald depth breathe through
-                basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x46153F48, accent, 0.08f), blend(0x2A071A20, accent, 0.02f), Shader.TileMode.CLAMP));
+                // Translucent architectural hero crystal card — bright top refraction + clear deep interior
+                basePaint.setShader(new LinearGradient(0, t, 0, b,
+                    blend(0x28FFFFFF, accent, 0.06f), blend(0x2C06191F, accent, 0.02f), Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(l, t, l + w * 0.48f, t + h * 0.40f,
-                    0x18FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x62FFFFFF, 0x18FFFFFF, 0x36FFFFFF));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.32f,
+                    0x1EFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                hasInnerRim = true;
+                innerRimPaint.setShader(new LinearGradient(0, t, 0, b,
+                    0x22FFFFFF, 0x06FFFFFF, Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0x7AFFFFFF, 0x1CFFFFFF, 0x42FFFFFF));
                 break;
 
             case INTERACTIVE:
-                // Crystal-clear primary CTA button with luminous diagonal specular corners
-                basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x741D5F6A, accent, 0.16f), blend(0x520D323A, accent, 0.08f), Shader.TileMode.CLAMP));
+                // Frosted crystal primary CTA button with luminous top bevel & specular corners
+                basePaint.setShader(new LinearGradient(0, t, 0, b,
+                    blend(0x4CFFFFFF, accent, 0.16f), blend(0x360C3038, accent, 0.08f), Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.46f,
-                    0x22FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x88FFFFFF, SidraTheme.withAlpha(accent, 0.32f), 0x4EFFFFFF));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.44f,
+                    0x2CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0x9EFFFFFF, SidraTheme.withAlpha(accent, 0.36f), 0x58FFFFFF));
                 break;
 
             case DESTRUCTIVE:
-                // Refined smoked-ruby glass for delete / discard actions
+                // Smoked ruby optical glass
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    0x6E8E2332, 0x524A111A, Shader.TileMode.CLAMP));
+                    0x72962234, 0x544A101A, Shader.TileMode.CLAMP));
                 hasSheen = true;
-                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.45f,
-                    0x1CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x70FF9AA8, 0x22FF7A8C, 0x42FF9AA8));
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.42f,
+                    0x20FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0x78FF9AA8, 0x24FF7A8C, 0x48FF9AA8));
                 break;
 
             case ICON_BADGE:
-                // Crisp recessed glass tile behind icons
+                // Recessed frosted white-mist rounded square badge behind icons (matches reference cards!)
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x3C17424B, accent, 0.12f), blend(0x24091D23, accent, 0.04f), Shader.TileMode.CLAMP));
-                rimPaint.setShader(specularRim(l, t, r, b, 0x52FFFFFF, 0x16FFFFFF, 0x2EFFFFFF));
+                    blend(0x22FFFFFF, accent, 0.08f), blend(0x0EFFFFFF, accent, 0.03f), Shader.TileMode.CLAMP));
+                rimPaint.setShader(specularRim(l, t, r, b, 0x54FFFFFF, 0x18FFFFFF, 0x30FFFFFF));
                 break;
 
             case TRACK:
                 basePaint.setShader(null);
-                basePaint.setColor(0x42041015);
-                rimPaint.setShader(specularRim(l, t, r, b, 0x2AFFFFFF, 0x0EFFFFFF, 0x1AFFFFFF));
+                basePaint.setColor(0x46030E13);
+                rimPaint.setShader(specularRim(l, t, r, b, 0x2CFFFFFF, 0x0EFFFFFF, 0x1CFFFFFF));
                 break;
 
             case SURFACE:
             default:
-                // Ultra-clean transparent glass card (minimal gray wash, sharp optical corners)
-                basePaint.setShader(new LinearGradient(l, t, r, b,
-                    selected ? blend(0x5821606B, accent, 0.16f) : blend(0x2E113138, accent, 0.05f),
-                    selected ? blend(0x3A0E2F37, accent, 0.07f) : 0x1D06161C,
+                // Ultra-clear translucent glass card — eliminates cloudy gray wash, crisp optical sheen!
+                basePaint.setShader(new LinearGradient(0, t, 0, b,
+                    selected ? blend(0x3CFFFFFF, accent, 0.16f) : blend(0x1AFFFFFF, accent, 0.04f),
+                    selected ? blend(0x280D323A, accent, 0.08f) : 0x24041318,
                     Shader.TileMode.CLAMP));
-                if (selected) {
-                    hasSheen = true;
-                    sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.42f,
-                        0x1CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                }
+                hasSheen = true;
+                sheenPaint.setShader(new LinearGradient(0, t, 0, t + h * 0.28f,
+                    selected ? 0x24FFFFFF : 0x12FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 rimPaint.setShader(specularRim(l, t, r, b,
-                    selected ? 0x7AFFFFFF : 0x46FFFFFF,
-                    selected ? SidraTheme.withAlpha(accent, 0.30f) : 0x12FFFFFF,
-                    selected ? 0x44FFFFFF : 0x24FFFFFF));
+                    selected ? 0x90FFFFFF : 0x62FFFFFF,
+                    selected ? SidraTheme.withAlpha(accent, 0.34f) : 0x16FFFFFF,
+                    selected ? 0x54FFFFFF : 0x34FFFFFF));
                 break;
         }
     }
@@ -229,7 +244,12 @@ public final class SidraGlassDrawable extends Drawable {
         }
         canvas.drawRoundRect(rect, r, r, basePaint);
         if (hasSheen && !disabled) {
-            canvas.drawRoundRect(innerRect, Math.max(0f, r - insetPx), Math.max(0f, r - insetPx), sheenPaint);
+            float ir = Math.max(0f, r - insetPx);
+            canvas.drawRoundRect(innerRect, ir, ir, sheenPaint);
+        }
+        if (hasInnerRim && !disabled) {
+            float ir = Math.max(0f, r - insetPx);
+            canvas.drawRoundRect(innerRect, ir, ir, innerRimPaint);
         }
         if (pressed && !disabled) {
             canvas.drawRoundRect(rect, r, r, pressPaint);

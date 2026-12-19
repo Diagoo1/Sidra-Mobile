@@ -86,6 +86,7 @@ public final class CardStudioView extends LinearLayout {
 
     private static final class DockTile {
         String pkg, name;
+        boolean isAddons;
     }
 
     private final AppController app;
@@ -114,6 +115,7 @@ public final class CardStudioView extends LinearLayout {
     private final List<PrayerSlot> livePrayers = new ArrayList<>();
     private final List<DockTile> liveDockApps = new ArrayList<>();
     private final Map<String, Bitmap> dockBitmaps = new HashMap<>();
+    private final Map<String, Integer> dockTileTints = new HashMap<>();
     private Bitmap tvBackdrop;
 
     private String designRevision = "";
@@ -121,6 +123,7 @@ public final class CardStudioView extends LinearLayout {
     private String liveGreetingAr = "صباح الخير", liveGreetingEn = "Good Morning";
     private String liveDateAr = "السبت، ١٩ ديسمبر – ١٠ رجب ١٤٤٨ هـ", liveDateEn = "Sat, 19 Dec – 10 Rajab 1448 AH";
     private String livePrayerRemAr = "الظهر بعد ٢ س و ٣٦ د", livePrayerRemEn = "Dhuhr in 2h 36m";
+    private String liveReadingLabel = "";
     private int nextPrayerSlot = 1;
     private int mushafPage = 1;
     private String liveVerseText = "﴿وَلِرَبِّكَ فَاصْبِرْ﴾", liveVerseRef = "سورة المدثر · ٧";
@@ -129,6 +132,8 @@ public final class CardStudioView extends LinearLayout {
     private String liveAdhkarText = "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ";
     private String liveAdhkarSource = "سورة البقرة · ٢٥٥";
     private String liveWeatherDesc = "صافي", livePlaceAr = "مكة المكرمة", livePlaceEn = "Makkah";
+    private String liveTempStrAr = "", liveHiLoStrAr = "", liveHiLoStrEn = "";
+    private String liveRamLabelAr = "", liveDiskLabelAr = "";
     private int liveTemp = 25, liveHi = 32, liveLo = 20;
     private float ramUsedGb = 1.0f, ramTotalGb = 1.9f, diskUsedGb = 0.8f, diskTotalGb = 5.8f;
 
@@ -156,8 +161,10 @@ public final class CardStudioView extends LinearLayout {
     private int selectedStudioId = 0;
     private boolean landscapeMode = false;
     private boolean toolsHidden = false;
+    private boolean cleanPreview = false;
     private boolean hasDraft = false;
     private boolean saving = false;
+    private SidraGlassButton btnCleanPreview;
 
     public CardStudioView(Context ctx, AppController app, Runnable onClose) {
         super(ctx);
@@ -211,23 +218,33 @@ public final class CardStudioView extends LinearLayout {
         previewHolder.addView(previewCanvas, new FrameLayout.LayoutParams(
             LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.CENTER));
 
-        // Floating compact glass pill shown ONLY in Genuine Immersive Fullscreen mode
+        // Floating compact glass pill shown ONLY in Genuine Immersive Fullscreen mode (positioned bottom-start, clear of TV clock/cards!)
         fsFloatBar = new LinearLayout(ctx);
         fsFloatBar.setOrientation(HORIZONTAL);
         fsFloatBar.setGravity(Gravity.CENTER_VERTICAL);
         fsFloatBar.setVisibility(GONE);
         SidraGlassButton btnFsExit = new SidraGlassButton(ctx, theme, theme.t("إظهار الأدوات", "Show Tools"), "sliders_horizontal", false);
         btnFsExit.setMinimumHeight(SidraTokens.dp(ctx, 36));
-        btnFsExit.setOnClickListener(v -> { toolsHidden = false; applyWorkspaceLayout(); rebuildSidebar(); });
+        btnFsExit.setOnClickListener(v -> { toolsHidden = false; cleanPreview = false; applyWorkspaceLayout(); rebuildSidebar(); });
+        btnCleanPreview = new SidraGlassButton(ctx, theme, theme.t("معاينة نقية", "Clean View"), "sparkle", false);
+        btnCleanPreview.setMinimumHeight(SidraTokens.dp(ctx, 36));
+        btnCleanPreview.setOnClickListener(v -> {
+            cleanPreview = !cleanPreview;
+            btnCleanPreview.setLabel(cleanPreview ? theme.t("إظهار التحديد", "Show Guides") : theme.t("معاينة نقية", "Clean View"));
+            previewCanvas.invalidate();
+        });
         btnFsApply = new SidraGlassButton(ctx, theme, theme.t("تطبيق", "Apply"), "check_bold", true);
         btnFsApply.setMinimumHeight(SidraTokens.dp(ctx, 36));
         btnFsApply.setOnClickListener(v -> saveToTv());
+        LayoutParams fcp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        fcp.setMarginStart(SidraTokens.dp(ctx, 8));
         LayoutParams fap = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         fap.setMarginStart(SidraTokens.dp(ctx, 8));
         fsFloatBar.addView(btnFsExit);
+        fsFloatBar.addView(btnCleanPreview, fcp);
         fsFloatBar.addView(btnFsApply, fap);
         FrameLayout.LayoutParams fflp = new FrameLayout.LayoutParams(
-            LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
         int fm = SidraTokens.dp(ctx, 10);
         fflp.setMargins(fm, fm, fm, fm);
         previewHolder.addView(fsFloatBar, fflp);
@@ -307,6 +324,7 @@ public final class CardStudioView extends LinearLayout {
     }
 
     private void exitStudioNow() {
+        app.setImmersive(false);
         if (landscapeMode) { landscapeMode = false; app.setLandscape(false); }
         onClose.run();
     }
@@ -346,6 +364,7 @@ public final class CardStudioView extends LinearLayout {
         for (String[] row : defD) {
             DockTile dt = new DockTile();
             dt.pkg = row[0]; dt.name = row[1];
+            dt.isAddons = "sidra.addons".equals(row[0]);
             liveDockApps.add(dt);
         }
     }
@@ -368,8 +387,9 @@ public final class CardStudioView extends LinearLayout {
             ? theme.t("تطبيق التغييرات", "Apply Changes")
             : theme.t("تطبيق", "Apply"));
 
+        app.setImmersive(toolsHidden);
         if (toolsHidden) {
-            // Genuine Immersive Fullscreen: collapse header & bottom bar, float compact corner pill!
+            // Genuine Immersive Fullscreen: hide system bars, collapse header & bottom bar, float compact corner pill!
             topHeaderRow.setVisibility(GONE);
             bottomBar.setVisibility(GONE);
             fsFloatBar.setVisibility(VISIBLE);
@@ -554,8 +574,10 @@ public final class CardStudioView extends LinearLayout {
             if (!gEn.isEmpty() || !hEn.isEmpty()) liveDateEn = gEn + (gEn.isEmpty() || hEn.isEmpty() ? "" : " – ") + hEn;
 
             nextPrayerSlot = live.optInt("next_prayer_slot", nextPrayerSlot);
-            livePrayerRemAr = live.optString("next_prayer_rem_ar", livePrayerRemAr);
+            String livePSum = live.optString("live_prayer_summary", "");
+            livePrayerRemAr = !livePSum.isEmpty() ? livePSum : live.optString("next_prayer_rem_ar", livePrayerRemAr);
             livePrayerRemEn = live.optString("next_prayer_rem_en", livePrayerRemEn);
+            liveReadingLabel = live.optString("reading_label", "");
             JSONArray pArr = live.optJSONArray("prayers");
             if (pArr != null && pArr.length() >= 5) {
                 livePrayers.clear();
@@ -591,13 +613,18 @@ public final class CardStudioView extends LinearLayout {
                 liveHi = wx.optInt("hi", liveHi);
                 liveLo = wx.optInt("lo", liveLo);
                 liveWeatherDesc = wx.optString("desc", liveWeatherDesc);
+                liveTempStrAr = wx.optString("temp_str", "");
+                liveHiLoStrAr = wx.optString("hilo_str", "");
+                liveHiLoStrEn = wx.optString("hilo_en", "");
             }
             ramUsedGb = live.optInt("ram_used_mb", 1024) / 1024f;
             ramTotalGb = Math.max(1f, live.optInt("ram_total_mb", 1945) / 1024f);
             diskUsedGb = live.optInt("disk_used_mb", 820) / 1024f;
             diskTotalGb = Math.max(1f, live.optInt("disk_total_mb", 5940) / 1024f);
+            liveRamLabelAr = live.optString("ram_label_ar", "");
+            liveDiskLabelAr = live.optString("disk_label_ar", "");
 
-            // Real TV Dock Apps + fetch real app icons!
+            // Real TV Dock Apps + fetch real app icons & sample dominant tile tint colors!
             JSONArray dArr = live.optJSONArray("dock_apps");
             if (dArr != null && dArr.length() > 0) {
                 liveDockApps.clear();
@@ -607,11 +634,17 @@ public final class CardStudioView extends LinearLayout {
                     DockTile dt = new DockTile();
                     dt.pkg = o.optString("pkg", "");
                     dt.name = o.optString("name", "");
+                    dt.isAddons = o.optBoolean("is_addons", false)
+                        || dt.pkg.contains("addons") || "الإضافات".equals(dt.name);
                     liveDockApps.add(dt);
-                    if (!dt.pkg.isEmpty() && !dockBitmaps.containsKey(dt.pkg)) {
+                    if (!dt.pkg.isEmpty() && !dt.isAddons && !dockBitmaps.containsKey(dt.pkg)) {
                         final String pKey = dt.pkg;
                         app.assets().loadAppIcon(app.currentIp(), pKey, bmp -> {
-                            if (bmp != null) { dockBitmaps.put(pKey, bmp); previewCanvas.invalidate(); }
+                            if (bmp != null) {
+                                dockBitmaps.put(pKey, bmp);
+                                dockTileTints.put(pKey, sampleDominantTileTint(bmp));
+                                previewCanvas.invalidate();
+                            }
                         });
                     }
                 }
@@ -748,15 +781,50 @@ public final class CardStudioView extends LinearLayout {
         }
     }
 
-    /** Builds the 6-category segmented selector + the active category's compact tools. */
+    private static String toArabicDigits(String s) {
+        if (s == null || s.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= '0' && ch <= '9') sb.append((char) ('\u0660' + (ch - '0')));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    /** Samples an icon bitmap's dominant muted color to paint matching TV glass dock tiles (cached per package). */
+    private static int sampleDominantTileTint(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled()) return 0x99424652;
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        if (w <= 0 || h <= 0) return 0x99424652;
+        long rSum = 0, gSum = 0, bSum = 0, count = 0;
+        int stepX = Math.max(1, w / 8), stepY = Math.max(1, h / 8);
+        for (int y = stepY / 2; y < h; y += stepY) {
+            for (int x = stepX / 2; x < w; x += stepX) {
+                int px = bmp.getPixel(x, y);
+                int a = Color.alpha(px);
+                if (a < 140) continue;
+                int r = Color.red(px), g = Color.green(px), b = Color.blue(px);
+                // Ignore pure near-white / near-black icon backgrounds when colorful pixels exist
+                int spread = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+                int weight = spread > 28 ? 3 : 1;
+                rSum += (long) r * weight;
+                gSum += (long) g * weight;
+                bSum += (long) b * weight;
+                count += weight;
+            }
+        }
+        if (count == 0) return 0x994A545E;
+        int r = Math.max(38, Math.min(180, (int) ((rSum / count) * 0.72f)));
+        int g = Math.max(38, Math.min(180, (int) ((gSum / count) * 0.72f)));
+        int b = Math.max(38, Math.min(180, (int) ((bSum / count) * 0.72f)));
+        return Color.argb(0xA6, r, g, b);
+    }
+
+    /** Builds the 6-category selector (2x3 clean grid in Landscape matching studio ref, horizontal pills in Portrait). */
     private void rebuildSidebar() {
         Context ctx = getContext();
         categoryRail.removeAllViews();
-        categoryRail.setOrientation(HORIZONTAL);
-        HorizontalScrollView hsv = new HorizontalScrollView(ctx);
-        hsv.setHorizontalScrollBarEnabled(false);
-        LinearLayout pillRow = new LinearLayout(ctx);
-        pillRow.setOrientation(HORIZONTAL);
         String[][] cats = {
             {"0", theme.t("الكروت", "Cards")},
             {"1", theme.t("العناصر", "Elements")},
@@ -765,29 +833,65 @@ public final class CardStudioView extends LinearLayout {
             {"4", theme.t("التطبيقات", "Apps")},
             {"5", theme.t("المظهر", "Look")}
         };
-        for (int i = 0; i < cats.length; i++) {
-            final int ci = i;
-            boolean on = (activeCategory == ci);
-            TextView tv = new TextView(ctx);
-            tv.setText(cats[i][1]);
-            tv.setTextSize(12.5f);
-            tv.setMaxLines(1);
-            tv.setTypeface(on ? theme.bold() : theme.semibold());
-            tv.setTextColor(on ? SidraTokens.INK : SidraTokens.INK_2);
-            tv.setGravity(Gravity.CENTER);
-            tv.setPadding(SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 7), SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 7));
-            tv.setBackground(new SidraGlassDrawable(ctx,
-                on ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.TRACK, theme.accent(), SidraTokens.R_PILL));
-            tv.setClickable(true);
-            tv.setOnClickListener(v -> { activeCategory = ci; rebuildSidebar(); });
-            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(SidraTokens.dp(ctx, 6));
-            pillRow.addView(tv, lp);
+        if (landscapeMode) {
+            categoryRail.setOrientation(VERTICAL);
+            for (int rowIdx = 0; rowIdx < 3; rowIdx++) {
+                LinearLayout row = new LinearLayout(ctx);
+                row.setOrientation(HORIZONTAL);
+                for (int colIdx = 0; colIdx < 2; colIdx++) {
+                    final int ci = rowIdx * 2 + colIdx;
+                    boolean on = (activeCategory == ci);
+                    TextView tv = new TextView(ctx);
+                    tv.setText(cats[ci][1]);
+                    tv.setTextSize(12f);
+                    tv.setMaxLines(1);
+                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    tv.setTypeface(on ? theme.bold() : theme.semibold());
+                    tv.setTextColor(on ? SidraTokens.INK : SidraTokens.INK_2);
+                    tv.setGravity(Gravity.CENTER);
+                    tv.setPadding(SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 7), SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 7));
+                    tv.setBackground(new SidraGlassDrawable(ctx,
+                        on ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.TRACK, theme.accent(), 12));
+                    tv.setClickable(true);
+                    tv.setOnClickListener(v -> { activeCategory = ci; rebuildSidebar(); });
+                    LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+                    if (colIdx == 1) lp.setMarginStart(SidraTokens.dp(ctx, 6));
+                    row.addView(tv, lp);
+                }
+                LayoutParams rlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                rlp.bottomMargin = SidraTokens.dp(ctx, rowIdx == 2 ? 8 : 5);
+                categoryRail.addView(row, rlp);
+            }
+        } else {
+            categoryRail.setOrientation(HORIZONTAL);
+            HorizontalScrollView hsv = new HorizontalScrollView(ctx);
+            hsv.setHorizontalScrollBarEnabled(false);
+            LinearLayout pillRow = new LinearLayout(ctx);
+            pillRow.setOrientation(HORIZONTAL);
+            for (int i = 0; i < cats.length; i++) {
+                final int ci = i;
+                boolean on = (activeCategory == ci);
+                TextView tv = new TextView(ctx);
+                tv.setText(cats[i][1]);
+                tv.setTextSize(12.5f);
+                tv.setMaxLines(1);
+                tv.setTypeface(on ? theme.bold() : theme.semibold());
+                tv.setTextColor(on ? SidraTokens.INK : SidraTokens.INK_2);
+                tv.setGravity(Gravity.CENTER);
+                tv.setPadding(SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 7), SidraTokens.dp(ctx, 12), SidraTokens.dp(ctx, 7));
+                tv.setBackground(new SidraGlassDrawable(ctx,
+                    on ? SidraGlassDrawable.Tier.LENS : SidraGlassDrawable.Tier.TRACK, theme.accent(), SidraTokens.R_PILL));
+                tv.setClickable(true);
+                tv.setOnClickListener(v -> { activeCategory = ci; rebuildSidebar(); });
+                LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+                lp.setMarginEnd(SidraTokens.dp(ctx, 6));
+                pillRow.addView(tv, lp);
+            }
+            hsv.addView(pillRow);
+            LayoutParams hlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            hlp.bottomMargin = SidraTokens.dp(ctx, 8);
+            categoryRail.addView(hsv, hlp);
         }
-        hsv.addView(pillRow);
-        LayoutParams hlp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = SidraTokens.dp(ctx, 8);
-        categoryRail.addView(hsv, hlp);
 
         controlsBox.removeAllViews();
         switch (activeCategory) {
@@ -835,11 +939,11 @@ public final class CardStudioView extends LinearLayout {
                     addSpaced(ctx, controlsBox, row, 10);
                 }
 
-                addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "mosque", theme.t("كارت مواقيت الصلاة", "Prayer Times Card"), null, showPrayer, v -> { pushUndo(); showPrayer = !showPrayer; previewCanvas.invalidate(); }), 6);
-                addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "book_open", theme.t("كارت المصحف والآية", "Holy Mushaf Card"), null, showVerse, v -> { pushUndo(); showVerse = !showVerse; previewCanvas.invalidate(); }), 6);
-                addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sun", theme.t("كارت الأذكار اليومية", "Daily Adhkar Card"), null, showAdhkar, v -> { pushUndo(); showAdhkar = !showAdhkar; previewCanvas.invalidate(); }), 6);
-                addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("كارت الطقس", "Weather Card"), null, showWeather, v -> { pushUndo(); showWeather = !showWeather; previewCanvas.invalidate(); }), 6);
-                addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "hard_drives", theme.t("كارت حالة الجهاز", "Device Status Card"), null, showDevice, v -> { pushUndo(); showDevice = !showDevice; previewCanvas.invalidate(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "mosque", theme.t("كارت مواقيت الصلاة", "Prayer Times Card"), null, showPrayer, v -> { pushUndo(); showPrayer = !showPrayer; previewCanvas.invalidate(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "book_open_text", theme.t("كارت المصحف والآية", "Holy Mushaf Card"), null, showVerse, v -> { pushUndo(); showVerse = !showVerse; previewCanvas.invalidate(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "moon_stars", theme.t("كارت الأذكار اليومية", "Daily Adhkar Card"), null, showAdhkar, v -> { pushUndo(); showAdhkar = !showAdhkar; previewCanvas.invalidate(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sun_horizon", theme.t("كارت الطقس", "Weather Card"), null, showWeather, v -> { pushUndo(); showWeather = !showWeather; previewCanvas.invalidate(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "hard_drives", theme.t("كارت حالة الجهاز", "Device Status Card"), null, showDevice, v -> { pushUndo(); showDevice = !showDevice; previewCanvas.invalidate(); }), 6);
             } else {
                 // Depth Mode compact cards picker (exact depth_cards pref!)
                 String[][] dOpts = {
@@ -971,6 +1075,10 @@ public final class CardStudioView extends LinearLayout {
         addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("ضبابية الزجاج", "TV Glass Blur"),
             theme.t("تفعيل خلفية الزجاج المصنفر على التلفزيون", "Frosted glass cards on TV"), glassBlur,
             v -> { pushUndo(); glassBlur = !glassBlur; previewCanvas.invalidate(); }), 8);
+
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "television", theme.t("معاينة نقية بدون حدود التحديد", "Clean Preview (Hide Guides)"),
+            theme.t("إخفاء إطار ومقابض التحديد لمشاهدة التلفزيون كما هو", "Hide selection rim & handles"), cleanPreview,
+            v -> { cleanPreview = !cleanPreview; previewCanvas.invalidate(); }), 8);
 
         SidraGlassButton bLand = new SidraGlassButton(ctx, theme,
             landscapeMode ? theme.t("التبديل للوضع العمودي", "Switch to Portrait") : theme.t("وضع تحرير أفقي 16:9", "Landscape 16:9 Mode"),
@@ -1179,7 +1287,7 @@ public final class CardStudioView extends LinearLayout {
             // Top-end subtle profile badge (matches TV's top-left user circle!)
             float profX = TvLayoutEngine.placeX(ar, 26, 42);
             drawGlassBox(c, profX, 20, 42, 42, 21, 0x52101A20, 0x44FFFFFF);
-            drawVecIcon(c, "user", profX + 10, 30, 22, TvLayoutEngine.TV_TEXT);
+            drawVecIcon(c, "users_three", profX + 10, 30, 22, TvLayoutEngine.TV_TEXT);
 
             // 2. Right-hand (Start) Column: Greeting, Clock, Date, Weather, Device Status
             float colX = TvLayoutEngine.placeX(ar, 995, 249);
@@ -1223,17 +1331,36 @@ public final class CardStudioView extends LinearLayout {
                     float clkSz = 84f * Math.min(1.25f, Math.max(0.75f, clockSizePct / 100f));
                     tp.setTypeface(theme.bold());
                     tp.setTextSize(clkSz);
-                    tp.setColor(0xFFFFFFFF);
-                    tp.setTextAlign(Paint.Align.CENTER);
                     String clkStr = ar ? liveClockAr : liveClockEn;
                     float tw = tp.measureText(clkStr);
-                    c.drawText(clkStr, colCx + (ar ? 10f : -10f), 124f, tp);
+                    float cxClk = colCx + (ar ? 10f : -10f);
+                    // Draw exact Sidra TV signature: white digits + GOLD colon (:)
+                    int colonIdx = clkStr.indexOf(':');
+                    if (colonIdx > 0 && colonIdx < clkStr.length() - 1) {
+                        String leftPart = clkStr.substring(0, colonIdx);
+                        String rightPart = clkStr.substring(colonIdx + 1);
+                        float wL = tp.measureText(leftPart);
+                        float wC = tp.measureText(":");
+                        float startX = cxClk - tw * 0.5f;
+                        tp.setTextAlign(Paint.Align.LEFT);
+                        tp.setColor(0xFFFFFFFF);
+                        c.drawText(leftPart, startX, 124f, tp);
+                        tp.setColor(tvGold);
+                        c.drawText(":", startX + wL, 122f, tp);
+                        tp.setColor(0xFFFFFFFF);
+                        c.drawText(rightPart, startX + wL + wC, 124f, tp);
+                    } else {
+                        tp.setColor(0xFFFFFFFF);
+                        tp.setTextAlign(Paint.Align.CENTER);
+                        c.drawText(clkStr, cxClk, 124f, tp);
+                    }
 
                     tp.setTypeface(theme.semibold());
                     tp.setTextSize(18f);
                     tp.setColor(tvGold);
+                    tp.setTextAlign(Paint.Align.CENTER);
                     String ap = ar ? liveAmPmAr : liveAmPmEn;
-                    c.drawText(ap, ar ? (colCx + 10f - tw * 0.5f - 18f) : (colCx - 10f + tw * 0.5f + 22f), 120f, tp);
+                    c.drawText(ap, ar ? (cxClk - tw * 0.5f - 18f) : (cxClk + tw * 0.5f + 22f), 120f, tp);
                 }
                 if (showDate) {
                     drawFittedText(c, ar ? liveDateAr : liveDateEn, colX, 140f + lower, 249f, 30f, 15.5f, TvLayoutEngine.TV_TEXT, false, true);
@@ -1335,15 +1462,15 @@ public final class CardStudioView extends LinearLayout {
         }
 
         private void drawCardShell(Canvas c, float x, float y, float w, float h, boolean selected, int tvGold) {
+            boolean showSel = selected && !cleanPreview;
             int fill = glassBlur ? 0x7A24333C : 0x48101820;
-            drawGlassBox(c, x, y, w, h, 18f, fill, selected ? tvGold : 0x36FFFFFF);
-            if (selected) {
+            drawGlassBox(c, x, y, w, h, 18f, fill, showSel ? tvGold : 0x36FFFFFF);
+            if (showSel) {
                 rCard.set(x + 1.5f, y + 1.5f, x + w - 1.5f, y + h - 1.5f);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(3.2f);
                 p.setColor(tvGold);
                 c.drawRoundRect(rCard, 17f, 17f, p);
-                // Crisp corner selection handles (visual editing cue matching pro layout studios)
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFFFFFF);
                 float hr = 5.5f;
@@ -1356,16 +1483,16 @@ public final class CardStudioView extends LinearLayout {
 
         private void drawTvVerseCard(Canvas c, float x, float y, float w, float h, boolean ar, int tvGold, boolean sel) {
             drawCardShell(c, x, y, w, h, sel, tvGold);
-            // Header row: Mushaf title + book icon + "Continue reading · Page X" pill
             String title = ar ? "المصحف الشريف" : "Holy Mushaf";
-            String pill = ar ? ("تابع القراءة · صفحة " + mushafPage) : ("Continue · Page " + mushafPage);
-            float pillW = 126f;
+            String pill = !liveReadingLabel.isEmpty() ? liveReadingLabel
+                : (ar ? ("تابع القراءة · صفحة " + toArabicDigits(String.valueOf(mushafPage))) : ("Continue · Page " + mushafPage));
+            float pillW = 132f;
             float pillX = ar ? (x + 14f) : (x + w - 14f - pillW);
             drawGlassBox(c, pillX, y + 12f, pillW, 24f, 12f, 0x38FFFFFF, 0x26FFFFFF);
             drawFittedText(c, pill, pillX + 4, y + 12f, pillW - 8, 24f, 11f, TvLayoutEngine.TV_TEXT, false, true);
 
             float titleX = ar ? (x + w - 34f) : (x + 34f);
-            drawVecIcon(c, "book_open", ar ? (x + w - 30f) : (x + 14f), y + 15f, 16, TvLayoutEngine.TV_TEXT);
+            drawVecIcon(c, "book_open_text", ar ? (x + w - 30f) : (x + 14f), y + 15f, 16, TvLayoutEngine.TV_TEXT);
             tp.setTypeface(theme.semibold());
             tp.setTextSize(13f);
             tp.setColor(TvLayoutEngine.TV_SUB);
@@ -1422,7 +1549,7 @@ public final class CardStudioView extends LinearLayout {
             // Header: Morning/Evening Adhkar + sun icon + "Until Duha"
             String title = ar ? liveAdhkarPeriodAr : liveAdhkarPeriodEn;
             String when = ar ? liveAdhkarWhenAr : liveAdhkarWhenEn;
-            drawVecIcon(c, "sun", ar ? (x + w - 32f) : (x + 16f), y + 14f, 16, TvLayoutEngine.TV_TEXT);
+            drawVecIcon(c, "sun_horizon", ar ? (x + w - 32f) : (x + 16f), y + 14f, 16, TvLayoutEngine.TV_TEXT);
             tp.setTypeface(theme.semibold());
             tp.setTextSize(13.5f);
             tp.setColor(TvLayoutEngine.TV_TEXT);
@@ -1476,13 +1603,13 @@ public final class CardStudioView extends LinearLayout {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFFF6C244);
             c.drawCircle(iconX + 18f, y + h * 0.5f, 13f, p);
-            drawVecIcon(c, "sun", iconX, y + h * 0.5f - 18f, 36, 0xFFF6C244);
+            drawVecIcon(c, "sun_horizon", iconX, y + h * 0.5f - 18f, 36, 0xFFF6C244);
 
             tp.setTypeface(theme.bold());
             tp.setTextSize(24f);
             tp.setColor(TvLayoutEngine.TV_TEXT);
             tp.setTextAlign(Paint.Align.CENTER);
-            String deg = liveTemp + "°";
+            String deg = ar ? (!liveTempStrAr.isEmpty() ? liveTempStrAr : toArabicDigits(liveTemp + "°")) : (liveTemp + "°");
             c.drawText(deg, ar ? (x + 76f) : (x + w - 76f), y + h * 0.5f + 8f, tp);
 
             tp.setTypeface(theme.semibold());
@@ -1493,7 +1620,9 @@ public final class CardStudioView extends LinearLayout {
             tp.setTypeface(theme.regular());
             tp.setTextSize(10.5f);
             tp.setColor(TvLayoutEngine.TV_SUB);
-            String loc = (ar ? livePlaceAr : livePlaceEn) + " ↑" + liveHi + "° ↓" + liveLo + "°";
+            String loc = ar
+                ? (livePlaceAr + " " + toArabicDigits("↑" + liveHi + "° ↓" + liveLo + "°"))
+                : (livePlaceEn + " ↑" + liveHi + "° ↓" + liveLo + "°");
             c.drawText(loc, ar ? (x + w - 14f) : (x + 14f), y + 51f, tp);
         }
 
@@ -1506,11 +1635,13 @@ public final class CardStudioView extends LinearLayout {
             c.drawText(ar ? "حالة الجهاز" : "Device status", ar ? (x + w - 14f) : (x + 14f), y + 26f, tp);
 
             String[] labels = ar ? new String[]{"المعالج", "الذاكرة", "المساحة"} : new String[]{"CPU", "Memory", "Storage"};
-            String[] vals = {
-                "—",
-                String.format(java.util.Locale.US, "%.1f / %.1f GB", ramUsedGb, ramTotalGb),
-                String.format(java.util.Locale.US, "%.1f / %.1f GB", diskUsedGb, diskTotalGb)
-            };
+            String ramText = ar
+                ? (!liveRamLabelAr.isEmpty() ? liveRamLabelAr : toArabicDigits(String.format(java.util.Locale.US, "%.1f", ramUsedGb).replace('.', '٫') + " جيجا من " + String.format(java.util.Locale.US, "%.1f", ramTotalGb).replace('.', '٫') + " جيجا"))
+                : String.format(java.util.Locale.US, "%.1f / %.1f GB", ramUsedGb, ramTotalGb);
+            String diskText = ar
+                ? (!liveDiskLabelAr.isEmpty() ? liveDiskLabelAr : toArabicDigits(String.format(java.util.Locale.US, "%.1f", diskUsedGb).replace('.', '٫') + " جيجا من " + String.format(java.util.Locale.US, "%.1f", diskTotalGb).replace('.', '٫') + " جيجا"))
+                : String.format(java.util.Locale.US, "%.1f / %.1f GB", diskUsedGb, diskTotalGb);
+            String[] vals = {"—", ramText, diskText};
             float[] pcts = {0.14f, Math.min(1f, ramUsedGb / ramTotalGb), Math.min(1f, diskUsedGb / diskTotalGb)};
             for (int i = 0; i < 3; i++) {
                 float ry = y + 48f + i * 32f;
@@ -1597,14 +1728,26 @@ public final class CardStudioView extends LinearLayout {
             for (int i = 0; i < count; i++) {
                 int visual = ar ? (count - 1 - i) : i;
                 float tx = startX + visual * (tw + gap);
-                drawGlassBox(c, tx, ty, tw, th, 16f, tileTints[i % tileTints.length], 0x26FFFFFF);
-
                 DockTile dt = (i < liveDockApps.size()) ? liveDockApps.get(i) : null;
+                Integer sampled = (dt != null) ? dockTileTints.get(dt.pkg) : null;
+                int tileFill = (dt != null && dt.isAddons) ? 0x99343C46
+                    : (sampled != null ? sampled : tileTints[i % tileTints.length]);
+                drawGlassBox(c, tx, ty, tw, th, 16f, tileFill, 0x26FFFFFF);
+
                 Bitmap bmp = (dt != null) ? dockBitmaps.get(dt.pkg) : null;
                 float iconSide = Math.min(th * 0.54f, tw * 0.42f);
                 float ix = tx + (tw - iconSide) * 0.5f;
                 float iy = ty + (th - iconSide) * 0.38f;
-                if (bmp != null && !bmp.isRecycled()) {
+                if (dt != null && dt.isAddons) {
+                    // Exact Sidra TV "+" icon for Add-ons dock tile!
+                    float cx = ix + iconSide * 0.5f, cy = iy + iconSide * 0.5f, arm = iconSide * 0.34f;
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    p.setStrokeWidth(4.2f);
+                    p.setColor(0xEEFFFFFF);
+                    c.drawLine(cx - arm, cy, cx + arm, cy, p);
+                    c.drawLine(cx, cy - arm, cx, cy + arm, p);
+                } else if (bmp != null && !bmp.isRecycled()) {
                     rTmp.set(ix, iy, ix + iconSide, iy + iconSide);
                     c.drawBitmap(bmp, null, rTmp, bmpPaint);
                 } else {

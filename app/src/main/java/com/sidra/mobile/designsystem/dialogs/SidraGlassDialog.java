@@ -142,4 +142,75 @@ public final class SidraGlassDialog {
         return confirm(ctx, theme, iconName, title, message,
             okLabel != null ? okLabel : theme.t("حسنًا", "OK"), onOk, null, null, null);
     }
+
+    public static Dialog showInput(
+            Context ctx, SidraTheme theme,
+            String title, String hint, String initialValue,
+            String confirmLabel, java.util.function.Consumer<String> onConfirm) {
+        Dialog dlg = new Dialog(ctx);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(theme.isArabic() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        int pad = SidraTokens.dp(ctx, 20);
+        card.setPadding(pad, pad, pad, pad);
+        card.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.MODAL, theme.accent(), 24));
+
+        TextView tvTitle = new TextView(ctx);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(SidraTokens.INK);
+        tvTitle.setTextSize(17f);
+        tvTitle.setTypeface(theme.bold());
+        tvTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.bottomMargin = SidraTokens.dp(ctx, 12);
+        card.addView(tvTitle, tlp);
+
+        android.widget.EditText et = new android.widget.EditText(ctx);
+        et.setHint(hint);
+        et.setText(initialValue == null ? "" : initialValue);
+        et.setTextColor(SidraTokens.INK);
+        et.setHintTextColor(SidraTokens.INK_2);
+        et.setTextSize(15f);
+        et.setTypeface(theme.semibold());
+        et.setSingleLine(true);
+        int hp = SidraTokens.dp(ctx, 14), vp = SidraTokens.dp(ctx, 12);
+        et.setPadding(hp, vp, hp, vp);
+        et.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        elp.bottomMargin = SidraTokens.dp(ctx, 14);
+        card.addView(et, elp);
+
+        SidraGlassButton bOk = new SidraGlassButton(ctx, theme, confirmLabel, "check_bold", true);
+        bOk.setOnClickListener(v -> {
+            dlg.dismiss();
+            if (onConfirm != null) onConfirm.accept(et.getText().toString().trim());
+        });
+        LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        okLp.bottomMargin = SidraTokens.dp(ctx, 8);
+        card.addView(bOk, okLp);
+
+        SidraGlassButton bCan = new SidraGlassButton(ctx, theme, theme.t("إلغاء", "Cancel"), null, false);
+        bCan.setOnClickListener(v -> dlg.dismiss());
+        card.addView(bCan, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout wrapper = new FrameLayout(ctx);
+        int margin = SidraTokens.dp(ctx, 20);
+        wrapper.setPadding(margin, margin, margin, margin);
+        int screenW = ctx.getResources().getDisplayMetrics().widthPixels;
+        int maxW = Math.min(screenW - margin * 2, SidraTokens.dp(ctx, 400));
+        wrapper.addView(card, new FrameLayout.LayoutParams(maxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+        dlg.setContentView(wrapper);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+            w.setDimAmount(0.70f);
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+        }
+        dlg.show();
+        return dlg;
+    }
 }

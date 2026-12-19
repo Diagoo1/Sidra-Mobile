@@ -11,3 +11,9 @@ qa_native_v3/
 dist/
 .idea/
 *.iml
+signing.properties
+*.jks
+*.keystore
+*.p12
+screenshots_v*/
+videos_v*/

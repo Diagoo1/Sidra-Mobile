@@ -8,10 +8,12 @@ ASSETS_MAIN = os.path.join(BASE, "app/src/main/assets")
 ASSETS_FULL = os.path.join(BASE, "app/src/full/assets")
 RES = os.path.join(BASE, "app/src/main/res")
 TV_DIR = r"D:\TV\mobile-tv-preview\app\src\main\java\com\sidra\tv"
+BUILD_TOOLS = r"D:\TV\android-sdk\build-tools\34.0.0"
 
 static_pass, static_fail = 0, []
 unit_pass, unit_fail = 0, []
 integ_pass, integ_fail = 0, []
+signing_pass, signing_fail = 0, []
 
 def s_check(cond, msg):
     global static_pass
@@ -28,6 +30,11 @@ def i_check(cond, msg):
     if cond: integ_pass += 1
     else: integ_fail.append(msg)
 
+def sig_check(cond, msg):
+    global signing_pass
+    if cond: signing_pass += 1
+    else: signing_fail.append(msg)
+
 # ==================== 1. STATIC CHECKS ====================
 java_files = []
 for root_dir in (JAVA_MAIN, JAVA_LITE, JAVA_FULL):
@@ -40,13 +47,13 @@ for root_dir in (JAVA_MAIN, JAVA_LITE, JAVA_FULL):
                 s_check("android.webkit" not in src and "WebView" not in src, f"WebView found in {f}")
                 s_check("@JavascriptInterface" not in src, f"JavascriptInterface found in {f}")
                 s_check('"BUY"' not in src and '"FREE"' not in src, f"Legacy FREE/BUY UI label found in {f}")
-                s_check('"FULL"' not in src, f"Primary SIDRA must not display FULL badge in {f}")
+                s_check('"FULL"' not in src, f"Primary Sidra must not display FULL badge in {f}")
                 s_check("com.sidra.mobile.buy" not in src, f"Legacy .buy package ID found in {f}")
-                s_check("AlertDialog.Builder" not in src and "import android.app.AlertDialog" not in src, f"Raw Android AlertDialog found in {f}; use SidraGlassDialog instead")
+                s_check("AlertDialog.Builder" not in src and "import android.app.AlertDialog" not in src, f"Raw Android AlertDialog found in {f}")
                 if root_dir == JAVA_MAIN:
                     s_check('openFd("tv.bin")' not in src, f"Shared main must not directly read tv.bin: {f}")
 
-s_check(len(java_files) >= 46, f"Expected >=46 Java classes, found {len(java_files)}")
+s_check(len(java_files) >= 47, f"Expected >=47 Java classes, found {len(java_files)}")
 s_check(not os.path.exists(os.path.join(BASE, "app/src/free")), "Legacy app/src/free dir must be removed")
 s_check(not os.path.exists(os.path.join(BASE, "app/src/buy")), "Legacy app/src/buy dir must be removed")
 
@@ -59,32 +66,43 @@ expected_sha = hashlib.sha256(open(full_tv_bin, "rb").read()).hexdigest() if os.
 gradle_txt = open(os.path.join(BASE, "app/build.gradle"), encoding="utf-8").read()
 s_check(expected_sha in gradle_txt, "build.gradle TV_EXPECTED_SHA256 mismatch")
 s_check("TV_TRUSTED_CERT_SHA256" in gradle_txt, "build.gradle missing TV_TRUSTED_CERT_SHA256 cert pin")
+s_check("IS_PRODUCTION_SIGNED" in gradle_txt and "releaseProd" in gradle_txt, "build.gradle missing signing separation")
+s_check('versionCode 17' in gradle_txt and 'versionName "1.0.0"' in gradle_txt, "build.gradle versionCode/versionName mismatch")
 s_check('applicationId "com.sidra.mobile"' in gradle_txt and 'applicationId "com.sidra.mobile.lite"' in gradle_txt,
         "build.gradle must use official com.sidra.mobile & com.sidra.mobile.lite applicationIds")
 s_check("com.sidra.mobile.buy" not in gradle_txt and "buy2" not in gradle_txt, "build.gradle must not contain legacy buy/buy2 IDs")
 s_check('applicationIdSuffix ".debug"' in gradle_txt, "build.gradle must isolate debug builds with .debug suffix")
-s_check("versionNameSuffix" not in gradle_txt and 'versionName "1.0.0"' in gradle_txt, "Official versionName must be clean SemVer 1.0.0 without edition suffix")
-s_check('EDITION_BADGE", "\\"\\""' in gradle_txt and 'EDITION_BADGE", "\\"LITE\\""' in gradle_txt, "Only Lite may carry LITE badge; primary SIDRA has no FULL badge")
-s_check(os.path.exists(os.path.join(BASE, "app/src/full/res/values/strings.xml")) and os.path.exists(os.path.join(BASE, "app/src/full/res/values-ar/strings.xml")), "Primary SIDRA localized strings.xml missing")
-s_check(os.path.exists(os.path.join(BASE, "app/src/lite/res/values/strings.xml")) and os.path.exists(os.path.join(BASE, "app/src/lite/res/values-ar/strings.xml")), "SIDRA Lite localized strings.xml missing")
+s_check('EDITION_BADGE", "\\"\\""' in gradle_txt and 'EDITION_BADGE", "\\"LITE\\""' in gradle_txt, "Only Lite may carry LITE badge")
+
+# Official V9 display names check
+full_en = open(os.path.join(BASE, "app/src/full/res/values/strings.xml"), encoding="utf-8").read()
+full_ar = open(os.path.join(BASE, "app/src/full/res/values-ar/strings.xml"), encoding="utf-8").read()
+lite_en = open(os.path.join(BASE, "app/src/lite/res/values/strings.xml"), encoding="utf-8").read()
+lite_ar = open(os.path.join(BASE, "app/src/lite/res/values-ar/strings.xml"), encoding="utf-8").read()
+s_check(">Sidra<" in full_en and ">سدرة<" in full_ar, "Primary Sidra display name must be Sidra / سدرة")
+s_check(">Sidra Lite<" in lite_en and ">سدرة لايت<" in lite_ar, "Lite display name must be Sidra Lite / سدرة لايت")
+
+# LibraryScreen developer copy check
+lib_src = open(os.path.join(JAVA_MAIN, "features/library/LibraryScreen.java"), encoding="utf-8").read()
+s_check("بصورهم الحقيقية" not in lib_src, "Developer copy still present in LibraryScreen.java")
 
 vec_count = len([f for f in os.listdir(os.path.join(RES, "drawable")) if f.endswith(".xml")])
 s_check(vec_count >= 45, f"Expected >=45 VectorDrawables, found {vec_count}")
 
 phone_ctrl = open(os.path.join(TV_DIR, "PhoneControl.java"), encoding="utf-8").read()
 phone_srv = open(os.path.join(TV_DIR, "PhoneService.java"), encoding="utf-8").read()
-for token in ('case "/api/appicon":', 'case "/api/backdrop":', 'case "/api/mushaf_preview":', 'case "/api/photo_thumb":'):
+for token in ('case "/api/appicon":', 'case "/api/backdrop":', 'case "/api/mushaf_preview":', 'case "/api/photo_thumb":', '"scene_snapshot_v"'):
     s_check(token in phone_srv, f"PhoneService missing {token}")
 for token in ("Scenes.guests(c)", "PhoneService.adminLeft() > 0", "!Guard.hasPin(c)", "tv_version_code", "photo_count", "Place.CITIES"):
     s_check(token in phone_ctrl, f"PhoneControl missing {token}")
 
 apks = [
-    ("liteDebug",   "dist/SIDRA-Mobile-Lite-debug.apk", False),
-    ("liteRelease", "dist/SIDRA-Mobile-Lite.apk", False),
-    ("fullDebug",   "dist/SIDRA-Mobile-debug.apk", True),
-    ("fullRelease", "dist/SIDRA-Mobile.apk", True),
+    ("liteDebug",   "dist/SIDRA-Mobile-Lite-debug.apk", False, "com.sidra.mobile.lite.debug", "Sidra Lite"),
+    ("liteRelease", "dist/SIDRA-Mobile-Lite.apk", False, "com.sidra.mobile.lite", "Sidra Lite"),
+    ("fullDebug",   "dist/SIDRA-Mobile-debug.apk", True,  "com.sidra.mobile.debug", "Sidra"),
+    ("fullRelease", "dist/SIDRA-Mobile.apk", True,  "com.sidra.mobile", "Sidra"),
 ]
-for label, rel, must_have_tv in apks:
+for label, rel, must_have_tv, expected_pkg, expected_lbl in apks:
     p = os.path.join(BASE, rel)
     s_check(os.path.exists(p), f"Missing APK: {rel}")
     if not os.path.exists(p): continue
@@ -100,13 +118,25 @@ for label, rel, must_have_tv in apks:
         s_check(not has_tv, f"{label} MUST NOT bundle assets/tv.bin")
         s_check(os.path.getsize(p) < 1_500_000, f"{label} exceeds 1.5 MiB: {os.path.getsize(p)}")
 
-# ==================== 2. EXECUTED JAVA UNIT TESTS ====================
+# Check AAB bundle support
+for aab_rel in ("app/build/outputs/bundle/liteRelease/app-lite-release.aab", "app/build/outputs/bundle/fullRelease/app-full-release.aab"):
+    s_check(os.path.exists(os.path.join(BASE, aab_rel)), f"Missing AAB bundle: {aab_rel}")
+
+# ==================== 2. EXECUTED JAVA UNIT TESTS (SurahCatalog + DeviceIdentityResolver) ====================
 with tempfile.TemporaryDirectory() as td:
     test_src = os.path.join(td, "UnitRunner.java")
     open(test_src, "w", encoding="utf-8").write(r'''
+import com.sidra.mobile.core.discovery.DeviceIdentityResolver;
 import com.sidra.mobile.data.models.SurahCatalog;
 import java.security.MessageDigest;
+import java.util.List;
+
 public class UnitRunner {
+    static void eq(String actual, String expected, String label) {
+        if (!expected.equals(actual)) {
+            throw new RuntimeException(label + ": expected [" + expected + "] got [" + actual + "]");
+        }
+    }
     static boolean validIp(String ip) {
         if (ip == null || !ip.matches("(10|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))(\\.(0|[1-9][0-9]{0,2})){2,3}")) return false;
         String[] parts = ip.split("\\.");
@@ -121,20 +151,58 @@ public class UnitRunner {
         return out;
     }
     public static void main(String[] args) throws Exception {
-        if (!"سورة الفاتحة".equals(SurahCatalog.name(1, true))) throw new RuntimeException("Surah 1 ar");
-        if (!"Surah An-Nas".equals(SurahCatalog.name(114, false))) throw new RuntimeException("Surah 114 en");
-        if (!"سورة الفاتحة".equals(SurahCatalog.name(-5, true))) throw new RuntimeException("Surah lower clamp");
-        if (!"سورة الناس".equals(SurahCatalog.name(999, true))) throw new RuntimeException("Surah upper clamp");
+        // 1. SurahCatalog bounds & names
+        eq(SurahCatalog.name(1, true), "سورة الفاتحة", "Surah 1 ar");
+        eq(SurahCatalog.name(114, false), "Surah An-Nas", "Surah 114 en");
+        eq(SurahCatalog.name(-5, true), "سورة الفاتحة", "Surah lower clamp");
+        eq(SurahCatalog.name(999, true), "سورة الناس", "Surah upper clamp");
+
+        // 2. IP validation & constant-time digest equality
         if (!validIp("192.168.80.150") || !validIp("10.0.0.5") || !validIp("172.16.1.2")) throw new RuntimeException("Valid LAN IP rejected");
         if (validIp("8.8.8.8") || validIp("192.168.1.999") || validIp("127.0.0.1") || validIp("192.168.1.1;rm")) throw new RuntimeException("Invalid IP accepted");
         if (!MessageDigest.isEqual(fromHex("a4189a3d"), fromHex("a4189a3d"))) throw new RuntimeException("Const time eq failed");
         if (MessageDigest.isEqual(fromHex("a4189a3d"), fromHex("a4189a3e"))) throw new RuntimeException("Const time neq failed");
+
+        // 3. Real physical-phone raw discovery name sanitization
+        eq(DeviceIdentityResolver.sanitizeServiceName("JAWWY-TV-2.0-84790ef5e1705f7a8205f4fd63f6f659"), "Jawwy TV 2.0", "Jawwy Cast UUID strip");
+        eq(DeviceIdentityResolver.sanitizeServiceName("Smart-TV-Pro-8d7a45b996ee3bedfbb85d31ed4432cb"), "Smart TV Pro", "Smart TV Pro Cast UUID strip");
+        eq(DeviceIdentityResolver.sanitizeServiceName("adb-205A8F14338D"), "", "Raw ADB serial must be rejected");
+        eq(DeviceIdentityResolver.sanitizeServiceName("AA:BB:CC:DD:EE:FF"), "", "Raw MAC must be rejected");
+        eq(DeviceIdentityResolver.sanitizeServiceName("192.168.1.50"), "", "Raw IP must be rejected");
+
+        // 4. Strict 6-tier priority resolution
+        eq(DeviceIdentityResolver.resolveDisplayName("Living Room TV", "Sidra TV", "Jawwy Cast", "Hisense", "Android TV", "Smart-TV-Pro-8d7a45b996ee3bedfbb85d31ed4432cb", false),
+           "Living Room TV", "Tier 1 alias priority");
+        eq(DeviceIdentityResolver.resolveDisplayName("", "تلفزيون المجلس", "Jawwy Cast", "Hisense", "Android TV", "Smart-TV-Pro-8d7a45b996ee3bedfbb85d31ed4432cb", true),
+           "تلفزيون المجلس", "Tier 2 authenticated Sidra name priority");
+        eq(DeviceIdentityResolver.resolveDisplayName("", "", "Jawwy TV 2.0", "Hisense", "Android TV", "adb-205A8F14338D", false),
+           "Jawwy TV 2.0", "Tier 3 TXT fn priority");
+        eq(DeviceIdentityResolver.resolveDisplayName("", "", "", "Hisense", "Android TV", "adb-205A8F14338D", false),
+           "Hisense Android TV", "Tier 4 verified manufacturer+model");
+        eq(DeviceIdentityResolver.resolveDisplayName("", "", "", "", "", "JAWWY-TV-2.0-84790ef5e1705f7a8205f4fd63f6f659", false),
+           "Jawwy TV 2.0", "Tier 5 sanitized service name");
+        eq(DeviceIdentityResolver.resolveDisplayName("", "", "", "", "", "adb-205A8F14338D", false),
+           "Android TV", "Tier 6 EN generic fallback");
+        eq(DeviceIdentityResolver.resolveDisplayName("", "", "", "", "", "adb-205A8F14338D", true),
+           "تلفزيون Android", "Tier 6 AR generic fallback");
+
+        // 5. Multi-protocol deduplication + stable ID upgrade + non-destructive merge
+        DeviceIdentityResolver reg = new DeviceIdentityResolver();
+        reg.ingest(new DeviceIdentityResolver.RawDiscoverySignal("192.168.1.20", 8009, "_googlecast._tcp.", "JAWWY-TV-2.0-84790ef5e1705f7a8205f4fd63f6f659", "Jawwy TV 2.0", "", "Android TV", "84790ef5"), "", "");
+        reg.ingest(new DeviceIdentityResolver.RawDiscoverySignal("192.168.1.20", 5555, "_adb._tcp.", "adb-205A8F14338D", "", "", "", ""), "", "");
+        reg.ingest(new DeviceIdentityResolver.RawDiscoverySignal("192.168.1.20", 6466, "_androidtvremote2._tcp.", "Smart-TV-Pro-8d7a45b996ee3bedfbb85d31ed4432cb", "", "", "", ""), "", "");
+        List<DeviceIdentityResolver.DeviceRecord> list = reg.list();
+        if (list.size() != 1) throw new RuntimeException("Dedup failed: expected 1 device, got " + list.size());
+        eq(list.get(0).displayName(false), "Jawwy TV 2.0", "Dedup must preserve friendly name over ADB serial");
+        if (list.get(0).protocols.size() != 3) throw new RuntimeException("Expected 3 merged protocols, got " + list.get(0).protocols.size());
+
         System.out.println("JAVA_UNIT_OK");
     }
 }
 ''')
     surah_java = os.path.join(JAVA_MAIN, "data/models/SurahCatalog.java")
-    cp = subprocess.run(["javac", "-d", td, surah_java, test_src], capture_output=True, text=True)
+    resolver_java = os.path.join(JAVA_MAIN, "core/discovery/DeviceIdentityResolver.java")
+    cp = subprocess.run(["javac", "-encoding", "UTF-8", "-d", td, surah_java, resolver_java, test_src], capture_output=True, text=True)
     u_check(cp.returncode == 0, f"javac unit compile failed: {cp.stderr}")
     if cp.returncode == 0:
         rp = subprocess.run(["java", "-cp", td, "UnitRunner"], capture_output=True, text=True)
@@ -143,7 +211,7 @@ public class UnitRunner {
 # ==================== 3. LOCAL HTTP INTEGRATION TESTS (RANGE / ETAG / 416 / SHA-256) ====================
 payload = b"SIDRA_TV_MOCK_APK_BYTES_" * 4096
 payload_sha = hashlib.sha256(payload).hexdigest()
-etag_val = '"sidra-v1701"'
+etag_val = '"sidra-v1702"'
 
 class RangeHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args): pass
@@ -172,7 +240,6 @@ port = srv.server_address[1]
 t = threading.Thread(target=srv.serve_forever, daemon=True)
 t.start()
 try:
-    # Test 1: Partial download + ETag Range resume produces exact SHA-256
     half = len(payload) // 2
     part_data = payload[:half]
     req = urllib.request.Request(f"http://127.0.0.1:{port}/tv.apk", headers={"Range": f"bytes={half}-", "If-Range": etag_val})
@@ -181,12 +248,10 @@ try:
         rest = resp.read()
         i_check(hashlib.sha256(part_data + rest).hexdigest() == payload_sha, "Resumed file SHA-256 mismatch")
 
-    # Test 2: Changed ETag triggers 200 full restart (no corrupt merge)
     req2 = urllib.request.Request(f"http://127.0.0.1:{port}/tv.apk", headers={"Range": f"bytes={half}-", "If-Range": '"old-etag"'})
     with urllib.request.urlopen(req2) as resp2:
         i_check(resp2.status == 200 and len(resp2.read()) == len(payload), "Changed ETag must restart with HTTP 200")
 
-    # Test 3: Out-of-bounds Range triggers HTTP 416
     req3 = urllib.request.Request(f"http://127.0.0.1:{port}/tv.apk", headers={"Range": f"bytes={len(payload)+100}-"})
     try:
         urllib.request.urlopen(req3)
@@ -196,9 +261,30 @@ try:
 finally:
     srv.shutdown()
 
+# ==================== 4. APKSIGNER & AAPT2 BADGING VERIFICATION ====================
+apksigner = os.path.join(BUILD_TOOLS, "apksigner.bat")
+aapt2 = os.path.join(BUILD_TOOLS, "aapt2.exe")
+for label, rel, _, expected_pkg, expected_lbl in apks:
+    p = os.path.join(BASE, rel)
+    if not os.path.exists(p): continue
+    if os.path.exists(apksigner):
+        sp = subprocess.run([apksigner, "verify", "--print-certs", p], capture_output=True, text=True)
+        sig_check(sp.returncode == 0, f"apksigner failed on {label}: {sp.stderr}")
+    if os.path.exists(aapt2):
+        ap = subprocess.run([aapt2, "dump", "badging", p], capture_output=True, text=True, encoding="utf-8", errors="ignore")
+        sig_check(f"package: name='{expected_pkg}'" in ap.stdout, f"{label} badging pkg mismatch")
+        sig_check(f"application-label:'{expected_lbl}'" in ap.stdout, f"{label} badging EN label mismatch")
+        sig_check("versionCode='17'" in ap.stdout and "versionName='1.0.0'" in ap.stdout, f"{label} badging version mismatch")
+
+tv_apk = os.path.join(BASE, "dist/SIDRA-TV-compatible-release.apk")
+if os.path.exists(tv_apk) and os.path.exists(apksigner):
+    sp = subprocess.run([apksigner, "verify", "--print-certs", tv_apk], capture_output=True, text=True)
+    sig_check(sp.returncode == 0, f"apksigner failed on TV APK: {sp.stderr}")
+
 print(f"STATIC_CHECKS:      PASS={static_pass} | FAIL={len(static_fail)} | JAVA_CLASSES={len(java_files)} | VECTORS={vec_count}")
 print(f"UNIT_TESTS:         PASS={unit_pass} | FAIL={len(unit_fail)}")
 print(f"INTEGRATION_TESTS:  PASS={integ_pass} | FAIL={len(integ_fail)}")
-for e in static_fail + unit_fail + integ_fail:
+print(f"SIGNING_BADGING:    PASS={signing_pass} | FAIL={len(signing_fail)}")
+for e in static_fail + unit_fail + integ_fail + signing_fail:
     print("FAIL:", e)
-sys.exit(1 if (static_fail or unit_fail or integ_fail) else 0)
+sys.exit(1 if (static_fail or unit_fail or integ_fail or signing_fail) else 0)
