@@ -48,19 +48,31 @@ public final class SidraGlassDock extends FrameLayout {
         String[] arNames = {"الرئيسية", "الريموت", "المكتبة", "الإعدادات"};
         String[] enNames = {"Home", "Remote", "Library", "Settings"};
 
+        // Compute dynamic tab height from actual FontMetrics so 1.0x..2.0x Font Scale never clips or overlaps!
+        android.graphics.Paint probePaint = new android.graphics.Paint();
+        probePaint.setTypeface(theme.bold());
+        probePaint.setTextSize(android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP, 12f, ctx.getResources().getDisplayMetrics()));
+        android.graphics.Paint.FontMetrics fm = probePaint.getFontMetrics();
+        int measuredLineH = (int) Math.ceil(fm.descent - fm.ascent);
+        int tabH = Math.max(SidraTokens.dp(ctx, 56), SidraTokens.dp(ctx, 22 + 4 + 16) + Math.min(measuredLineH, SidraTokens.dp(ctx, 26)));
+
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             LinearLayout tab = new LinearLayout(ctx);
             tab.setOrientation(LinearLayout.VERTICAL);
             tab.setGravity(Gravity.CENTER);
-            tab.setMinimumHeight(SidraTokens.dp(ctx, 56));
+            tab.setMinimumHeight(tabH);
+            int hPad = SidraTokens.dp(ctx, 4);
+            int vPad = SidraTokens.dp(ctx, 6);
+            tab.setPadding(hPad, vPad, hPad, vPad);
             tab.setClickable(true);
             tab.setFocusable(true);
             tab.setContentDescription(theme.t(arNames[i], enNames[i]));
 
             ImageView iv = SidraIcons.view(ctx, REG_ICONS[i], 22, SidraTokens.INK_2);
             LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) iv.getLayoutParams();
-            ilp.bottomMargin = SidraTokens.dp(ctx, 4);
+            ilp.bottomMargin = SidraTokens.dp(ctx, 3);
             tab.addView(iv, ilp);
             icons[i] = iv;
 
@@ -70,9 +82,13 @@ public final class SidraGlassDock extends FrameLayout {
             tv.setTypeface(theme.semibold());
             tv.setTextColor(SidraTokens.INK_2);
             tv.setGravity(Gravity.CENTER);
-            tv.setSingleLine(true);
+            tv.setMaxLines(1);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            // Auto-fit text width smoothly inside each 1/4 dock column so labels NEVER collide even at 2.0x Font Scale
+            tv.setAutoSizeTextTypeUniformWithConfiguration(
+                9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             tab.addView(tv, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(SidraTokens.dp(ctx, 18), Math.min(measuredLineH + 4, SidraTokens.dp(ctx, 24)))));
             labels[i] = tv;
 
             tab.setOnClickListener(v -> {
@@ -80,9 +96,9 @@ public final class SidraGlassDock extends FrameLayout {
                 if (listener != null) listener.onSelect(idx);
             });
             SidraMotion.attachPressScale(tab, theme);
-            row.addView(tab, new LinearLayout.LayoutParams(0, SidraTokens.dp(ctx, 56), 1f));
+            row.addView(tab, new LinearLayout.LayoutParams(0, tabH, 1f));
         }
-        addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         setActive(0, false);
     }
 

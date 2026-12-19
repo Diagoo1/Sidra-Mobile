@@ -77,16 +77,19 @@ public final class OnboardingView extends LinearLayout {
         tvBrand.setTypeface(theme.bold());
         brand.addView(tvBrand);
 
-        TextView edTag = new TextView(ctx);
-        edTag.setText(packageProvider.editionBadge());
-        edTag.setTextColor(SidraTokens.INK_2);
-        edTag.setTextSize(10f);
-        edTag.setTypeface(theme.bold());
-        edTag.setPadding(SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 2), SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 2));
-        edTag.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
-        LayoutParams etlp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        etlp.setMarginStart(SidraTokens.dp(ctx, 8));
-        brand.addView(edTag, etlp);
+        String badgeText = packageProvider.editionBadge();
+        if (badgeText != null && !badgeText.isEmpty()) {
+            TextView edTag = new TextView(ctx);
+            edTag.setText(badgeText);
+            edTag.setTextColor(SidraTokens.INK_2);
+            edTag.setTextSize(10f);
+            edTag.setTypeface(theme.bold());
+            edTag.setPadding(SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 2), SidraTokens.dp(ctx, 8), SidraTokens.dp(ctx, 2));
+            edTag.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+            LayoutParams etlp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            etlp.setMarginStart(SidraTokens.dp(ctx, 8));
+            brand.addView(edTag, etlp);
+        }
 
         top.addView(brand, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 

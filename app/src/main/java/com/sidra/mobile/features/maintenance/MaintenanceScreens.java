@@ -229,15 +229,16 @@ public final class MaintenanceScreens {
         long cached = prov.cachedBytes(ctx);
         String mb = String.format(Locale.US, "%.1f MB", cached / 1048576.0);
         String sub = prov.isOfflineReady()
-            ? theme.t("النسخة المتكاملة — حزمة التلفزيون مدمجة وموثّقة دون إنترنت (", "Full Edition — verified offline TV package bundled (") + mb + ")"
+            ? theme.t("حزمة التلفزيون مدمجة وموثّقة دون إنترنت (", "Verified offline TV package bundled (") + mb + ")"
             : (cached > 0
-                ? theme.t("النسخة الخفيفة — نسخة تلفزيون موثّقة محفوظة محليًا (", "Lite Edition — verified cached TV package (") + mb + ")"
-                : theme.t("النسخة الخفيفة — خفيفة الحجم (تُنزّل حزمة التلفزيون عند الحاجة فقط)", "Lite Edition — ultra-light (downloads TV package on demand)"));
+                ? theme.t("سدرة لايت — نسخة تلفزيون موثّقة محفوظة محليًا (", "SIDRA Lite — verified cached TV package (") + mb + ")"
+                : theme.t("سدرة لايت — خفيفة الحجم (تُنزّل حزمة التلفزيون عند الحاجة فقط)", "SIDRA Lite — ultra-light (downloads TV package on demand)"));
         String actionTxt = (!prov.isOfflineReady() && cached > 0) ? theme.t("مسح الكاش", "Clear Cache") : null;
+        String appTitle = BuildConfig.IS_FULL_EDITION
+            ? theme.t("سدرة", "SIDRA")
+            : theme.t("سدرة لايت", "SIDRA Lite");
         addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
-            theme.t("سِدرة موبايل ", "SIDRA Mobile ")
-                + (BuildConfig.IS_FULL_EDITION ? theme.t("النسخة المتكاملة", "Full") : theme.t("النسخة الخفيفة", "Lite"))
-                + " (" + prov.editionBadge() + ") · v" + BuildConfig.VERSION_NAME,
+            appTitle + " · v" + BuildConfig.VERSION_NAME,
             sub, actionTxt, v -> {
                 if (!prov.isOfflineReady() && cached > 0) {
                     prov.clearCache(ctx);

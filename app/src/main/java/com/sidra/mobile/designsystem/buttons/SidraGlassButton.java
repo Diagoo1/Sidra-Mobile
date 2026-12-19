@@ -12,14 +12,17 @@ import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
 
 public final class SidraGlassButton extends LinearLayout {
+    private final TextView labelTv;
+
     public SidraGlassButton(Context ctx, SidraTheme theme, String label, String iconName, boolean primary) {
         super(ctx);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER);
         setClickable(true);
         setFocusable(true);
-        int hPad = SidraTokens.dp(ctx, primary ? 20 : 16);
-        setPaddingRelative(hPad, 0, hPad, 0);
+        int hPad = SidraTokens.dp(ctx, primary ? 18 : 14);
+        int vPad = SidraTokens.dp(ctx, 8);
+        setPaddingRelative(hPad, vPad, hPad, vPad);
         setMinimumHeight(SidraTokens.dp(ctx, SidraTokens.MIN_TOUCH));
         setBackground(new SidraGlassDrawable(
             ctx,
@@ -31,18 +34,23 @@ public final class SidraGlassButton extends LinearLayout {
         if (iconName != null && !iconName.isEmpty()) {
             ImageView iv = SidraIcons.view(ctx, iconName, 20, primary ? theme.accent() : SidraTokens.INK);
             LayoutParams ilp = (LayoutParams) iv.getLayoutParams();
-            ilp.setMarginEnd(SidraTokens.dp(ctx, 10));
+            ilp.setMarginEnd(SidraTokens.dp(ctx, 8));
             addView(iv, ilp);
         }
 
-        TextView tv = new TextView(ctx);
-        tv.setText(label);
-        tv.setTextColor(SidraTokens.INK);
-        tv.setTextSize(primary ? 14.5f : 13.5f);
-        tv.setTypeface(primary ? theme.bold() : theme.semibold());
-        tv.setSingleLine(true);
-        addView(tv);
+        labelTv = new TextView(ctx);
+        labelTv.setText(label);
+        labelTv.setTextColor(SidraTokens.INK);
+        labelTv.setTextSize(primary ? 14.5f : 13.5f);
+        labelTv.setTypeface(primary ? theme.bold() : theme.semibold());
+        labelTv.setSingleLine(true);
+        labelTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        addView(labelTv);
 
         SidraMotion.attachPressScale(this, theme);
+    }
+
+    public void setLabel(String text) {
+        labelTv.setText(text);
     }
 }

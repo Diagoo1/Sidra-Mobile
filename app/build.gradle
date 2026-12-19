@@ -12,35 +12,34 @@ android {
   applicationId "com.sidra.mobile"
   minSdk 28
   targetSdk 34
-  versionCode 15
+  versionCode 16
   versionName "1.0.0"
   buildConfigField "String", "TV_RELEASE_URL", "\"\""
-  buildConfigField "String", "TV_EXPECTED_SHA256", "\"1c559c8e0f03317e1dc3b9c07e85e6c5d109161c5f002f2674c40f48e93058f1\""
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"e543780ce46dff309551e18b0963f45372d0890e8c55bce0c265c7ca3d4a0d1b\""
   buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890\""
   buildConfigField "int", "TV_MIN_VERSION_CODE", "1702"
  }
 
  flavorDimensions += ["edition"]
  productFlavors {
-  lite {
-   dimension "edition"
-   applicationId "com.sidra.mobile"
-   versionNameSuffix "-lite"
-   resValue "string", "app_name", "SIDRA Mobile Lite"
-   buildConfigField "boolean", "IS_FULL_EDITION", "false"
-   buildConfigField "String", "EDITION_BADGE", "\"LITE\""
-  }
   full {
    dimension "edition"
-   applicationId "com.sidra.mobile.buy"
-   versionNameSuffix "-full"
-   resValue "string", "app_name", "SIDRA Mobile Full"
+   applicationId "com.sidra.mobile"
    buildConfigField "boolean", "IS_FULL_EDITION", "true"
-   buildConfigField "String", "EDITION_BADGE", "\"FULL\""
+   buildConfigField "String", "EDITION_BADGE", "\"\""
+  }
+  lite {
+   dimension "edition"
+   applicationId "com.sidra.mobile.lite"
+   buildConfigField "boolean", "IS_FULL_EDITION", "false"
+   buildConfigField "String", "EDITION_BADGE", "\"LITE\""
   }
  }
 
  buildTypes {
+  debug {
+   applicationIdSuffix ".debug"
+  }
   release {
    minifyEnabled true
    shrinkResources true

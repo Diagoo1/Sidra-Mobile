@@ -40,6 +40,8 @@ for root_dir in (JAVA_MAIN, JAVA_LITE, JAVA_FULL):
                 s_check("android.webkit" not in src and "WebView" not in src, f"WebView found in {f}")
                 s_check("@JavascriptInterface" not in src, f"JavascriptInterface found in {f}")
                 s_check('"BUY"' not in src and '"FREE"' not in src, f"Legacy FREE/BUY UI label found in {f}")
+                s_check('"FULL"' not in src, f"Primary SIDRA must not display FULL badge in {f}")
+                s_check("com.sidra.mobile.buy" not in src, f"Legacy .buy package ID found in {f}")
                 if root_dir == JAVA_MAIN:
                     s_check('openFd("tv.bin")' not in src, f"Shared main must not directly read tv.bin: {f}")
 
@@ -56,9 +58,14 @@ expected_sha = hashlib.sha256(open(full_tv_bin, "rb").read()).hexdigest() if os.
 gradle_txt = open(os.path.join(BASE, "app/build.gradle"), encoding="utf-8").read()
 s_check(expected_sha in gradle_txt, "build.gradle TV_EXPECTED_SHA256 mismatch")
 s_check("TV_TRUSTED_CERT_SHA256" in gradle_txt, "build.gradle missing TV_TRUSTED_CERT_SHA256 cert pin")
-s_check('applicationId "com.sidra.mobile"' in gradle_txt and 'applicationId "com.sidra.mobile.buy"' in gradle_txt,
-        "build.gradle must preserve existing Lite & Full applicationIds")
-s_check("SIDRA Mobile Lite" in gradle_txt and "SIDRA Mobile Full" in gradle_txt, "App display names must be Lite & Full")
+s_check('applicationId "com.sidra.mobile"' in gradle_txt and 'applicationId "com.sidra.mobile.lite"' in gradle_txt,
+        "build.gradle must use official com.sidra.mobile & com.sidra.mobile.lite applicationIds")
+s_check("com.sidra.mobile.buy" not in gradle_txt and "buy2" not in gradle_txt, "build.gradle must not contain legacy buy/buy2 IDs")
+s_check('applicationIdSuffix ".debug"' in gradle_txt, "build.gradle must isolate debug builds with .debug suffix")
+s_check("versionNameSuffix" not in gradle_txt and 'versionName "1.0.0"' in gradle_txt, "Official versionName must be clean SemVer 1.0.0 without edition suffix")
+s_check('EDITION_BADGE", "\\"\\""' in gradle_txt and 'EDITION_BADGE", "\\"LITE\\""' in gradle_txt, "Only Lite may carry LITE badge; primary SIDRA has no FULL badge")
+s_check(os.path.exists(os.path.join(BASE, "app/src/full/res/values/strings.xml")) and os.path.exists(os.path.join(BASE, "app/src/full/res/values-ar/strings.xml")), "Primary SIDRA localized strings.xml missing")
+s_check(os.path.exists(os.path.join(BASE, "app/src/lite/res/values/strings.xml")) and os.path.exists(os.path.join(BASE, "app/src/lite/res/values-ar/strings.xml")), "SIDRA Lite localized strings.xml missing")
 
 vec_count = len([f for f in os.listdir(os.path.join(RES, "drawable")) if f.endswith(".xml")])
 s_check(vec_count >= 45, f"Expected >=45 VectorDrawables, found {vec_count}")
@@ -73,8 +80,8 @@ for token in ("Scenes.guests(c)", "PhoneService.adminLeft() > 0", "!Guard.hasPin
 apks = [
     ("liteDebug",   "dist/SIDRA-Mobile-Lite-debug.apk", False),
     ("liteRelease", "dist/SIDRA-Mobile-Lite.apk", False),
-    ("fullDebug",   "dist/SIDRA-Mobile-Full-debug.apk", True),
-    ("fullRelease", "dist/SIDRA-Mobile-Full.apk", True),
+    ("fullDebug",   "dist/SIDRA-Mobile-debug.apk", True),
+    ("fullRelease", "dist/SIDRA-Mobile.apk", True),
 ]
 for label, rel, must_have_tv in apks:
     p = os.path.join(BASE, rel)

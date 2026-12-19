@@ -74,34 +74,43 @@ public final class HomeScreen {
         tvFrame.addView(scrim, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        // Live Miniature TV Clock + Date Overlay (Top corner of Hero TV Preview)
+        // Unified vertical flow inside tvFrame (WRAP_CONTENT + minHeight 142dp):
+        // Guarantees ZERO overlap between Clock, Hijri Date, TV Name, Rename pill, and Next Prayer from 1.0x to 2.0x Font Scale!
+        LinearLayout heroFlow = new LinearLayout(ctx);
+        heroFlow.setOrientation(LinearLayout.VERTICAL);
+        heroFlow.setMinimumHeight(SidraTokens.dp(ctx, 142));
+        int fp = SidraTokens.dp(ctx, 14);
+        heroFlow.setPadding(fp, SidraTokens.dp(ctx, 12), fp, SidraTokens.dp(ctx, 14));
+
+        // Top row: Live TV Clock + Hijri Date aligned cleanly to start/end without colliding with title below
         LinearLayout topOverlay = new LinearLayout(ctx);
         topOverlay.setOrientation(LinearLayout.VERTICAL);
         topOverlay.setGravity(Gravity.TOP | Gravity.END);
-        int tp = SidraTokens.dp(ctx, 12);
-        topOverlay.setPadding(tp, tp, tp, tp);
         TextView liveClockTv = new TextView(ctx);
         liveClockTv.setText("");
         liveClockTv.setTextColor(SidraTokens.INK);
         liveClockTv.setTextSize(20f);
         liveClockTv.setTypeface(theme.bold());
+        liveClockTv.setMaxLines(1);
         liveClockTv.setVisibility(View.GONE);
         topOverlay.addView(liveClockTv);
         TextView liveDateTv = new TextView(ctx);
         liveDateTv.setText("");
         liveDateTv.setTextColor(SidraTokens.INK_2);
-        liveDateTv.setTextSize(10.5f);
+        liveDateTv.setTextSize(11f);
         liveDateTv.setTypeface(theme.regular());
+        liveDateTv.setMaxLines(1);
+        liveDateTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         liveDateTv.setVisibility(View.GONE);
         topOverlay.addView(liveDateTv);
-        tvFrame.addView(topOverlay, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        LinearLayout.LayoutParams tolp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tolp.bottomMargin = SidraTokens.dp(ctx, 12);
+        heroFlow.addView(topOverlay, tolp);
 
-        LinearLayout tvInfo = new LinearLayout(ctx);
-        tvInfo.setOrientation(LinearLayout.VERTICAL);
-        tvInfo.setGravity(Gravity.BOTTOM);
-        int ip = SidraTokens.dp(ctx, 14);
-        tvInfo.setPadding(ip, ip, ip, ip);
+        // Flexible spacer pushes TV name to bottom cleanly at 1.0x while keeping gap at 2.0x
+        View flexGap = new View(ctx);
+        heroFlow.addView(flexGap, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout nameRow = new LinearLayout(ctx);
         nameRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -112,10 +121,14 @@ public final class HomeScreen {
         TextView tvTitle = new TextView(ctx);
         tvTitle.setText(currentTvName[0]);
         tvTitle.setTextColor(SidraTokens.INK);
-        tvTitle.setTextSize(19.5f);
+        tvTitle.setTextSize(18.5f);
         tvTitle.setTypeface(theme.bold());
+        tvTitle.setMaxLines(2);
+        tvTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tvTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        nameRow.addView(tvTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams tvTlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tvTlp.setMarginEnd(SidraTokens.dp(ctx, 8));
+        nameRow.addView(tvTitle, tvTlp);
 
         if (app.isConnected()) {
             TextView renamePill = new TextView(ctx);
@@ -123,6 +136,7 @@ public final class HomeScreen {
             renamePill.setTextColor(SidraTokens.INK);
             renamePill.setTextSize(11f);
             renamePill.setTypeface(theme.semibold());
+            renamePill.setMaxLines(1);
             renamePill.setPadding(SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4), SidraTokens.dp(ctx, 10), SidraTokens.dp(ctx, 4));
             renamePill.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
             renamePill.setOnClickListener(v -> openRenameSheet(ctx, app, currentTvName[0], newName -> {
@@ -133,7 +147,7 @@ public final class HomeScreen {
             SidraMotion.attachPressScale(renamePill, theme);
             nameRow.addView(renamePill);
         }
-        tvInfo.addView(nameRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        heroFlow.addView(nameRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView tvSub = new TextView(ctx);
         tvSub.setText(app.isConnected()
@@ -142,16 +156,18 @@ public final class HomeScreen {
         tvSub.setTextColor(SidraTokens.INK_2);
         tvSub.setTextSize(12.5f);
         tvSub.setTypeface(theme.regular());
+        tvSub.setMaxLines(2);
+        tvSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tvSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams tslp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tslp.topMargin = SidraTokens.dp(ctx, 2);
-        tvInfo.addView(tvSub, tslp);
+        tslp.topMargin = SidraTokens.dp(ctx, 4);
+        heroFlow.addView(tvSub, tslp);
 
-        tvFrame.addView(tvInfo, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        tvFrame.addView(heroFlow, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 134));
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         flp.bottomMargin = SidraTokens.dp(ctx, 12);
         hero.addView(tvFrame, flp);
 
@@ -491,8 +507,8 @@ public final class HomeScreen {
             String pkg = shown.get(i);
             String name = allMap.get(pkg);
             View tile = buildAppTile(ctx, app, theme, name != null ? name : pkg, pkg);
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 76), LinearLayout.LayoutParams.WRAP_CONTENT);
-            if (i > 0) tlp.setMarginStart(SidraTokens.dp(ctx, 10));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(SidraTokens.dp(ctx, 82), LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) tlp.setMarginStart(SidraTokens.dp(ctx, 8));
             strip.addView(tile, tlp);
         }
         hsv.addView(strip);
@@ -615,7 +631,7 @@ public final class HomeScreen {
         tv.setTextSize(11.5f);
         tv.setTypeface(theme.semibold());
         tv.setGravity(Gravity.CENTER);
-        tv.setSingleLine(true);
+        tv.setMaxLines(2);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tile.addView(tv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 

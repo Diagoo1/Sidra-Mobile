@@ -54,7 +54,7 @@ public final class RemoteScreen {
         View swipePad = new SidraGesturePad(ctx, theme, haptics, k -> sendKey(app, k));
         swipePad.setVisibility(View.GONE);
         padHolder.addView(pad, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        padHolder.addView(swipePad, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 212), Gravity.CENTER));
+        padHolder.addView(swipePad, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, SidraTokens.dp(ctx, 188), Gravity.CENTER));
 
         com.sidra.mobile.designsystem.controls.SidraSegmentedControl modeSwitch = new com.sidra.mobile.designsystem.controls.SidraSegmentedControl(
             ctx, theme, "dpad",
@@ -65,12 +65,12 @@ public final class RemoteScreen {
                 swipePad.setVisibility(sw ? View.VISIBLE : View.GONE);
             });
         LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        mslp.bottomMargin = SidraTokens.dp(ctx, 14);
+        mslp.bottomMargin = SidraTokens.dp(ctx, 10);
         root.addView(modeSwitch, mslp);
 
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        plp.bottomMargin = SidraTokens.dp(ctx, 16);
+        plp.bottomMargin = SidraTokens.dp(ctx, 10);
         root.addView(padHolder, plp);
 
         // Nav Row: Back / Home / Menu
@@ -102,13 +102,15 @@ public final class RemoteScreen {
             });
         };
 
-        // Volume Row: Down / Mute / Up
-        root.addView(iconRow(ctx, theme, haptics, new String[]{"speaker_low", "speaker_slash", "speaker_high"},
+        // Volume Row: Always LTR (Down on left, Mute center, Up on right) to match universal volume controls in both RTL & LTR
+        View volRow = iconRow(ctx, theme, haptics, new String[]{"speaker_low", "speaker_slash", "speaker_high"},
             new View.OnClickListener[]{
                 v -> sendVol(app, "down", refreshSound),
                 v -> sendVol(app, "mute", refreshSound),
                 v -> sendVol(app, "up", refreshSound)
-            }));
+            });
+        volRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        root.addView(volRow);
 
         // Media Row: Prev / Play-Pause (live-synced) / Stop / Next
         final ImageView[] playPauseIv = {null};

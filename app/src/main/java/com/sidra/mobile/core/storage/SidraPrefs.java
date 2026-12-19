@@ -82,4 +82,8 @@ public final class SidraPrefs {
         }
         sp.edit().putString(key, arr.toString()).apply();
     }
+
+    public String getStudioDraft() { return sp.getString("studio_draft_v7", ""); }
+    public void setStudioDraft(String json) { sp.edit().putString("studio_draft_v7", json == null ? "" : json).apply(); }
+    public void clearStudioDraft() { sp.edit().remove("studio_draft_v7").apply(); }
 }

@@ -107,14 +107,14 @@ public final class MainActivity extends Activity implements AppController {
         rootBg.addView(shellColumn, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Soft bottom fade scrim behind floating dock so scrolling content cleanly fades above dock
+        // Stronger smooth bottom fade scrim behind floating dock so scrolling text never clutters the dock
         View dockScrim = new View(this);
         dockScrim.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x0008191E, 0xCC08191E, 0xF508191E}
+            new int[]{0x0008191E, 0xCC08191E, 0xF508191E, 0xFF08191E}
         ));
         rootBg.addView(dockScrim, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 118), Gravity.BOTTOM));
+            ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 134), Gravity.BOTTOM));
 
         dockSlot = new FrameLayout(this);
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
@@ -169,17 +169,19 @@ public final class MainActivity extends Activity implements AppController {
         tvBrand.setTypeface(theme.bold());
         brand.addView(tvBrand);
 
-        // Unified Liquid Glass Edition Badge (LITE or FULL — identical visual identity, no gold)
-        TextView edTag = new TextView(this);
-        edTag.setText(BuildConfig.EDITION_BADGE);
-        edTag.setTextColor(SidraTokens.INK_2);
-        edTag.setTextSize(10f);
-        edTag.setTypeface(theme.bold());
-        edTag.setPadding(SidraTokens.dp(this, 8), SidraTokens.dp(this, 2), SidraTokens.dp(this, 8), SidraTokens.dp(this, 2));
-        edTag.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
-        LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        btlp.setMarginStart(SidraTokens.dp(this, 8));
-        brand.addView(edTag, btlp);
+        // Official Edition Badge: shown ONLY on SIDRA Lite (no FULL badge on primary SIDRA!)
+        if (BuildConfig.EDITION_BADGE != null && !BuildConfig.EDITION_BADGE.isEmpty()) {
+            TextView edTag = new TextView(this);
+            edTag.setText(BuildConfig.EDITION_BADGE);
+            edTag.setTextColor(SidraTokens.INK_2);
+            edTag.setTextSize(10f);
+            edTag.setTypeface(theme.bold());
+            edTag.setPadding(SidraTokens.dp(this, 8), SidraTokens.dp(this, 2), SidraTokens.dp(this, 8), SidraTokens.dp(this, 2));
+            edTag.setBackground(new SidraGlassDrawable(this, SidraGlassDrawable.Tier.SURFACE, theme.accent(), SidraTokens.R_PILL));
+            LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            btlp.setMarginStart(SidraTokens.dp(this, 8));
+            brand.addView(edTag, btlp);
+        }
 
         top.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -217,7 +219,14 @@ public final class MainActivity extends Activity implements AppController {
             renderCurrentScreen();
         });
         dock.setActive(currentTab, false);
-        dockSlot.addView(dock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 68)));
+        dockSlot.addView(dock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dockSlot.post(() -> {
+            int dh = dockSlot.getHeight();
+            if (dh > 0) {
+                int padH = SidraTokens.dp(this, 16);
+                mainContent.setPadding(padH, SidraTokens.dp(this, 14), padH, dh + SidraTokens.dp(this, 46));
+            }
+        });
     }
 
     private void renderCurrentScreen() {
@@ -441,6 +450,10 @@ public final class MainActivity extends Activity implements AppController {
     @Override
     public void onBackPressed() {
         if (fullOverlay.getVisibility() == View.VISIBLE && (isConnected() || previewMode)) {
+            if (fullOverlay.getChildCount() > 0 && fullOverlay.getChildAt(0) instanceof CardStudioView) {
+                ((CardStudioView) fullOverlay.getChildAt(0)).requestClose();
+                return;
+            }
             fullOverlay.setVisibility(View.GONE);
             fullOverlay.removeAllViews();
             return;

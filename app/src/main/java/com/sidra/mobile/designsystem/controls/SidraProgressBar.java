@@ -40,6 +40,7 @@ public final class SidraProgressBar extends LinearLayout {
 
         int barH = SidraTokens.dp(ctx, 8);
         FrameLayout track = new FrameLayout(ctx);
+        track.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         GradientDrawable trBg = new GradientDrawable();
         trBg.setCornerRadius(barH);
         trBg.setColor(0x18FFFFFF);

@@ -36,7 +36,7 @@ public final class EditionPackageProvider implements TvPackageProvider {
 
     @Override public boolean isOfflineReady() { return false; }
     @Override public String editionBadge() { return "LITE"; }
-    @Override public String editionTitle(boolean ar) { return ar ? "النسخة الخفيفة" : "Lite Edition"; }
+    @Override public String editionTitle(boolean ar) { return ar ? "سدرة لايت" : "SIDRA Lite"; }
 
     @Override
     public long cachedBytes(Context ctx) {
@@ -81,8 +81,8 @@ public final class EditionPackageProvider implements TvPackageProvider {
         String urlStr = BuildConfig.TV_RELEASE_URL;
         if (urlStr == null || urlStr.trim().isEmpty()) {
             listener.onError(
-                "رابط التنزيل الرسمي لحزمة التلفزيون قيد الإعداد — يمكنك الاتصال مباشرة بأي تلفزيون مثبّت عليه سِدرة، أو استخدام النسخة المتكاملة Full.",
-                "Official TV download URL is pending release setup — connect directly to any TV with Sidra installed, or use SIDRA Mobile Full."
+                "رابط التنزيل الرسمي لحزمة التلفزيون قيد الإعداد — يمكنك الاتصال مباشرة بأي تلفزيون مثبّت عليه سدرة، أو استخدام تطبيق سدرة الأساسي.",
+                "Official TV download URL is pending release setup — connect directly to any TV with Sidra installed, or use SIDRA."
             );
             return;
         }

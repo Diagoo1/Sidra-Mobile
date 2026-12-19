@@ -631,3 +631,30 @@
   - التلفزيون الفعلي `TV1` (`192.168.80.150:8765`) كان غير متصل أثناء الجولة.
   - تتوفر صورة نظام `API 30` فقط محليًا (لا تتوفر محاكيات `API 28` أو `API 31+` على الجهاز)، كما يعمل المحاكي برمجيًا عبر `SwiftShader` لعدم توفر تسريع عتادي في بيئة الطرفية.
   - `TV_RELEASE_URL` والنشر العام على GitHub والتوقيع بمفتاح إنتاجي متوقفة لحين موافقة صاحب المشروع الصريحة.
+
+
+---
+
+## دفعة 2026-12-19 — SIDRA Mobile V7 (Exact TV Visual Parity + 2.0x Font Scale + Official Identity `com.sidra.mobile` & `com.sidra.mobile.lite`)
+
+- **الفرع:** `feat/java-native-migration` (Java Native 100% بدون WebView/HTML/CSS/JS).
+- **1. الهوية الرسمية ومعرّفات الحزم المعتمدة (جاهزة لـ Google Play):**
+  - **النسخة الأساسية (`SIDRA` / `سدرة`):** `applicationId = com.sidra.mobile` (و`com.sidra.mobile.debug` للـ Debug)، `versionName = 1.0.0`، `versionCode = 16`، **إزالة شارة `FULL` تمامًا من الواجهة**، APK رسمي: `dist/SIDRA-Mobile.apk` (**34.33 MiB**).
+  - **النسخة الخفيفة (`SIDRA Lite` / `سدرة لايت`):** `applicationId = com.sidra.mobile.lite` (و`com.sidra.mobile.lite.debug` للـ Debug)، `versionName = 1.0.0`، `versionCode = 16`، الإبقاء على شارة **`LITE`** المحايدة فقط، APK رسمي: `dist/SIDRA-Mobile-Lite.apk` (**0.61 MiB** · `tv.bin = 0`).
+  - **حزمة التلفزيون (`com.sidra.tv` بدون تغيير):** `dist/SIDRA-TV-compatible-release.apk` (`0.17.2-mobile-preview`, `vc = 1702`, `SHA-256 = e543780c...0d1b`).
+  - إزالة كافة مسميات `buy`/`buy2` واللواحق التجريبية من Gradle وJava والاختبارات، وإضافة موارد `strings.xml` / `values-ar/strings.xml` لكل Flavor، والتحقق من تثبيت **الحزم الخمس معًا** (`com.sidra.tv`, `com.sidra.mobile`, `com.sidra.mobile.lite`, `com.sidra.mobile.debug`, `com.sidra.mobile.lite.debug`) دون تعارض.
+  - **ترحيل البيانات:** التحديث من أي نسخة سابقة بمعرّف `com.sidra.mobile` يحتفظ بكامل `SidraPrefs` تلقائيًا؛ والانتقال من النسخة الداخلية القديمة `com.sidra.mobile.buy` يتطلب إدخال رمز الاقتران الرباعي مرة واحدة فقط بينما تبقى جميع إعدادات التلفزيون محفوظة على التلفزيون دون أي فقدان.
+- **2. المطابقة البصرية الدقيقة مع التلفزيون (`TvLayoutEngine.java` + `CardStudioView.java` + `PhoneService.java`):**
+  - نقل قواعد الإحداثيات الفعلية لـ SIDRA TV (`1280×720`، `MainActivity.place()`، `SIZES`، `Glass.TONES`، `StudioLayout`) إلى `TvLayoutEngine.java`.
+  - رسم الواجهة الحقيقية 1:1 داخل المحرر (العمود الجانبي: الترحيب، الساعة الرقمية أو العقارب، التاريخ، كارت الطقس، كارت حالة الجهاز بالأشرطة الذهبية وزر `تنظيف` + كارت الصلاة بالأعمدة الـ5 وإطار الصلاة القادمة + كارت المصحف بشارة الصفحة والآية الحقيقية + كارت الأذكار بـ `StaticLayout` والنقاط + الدوك السفلي ببطاقات التطبيقات العريضة الملونة بأيقوناتها الحقيقية) مع دعم **Normal** و**Depth** و**Custom 11-Card Studio** وعكس RTL/LTR.
+  - **مساحة عمل أفقية احترافية (Landscape Studio):** شريط أدوات مصنّف (6 أقسام: `الكروت`، `العناصر`، `الخلفية`، `الساعة`، `التطبيقات`، `المظهر`) + معاينة 16:9 عريضة تتوسع فعليًا عند إخفاء الأدوات (`ملء الشاشة`) + شريط سفلي (`تراجع` | `إعادة` | `تطبيق التغييرات`) + حفظ المسودة عبر التدوير وإعادة إنشاء Activity (`SidraPrefs.setStudioDraft`) + نافذة تأكيد عند الخروج بوجود تغييرات غير محفوظة (`تغييرات غير محفوظة`).
+  - **إثبات حي على التلفزيون:** تبديل كارت الصلاة والمصحف من الموبايل وتأكيد التطبيق الفعلي على التلفزيون (`cards_order = 1`، مقارنة `01_tv_actual_home_before.png` و`04_studio_v7_fullscreen_expanded_ar.png` و`07_tv_actual_home_after_apply.png`).
+- **3. إصلاح تكبير الخط `1.0x → 2.0x` والشاشات (`HomeScreen`, `SidraGlassDock`, `MainActivity`, `RemoteScreen`, `SidraProgressBar`):**
+  - تحويل بطاقة التلفزيون الرئيسية إلى تدفق رأسي ديناميكي (`WRAP_CONTENT` + `minHeight = 142dp`) وحساب ارتفاع الدوك ديناميكيًا عبر `Paint.FontMetrics` + `AutoSizeText` لكل تبويب + تدرج تعتيم سفلي خلف الدوك (`134dp`) → **صفر تداخل أو قصّ حتى عند `font_scale = 2.0x`** (موثق في `screenshots_v7/08_home_font_scale_2x_ar.png`).
+  - ضغط ارتفاعات الريموت ليظهر التحكم الأساسي كاملًا دون تمرير مع توحيد اتجاه شريط وأزرار الصوت (LTR) وأسماء التطبيقات بسطرين في الرئيسية (`09_remote_compact_ar.png` و`01b_home_v7_ar.png`).
+- **4. نتائج التحقق والأداء النهائي (Release R8 على `emulator-5554` API 30 SwiftShader بدون `screenrecord`):**
+  - `STATIC_CHECKS 326/326` | `UNIT_TESTS 2/2` | `INTEGRATION_TESTS 4/4` | `0 crashes` في `logcat`.
+  - **الإقلاع البارد:** `SIDRA Lite = 718ms` | `SIDRA = 729ms`.
+  - **100 تبديل تبويب متتالي (Release، بدون تسجيل فيديو):** الذاكرة **`70.81 → 72.13 MB`** (`+1.32 MB` فقط، أقل بـ `11.5 MB` عن Debug V6!) | `CPU+GPU P50 = 20ms`, `P90 = 32ms`, `P95 = 42ms`, `P99 = 48ms` | `GPU P50 = 6ms`, `P90 = 15ms`, `P95 = 21ms`.
+  - **المخرجات:** 16 لقطة مقارنة وتحقق في `screenshots_v7/` وفيديوهان في `videos_v7/`.
+  - **العوائق الخارجية الصريحة:** التلفزيون الفعلي `TV1` غير متصل؛ المحاكي المتاح `API 30` برمجي (`SwiftShader`)؛ رابط `TV_RELEASE_URL` والتوقيع الإنتاجي والنشر بانتظار موافقتك.

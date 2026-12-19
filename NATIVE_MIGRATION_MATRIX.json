@@ -1,181 +1,108 @@
 {
-  "migration_version": "1.3.0-v6-final-production-gate",
+  "migration_version": "1.0.0-v7-exact-tv-parity-official-identity",
   "branch": "feat/java-native-migration",
   "baseline_tag": "v0.11-webview-baseline",
   "webview_removed": true,
   "js_bridge_removed": true,
   "web_assets_in_apk": 0,
-  "unified_visual_identity": {
-    "design_engine": "Liquid Glass V6 (distinct optical tiers DOCK/MODAL/ELEVATED/INTERACTIVE/LENS/ICON_BADGE/TRACK/SURFACE, zero metallic silver wash, cached shaders, zero onDraw allocations, interruptible animations, reduceMotion-aware)",
-    "same_logo": true,
-    "same_background": "#08191e -> #164043",
-    "same_font": "Sidra Pro",
-    "same_icons": "46 Phosphor + Sidra VectorDrawables",
-    "edition_badge_style": "Neutral Liquid Glass pill (LITE / FULL); zero gold Full styling; zero FREE/BUY labels"
-  },
-  "tv_branch_reconciliation": {
-    "public_github_release": "Diagoo1/Sidra-TV tag v0.17.2 (commit 6ad2996, verified read-only)",
-    "mobile_compatible_branch": "D:/TV/mobile-tv-preview (VERSION 0.17.2, versionCode 1702, 161 Java files = 100% of v0.17.2 across all 8 modified files + PhoneControl.java + PhoneDesign.java + English home_live dates)",
-    "reconciled_without_downgrade": true,
-    "tv_min_version_code": 1702,
-    "remote_gesture_mode": "Honest Swipe Pad (SidraGesturePad) translating swipes/taps directly to TV /api/key?k=up|down|left|right|ok; explicitly does NOT claim unsupported OS mouse pointer"
-  },
-  "editions": {
-    "lite": {
-      "display_name_ar": "سِدرة موبايل — النسخة الخفيفة",
-      "display_name_en": "SIDRA Mobile Lite",
-      "badge": "LITE",
+  "official_application_identity": {
+    "semver": "1.0.0",
+    "version_code": 16,
+    "debug_suffix": ".debug",
+    "tv_package_id_unchanged": "com.sidra.tv",
+    "legacy_buy_ids_removed": true,
+    "primary_sidra": {
       "application_id": "com.sidra.mobile",
+      "debug_application_id": "com.sidra.mobile.debug",
+      "app_name_en": "SIDRA",
+      "app_name_ar": "سدرة",
+      "badge": "",
+      "release_apk": "dist/SIDRA-Mobile.apk",
+      "release_bytes": 35999386,
+      "debug_apk": "dist/SIDRA-Mobile-debug.apk",
+      "debug_bytes": 36227352,
+      "includes_tv_bin": true,
+      "provider": "app/src/full/java/com/sidra/mobile/core/installer/EditionPackageProvider.java"
+    },
+    "sidra_lite": {
+      "application_id": "com.sidra.mobile.lite",
+      "debug_application_id": "com.sidra.mobile.lite.debug",
+      "app_name_en": "SIDRA Lite",
+      "app_name_ar": "سدرة لايت",
+      "badge": "LITE",
       "release_apk": "dist/SIDRA-Mobile-Lite.apk",
-      "release_bytes": 611343,
+      "release_bytes": 641763,
       "debug_apk": "dist/SIDRA-Mobile-Lite-debug.apk",
-      "debug_bytes": 832613,
+      "debug_bytes": 875249,
       "includes_tv_bin": false,
       "provider": "app/src/lite/java/com/sidra/mobile/core/installer/EditionPackageProvider.java"
     },
-    "full": {
-      "display_name_ar": "سِدرة موبايل — النسخة المتكاملة",
-      "display_name_en": "SIDRA Mobile Full",
-      "badge": "FULL",
-      "application_id": "com.sidra.mobile.buy",
-      "release_apk": "dist/SIDRA-Mobile-Full.apk",
-      "release_bytes": 35967950,
-      "debug_apk": "dist/SIDRA-Mobile-Full-debug.apk",
-      "debug_bytes": 36183580,
-      "includes_tv_bin": true,
-      "tv_release_apk": "dist/SIDRA-TV-compatible-release.apk",
-      "tv_release_bytes": 35355641,
-      "tv_version_name": "0.17.2-mobile-preview",
-      "tv_version_code": 1702,
-      "tv_bin_sha256": "1c559c8e0f03317e1dc3b9c07e85e6c5d109161c5f002f2674c40f48e93058f1",
-      "tv_trusted_cert_sha256": "104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890",
-      "provider": "app/src/full/java/com/sidra/mobile/core/installer/EditionPackageProvider.java"
-    }
+    "tv_compatible_package": {
+      "package_id": "com.sidra.tv",
+      "apk": "dist/SIDRA-TV-compatible-release.apk",
+      "bytes": 35356841,
+      "version_name": "0.17.2-mobile-preview",
+      "version_code": 1702,
+      "tv_min_version_code": 1702,
+      "sha256": "e543780ce46dff309551e18b0963f45372d0890e8c55bce0c265c7ca3d4a0d1b",
+      "trusted_cert_sha256": "104192833bffc06a35a08d400aa2205941c835762224e8a9c2bae2fb88d8b890"
+    },
+    "data_migration_notes": "Upgrades from prior com.sidra.mobile keep all local SidraPrefs pairing & preferences automatically. Users moving from old internal test package com.sidra.mobile.buy re-pair once via 4-digit TV PIN; all TV layouts, favorites, and settings are persisted on the TV itself with zero data loss."
   },
   "verification_and_benchmarks": {
-    "STATIC_CHECKS": { "pass": 223, "fail": 0, "java_classes": 46, "vector_drawables": 46 },
-    "UNIT_TESTS": { "pass": 2, "fail": 0, "runner": "Java UnitRunner (SurahCatalog + LAN IP validation + constant-time SHA-256 comparison)" },
-    "INTEGRATION_TESTS": { "pass": 4, "fail": 0, "runner": "Local HTTP Range server (206 ETag resume, 200 ETag-change restart, 416 recovery)" },
-    "LIVE_EMULATOR_E2E_V6": {
+    "STATIC_CHECKS": { "pass": 326, "fail": 0, "java_classes": 47, "vector_drawables": 46 },
+    "UNIT_TESTS": { "pass": 2, "fail": 0 },
+    "INTEGRATION_TESTS": { "pass": 4, "fail": 0 },
+    "LIVE_EMULATOR_E2E_V7": {
       "environment": "emulator-5554 (SidraMobile AVD, Android 11 API 30, -no-accel software SwiftShader)",
-      "tv_target": "Real compiled SIDRA-TV-compatible-release.apk (v0.17.2-mobile-preview, versionCode=1702) running live at 10.0.2.15:8765",
-      "coinstall_lite_full": true,
-      "live_ui_pairing": true,
-      "tv_api_checks": {
-        "unauth_rejected": true,
-        "pair_ok": true,
-        "tv_version_code": 1702,
-        "tv_version_name": "0.17.2-mobile-preview",
-        "home_live_english_dates": { "gregorian_en": "Sat, 19 Dec", "hijri_en": "10 Rajab 1448 AH" },
-        "design_unlocked": true
+      "coinstall_all_5_packages": ["com.sidra.tv", "com.sidra.mobile", "com.sidra.mobile.lite", "com.sidra.mobile.debug", "com.sidra.mobile.lite.debug"],
+      "startup_ms_release_no_screenrecord": {
+        "sidra_lite_cold_ms": 718,
+        "sidra_primary_cold_ms": 729
       },
-      "startup_ms_no_screenrecord": {
-        "lite_cold_total": 714,
-        "full_cold_total": 736
-      },
-      "independent_200_tab_switches_no_screenrecord_sw_swiftshader": {
-        "switches": 200,
-        "elapsed_sec": 137.37,
-        "total_frames": 2984,
-        "janky_frames": 2077,
-        "janky_percent": 69.60,
-        "cpu_gpu_p50_ms": 19,
-        "cpu_gpu_p90_ms": 29,
-        "cpu_gpu_p95_ms": 34,
-        "cpu_gpu_p99_ms": 42,
+      "independent_100_tab_switches_release_no_screenrecord": {
+        "switches": 100,
+        "pss_mb_0": 70.81,
+        "pss_mb_100": 72.13,
+        "pss_delta_mb": 1.32,
+        "pss_improvement_vs_v6_mb": -11.46,
+        "total_frames": 1411,
+        "janky_percent": 71.16,
+        "cpu_gpu_p50_ms": 20,
+        "cpu_gpu_p90_ms": 32,
+        "cpu_gpu_p95_ms": 42,
+        "cpu_gpu_p99_ms": 48,
         "gpu_p50_ms": 6,
-        "gpu_p90_ms": 14,
-        "gpu_p95_ms": 17,
-        "missed_vsync": 9,
-        "slow_bitmap_uploads": 1,
-        "pss_mb_0": 82.27,
-        "pss_mb_50": 82.32,
-        "pss_mb_100": 82.41,
-        "pss_mb_200": 91.06,
-        "pss_delta_0_to_100_mb": 0.14,
-        "pss_delta_0_to_200_mb": 8.79,
+        "gpu_p90_ms": 15,
+        "gpu_p95_ms": 21,
         "screenrecord_active": false,
-        "improvement_vs_v5": "CPU+GPU P99 dropped 63% (113ms -> 42ms), P95 dropped 36% (53ms -> 34ms), P90 dropped 34% (44ms -> 29ms), Janky dropped 86.64% -> 69.60% via MainActivity.tabCache[4] view reuse",
-        "environment_note": "Measured on -no-accel software SwiftShader CPU emulator (no hardware GPU available in host terminal)"
+        "renderer": "SwiftShader software GPU (-no-accel emulator)"
       },
-      "accessibility_and_responsive_qa": {
-        "talkback_dock_content_descriptions": "4/4 verified in live UI hierarchy",
-        "talkback_canvas_views": "Remote D-Pad, Swipe Pad, Studio TvPreviewCanvas, Onboarding artwork, SidraGlassSwitch Switch role",
-        "arabic_rtl_verified": true,
-        "english_ltr_verified_visually": true,
-        "english_ltr_zero_mixed_ar_dates": true,
-        "small_phone_720x1280_verified": true,
-        "landscape_onboarding_2col_verified": true,
-        "landscape_studio_exact_16x9_side_by_side_verified": true,
-        "studio_draft_survived_rotation": true,
-        "font_scale_2x_observation": "Functional with zero crashes; at extreme 2.0x scale the fixed 136dp Home hero backdrop overlay and dock labels show minor tightness (1.0x-1.3x completely clean)"
+      "exact_tv_visual_parity": {
+        "shared_1280x720_engine": "TvLayoutEngine.java ported directly from TV MainActivity/StudioLayout/CardStudio/Glass",
+        "live_tv_apply_verified": true,
+        "tv_confirmed_cards_order_changed": true,
+        "unsaved_changes_guard_verified": true,
+        "fullscreen_expansion_verified": true,
+        "normal_and_depth_verified": true,
+        "ltr_mirroring_verified": true,
+        "comparison_screenshots": ["screenshots_v7/01_tv_actual_home_before.png", "screenshots_v7/04_studio_v7_fullscreen_expanded_ar.png", "screenshots_v7/07_tv_actual_home_after_apply.png"]
       },
-      "crashes_in_logcat": 0,
-      "screenshots_dir": "screenshots_v6/",
-      "videos_dir": "videos_v6/"
+      "responsive_and_font_scale_qa": {
+        "font_scale_2_0x_connected_home_and_dock": "PASS (ZERO overlap on Clock/Date/TV Name/Prayer/Dock — verified visually in screenshots_v7/08_home_font_scale_2x_ar.png)",
+        "small_phone_720p": "PASS (screenshots_v7/13_home_720p_ar.png)",
+        "arabic_rtl_and_english_ltr": "PASS (01b, 09, 10, 11, 12)",
+        "compact_remote_single_screen_ltr_vol": "PASS (09_remote_compact_ar.png)",
+        "crashes_in_logcat": 0
+      },
+      "screenshots_dir": "screenshots_v7/",
+      "videos_dir": "videos_v7/"
     },
     "EXTERNAL_BLOCKERS": {
       "physical_tv1": "TV1 (192.168.80.150:8765) unreachable/offline during validation",
-      "additional_android_api_emulators": "Only Android 11 (API 30) system image is installed locally in D:/TV/android-sdk/system-images; API 28 and API 31+ emulators are not installed",
-      "hardware_gpu_frame_benchmark": "Host terminal lacks WHPX elevation, requiring -no-accel software SwiftShader; hardware GPU 16.67ms frame verification requires a physical Android device",
-      "tv_depth_live_comparison": "Default TV installation has no downloaded external Depth scene pack yet; Depth mode preview verified in Card Studio while Normal mode compared side-by-side against actual TV 0.17.2 screenshot (10_tv_actual_home_0172.png)",
-      "public_release_url_and_signing": "BuildConfig.TV_RELEASE_URL intentionally empty; no production keystore signing or GitHub push until user approval"
+      "additional_android_api_emulators": "Only Android 11 (API 30) system image installed locally; API 28 and API 31+ require additional SDK images or physical phones",
+      "hardware_gpu_frame_benchmark": "Host terminal runs -no-accel software SwiftShader; hardware GPU 16.67ms verification requires a physical Android phone",
+      "public_release_url_and_signing": "BuildConfig.TV_RELEASE_URL empty; no production keystore signing or GitHub push until user approval"
     }
-  },
-  "features": [
-    {
-      "id": "designsystem.liquid_glass_v6_optical_tiers",
-      "domain": "Design System & Motion",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Distinct optical tiers (DOCK, MODAL, ELEVATED, INTERACTIVE, LENS, ICON_BADGE, TRACK, SURFACE), cached shaders, zero metallic silver, active segmented pill state update in SidraSegmentedControl, SidraGlassSwitch Switch AccessibilityNodeInfo; verified in screenshots_v6/00..15 & videos_v6/"
-    },
-    {
-      "id": "onboarding.landscape_2col_and_offscreen_pause",
-      "domain": "Onboarding & Connection",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Dedicated responsive Landscape 2-column layout (zero stretched artwork or hidden CTAs), miniature SIDRA TV + Remote artwork, pulse animation paused when off-screen, friendly saved TV name reconnect; verified in 00_lite_onboarding_ar.png, 01_onboarding_portrait_ar.png, 02_onboarding_landscape_ar.png"
-    },
-    {
-      "id": "home.smart_control_center_v6_unified_locale",
-      "domain": "Smart Home",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Unified locale clock & Hijri dates in both Arabic RTL (03_home_ar.png) and English LTR (14_home_en_ltr.png: '10:03', '10 Rajab 1448 AH', 'Makkah · Next: Dhuhr 12:19 PM') with zero mixed Arabic text, real TV app icons, favorite apps editor, synced Mini Audio Player"
-    },
-    {
-      "id": "remote.dpad_and_honest_swipe_pad",
-      "domain": "Remote Control",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Segmented D-Pad / Swipe Pad mode switcher with active LENS pill highlight, SidraGesturePad translating swipes/taps to real TV /api/key?k=up|down|left|right|ok commands, TalkBack contentDescriptions; verified in 04_remote_dpad_ar.png, 05_remote_swipe_pad_ar.png, 01_v6_glass_home_remote_library.mp4"
-    },
-    {
-      "id": "studio.v6_exact_16x9_landscape_workspace_and_draft_persistence",
-      "domain": "Visual Card Studio",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Fixed 4:1 Landscape stretch bug with exact 16:9 lock in all orientations, side-by-side Landscape Workspace, Fullscreen 16:9 Preview toggle, unsaved draft preserved across rotation with Sticky Pinned Apply bar, zero clipped buttons or icon overlap, all TV elements supported, verified AR & EN (07, 08, 09, 15) vs actual TV 0.17.2 (10_tv_actual_home_0172.png) & 02_v6_studio_landscape_16x9.mp4"
-    },
-    {
-      "id": "library.featured_reciter_carousel_and_khatma_progress",
-      "domain": "Islamic Library",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Horizontal Featured Reciters circular portrait carousel (real portraits from photos.json), Household Khatma progress bar (done/30 %), uncropped Mushaf previews, 7 structured sections; verified in 06_library_ar.png, 06b_library_mushaf_khatma_ar.png"
-    },
-    {
-      "id": "performance.tab_cache_200_switches_independent",
-      "domain": "Performance & Stability",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "MainActivity.tabCache[4] view reuse reduced 200-switch CPU+GPU P99 by 63% (113ms -> 42ms) and P95 by 36% (53ms -> 34ms), PSS flat at +0.14 MB across 100 switches (82.27 -> 82.41 MB), Cold Start Lite 714ms / Full 736ms, 0 crashes in logcat"
-    },
-    {
-      "id": "tv_version_safety.v0172_reconciled_and_pinned",
-      "domain": "TV Compatibility & Security",
-      "status": "VERIFIED_LIVE_EMULATOR",
-      "evidence": "Reconciled mobile-tv-preview with GitHub v0.17.2 (6ad2996), bumped VERSION to 0.17.2 (versionCode=1702, zero downgrade), updated TV_MIN_VERSION_CODE=1702 & pinned new SHA-256 (1c559c8e...58f1) + cert pin"
-    },
-    {
-      "id": "editions.lite_production_download_url",
-      "domain": "Lite & Full Editions",
-      "status": "EXTERNAL_BLOCKED",
-      "evidence": "BuildConfig.TV_RELEASE_URL intentionally empty awaiting user approval for public release"
-    }
-  ]
+  }
 }
