@@ -1,6 +1,17 @@
 package com.sidra.mobile.designsystem.navigation;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.os.Build;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.view.animation.OvershootInterpolator;
+import com.sidra.mobile.designsystem.SidraBackgroundView;
+import com.sidra.mobile.designsystem.glass.DockBackdrop;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -29,10 +40,17 @@ public final class SidraGlassDock extends FrameLayout {
     private final ImageView[] icons = new ImageView[4];
     private final TextView[] labels = new TextView[4];
     private int activeIdx = -1;
+    private DockBackdrop backdrop;
+    private ValueAnimator slide;
+    private boolean dragging;
+    private float downX;
+    private int hover = -1;
+    private final OnTabSelected listener;
 
     public SidraGlassDock(Context ctx, SidraTheme theme, OnTabSelected listener) {
         super(ctx);
         this.theme = theme;
+        this.listener = listener;
         float dens = ctx.getResources().getDisplayMetrics().density;
         int wDp = Math.round(ctx.getResources().getDisplayMetrics().widthPixels / dens);
         int hDp = Math.round(ctx.getResources().getDisplayMetrics().heightPixels / dens);
@@ -98,6 +116,7 @@ public final class SidraGlassDock extends FrameLayout {
             labels[i] = tv;
 
             tab.setOnClickListener(v -> {
+                tick(v);
                 setActive(idx, true);
                 if (listener != null) listener.onSelect(idx);
             });
@@ -118,7 +137,7 @@ public final class SidraGlassDock extends FrameLayout {
             int pl = getPaddingLeft();
             int pt = getPaddingTop();
             lens.layout(pl, pt, pl + slotW, pt + innerH);
-            positionLensForWidth(innerW, false);
+            if (!dragging && (slide == null || !slide.isRunning())) positionLensForWidth(innerW, false);
         }
     }
 
@@ -129,13 +148,93 @@ public final class SidraGlassDock extends FrameLayout {
         this.activeIdx = next;
         for (int i = 0; i < 4; i++) {
             if (prev >= 0 && i != prev && i != next) continue;
-            boolean on = (i == activeIdx);
-            icons[i].setImageDrawable(SidraIcons.get(getContext(), on ? DUO_ICONS[i] : REG_ICONS[i], on ? 0xFFFFFFFF : SidraTokens.INK_2));
-            labels[i].setTextColor(on ? 0xFFFFFFFF : SidraTokens.INK_2);
-            labels[i].setTypeface(on ? theme.bold() : theme.semibold());
+            paint(i, i == activeIdx);
         }
         positionLens(animate);
     }
+
+    private void paint(int i, boolean on) {
+        icons[i].setImageDrawable(SidraIcons.get(getContext(), on ? DUO_ICONS[i] : REG_ICONS[i], on ? 0xFFFFFFFF : SidraTokens.INK_2));
+        labels[i].setTextColor(on ? 0xFFFFFFFF : SidraTokens.INK_2);
+        labels[i].setTypeface(on ? theme.bold() : theme.semibold());
+    }
+
+    private void tick(View v) {
+        if (theme.haptics()) v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    /** blurs what scrolls under the dock; call once, on a device that supports it */
+    public void blurOver(SidraBackgroundView ground, View page) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        backdrop = new DockBackdrop(this, ground, page, SidraTokens.R_DOCK);
+        ((SidraGlassDrawable) getBackground()).overBlur();
+        if (isAttachedToWindow()) backdrop.attach();
+    }
+
+    public void refreshBlur() {
+        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) backdrop.refresh();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) backdrop.attach();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) backdrop.detach();
+        super.onDetachedFromWindow();
+    }
+
+    @Override public void draw(Canvas canvas) {
+        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) backdrop.draw(canvas);
+        super.draw(canvas);
+    }
+
+    @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            downX = e.getX();
+            dragging = false;
+        } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE
+                && Math.abs(e.getX() - downX) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+            dragging = true;
+            hover = activeIdx;
+            if (slide != null) slide.cancel();
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        return dragging;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        float slot = (getWidth() - getPaddingLeft() - getPaddingRight()) / 4f;
+        if (!dragging || slot <= 0) return super.onTouchEvent(e);
+        int a = e.getActionMasked();
+        float x = Math.max(0, Math.min(3 * slot, e.getX() - getPaddingLeft() - slot / 2));
+        if (a == MotionEvent.ACTION_MOVE) {
+            lens.setTranslationX(x);
+            if (!theme.reduceMotion()) lens.setScaleX(1.14f);
+            int at = tabAt(Math.round(x / slot));
+            if (at != hover) {
+                paint(hover, false);
+                paint(at, true);
+                hover = at;
+                tick(this);
+            }
+        } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+            dragging = false;
+            lens.animate().scaleX(1f).setDuration(theme.reduceMotion() ? 0 : 180).start();
+            int to = a == MotionEvent.ACTION_UP ? hover : activeIdx;
+            paint(hover, false);
+            paint(to, true);
+            boolean changed = to != activeIdx;
+            activeIdx = to;
+            positionLens(true);
+            if (changed && listener != null) listener.onSelect(to);
+        }
+        return true;
+    }
+
+    /** the tab shown in a slot, counted from the left */
+    private int tabAt(int slot) { return theme.isArabic() ? 3 - slot : slot; }
 
     private void positionLens(boolean animate) {
         positionLensForWidth(getWidth() - getPaddingLeft() - getPaddingRight(), animate);
@@ -146,7 +245,27 @@ public final class SidraGlassDock extends FrameLayout {
         float slotW = innerW / 4f;
         boolean rtl = theme.isArabic();
         float targetX = rtl ? ((3 - activeIdx) * slotW) : (activeIdx * slotW);
-        if (animate) SidraMotion.animateX(lens, targetX, theme);
-        else lens.setTranslationX(targetX);
+        if (slide != null) slide.cancel();
+        if (!animate || theme.reduceMotion()) {
+            lens.setTranslationX(targetX);
+            return;
+        }
+        // the lens stretches while it travels and settles with a small bounce
+        final float from = lens.getTranslationX();
+        final float stretch = 0.28f * Math.min(1f, Math.abs(targetX - from) / (2 * slotW));
+        final OvershootInterpolator spring = new OvershootInterpolator(1.1f);
+        slide = ValueAnimator.ofFloat(0f, 1f).setDuration(320);
+        slide.setInterpolator(null);
+        slide.addUpdateListener(an -> {
+            float f = (float) an.getAnimatedValue();
+            lens.setTranslationX(from + (targetX - from) * spring.getInterpolation(f));
+            float bulge = (float) Math.sin(Math.PI * f) * stretch;
+            lens.setScaleX(1f + bulge);
+            lens.setScaleY(1f - bulge * 0.35f);
+        });
+        slide.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationCancel(Animator an) { lens.setScaleX(1f); lens.setScaleY(1f); }
+        });
+        slide.start();
     }
 }

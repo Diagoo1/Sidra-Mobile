@@ -36,7 +36,7 @@ public final class SidraMotion {
                     view.setAlpha(1f);
                 } else {
                     view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                        .setDuration(130).setInterpolator(DECEL).start();
+                        .setDuration(260).setInterpolator(new OvershootInterpolator(3f)).start();
                 }
             }
             return false;
@@ -54,6 +54,22 @@ public final class SidraMotion {
         v.setTranslationY(4f);
         v.animate().alpha(1f).translationY(0f)
             .setDuration(90).setInterpolator(DECEL).start();
+    }
+
+    /** a page arriving from one side: from is +1 (right) or -1 (left) */
+    public static void slideIn(View v, int from, SidraTheme theme, Runnable end) {
+        v.animate().cancel();
+        v.setTranslationY(0f);
+        if (theme.reduceMotion() || from == 0) {
+            v.setAlpha(1f);
+            v.setTranslationX(0f);
+            return;
+        }
+        float w = v.getResources().getDisplayMetrics().widthPixels;
+        v.setAlpha(0.35f);
+        v.setTranslationX(from * w * 0.22f);
+        v.animate().alpha(1f).translationX(0f).setDuration(280)
+            .setInterpolator(new DecelerateInterpolator(2.4f)).withEndAction(end).start();
     }
 
     public static void animateX(View v, float targetX, SidraTheme theme) {

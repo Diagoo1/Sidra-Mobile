@@ -3,6 +3,7 @@
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
 ## 0.1.4
+- The bottom bar stretches and can be dragged, pages slide, and Android 12 and up gets blurred glass.
 - The sound mixer lists every sound on the TV (five at most in one mix), and rows that open nothing have no arrow.
 - All TV features page: apps, night mode, guest mode, location, profiles and PIN, downloads and ibtihalat by reciter, routines and rules, welcome screen, updates, ad blocking, guest Wi-Fi, remote buttons, pages and message log. Needs the matching TV version.
 - The depth switch brings the scene back after Normal, notices show above open sheets, the last floating card can be deleted, a refused backup download leaves no empty file, and the dial size no longer shows for the digital clock.

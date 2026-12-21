@@ -77,7 +77,18 @@ public final class SidraGlassDrawable extends Drawable {
         pressPaint.setColor(0x16FFFFFF);
     }
 
-    private static boolean isLowSpecDevice(Context ctx) {
+    private boolean overBlur;
+
+    /** the dock over a real blurred backdrop: thinner tint, so the blur shows */
+    public SidraGlassDrawable overBlur() {
+        overBlur = true;
+        cachedW = -1f;
+        rebuildShaders();
+        invalidateSelf();
+        return this;
+    }
+
+    static boolean isLowSpecDevice(Context ctx) {
         Boolean c = lowSpecCached;
         if (c != null) return c;
         boolean low = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q;
@@ -152,7 +163,7 @@ public final class SidraGlassDrawable extends Drawable {
             case DOCK:
                 // Deep serene obsidian-teal floating capsule
                 basePaint.setShader(new LinearGradient(0, t, 0, b,
-                    blend(0xBA041015, accent, 0.02f), 0xD202080B, Shader.TileMode.CLAMP));
+                    blend(overBlur ? 0x52102A30 : 0xBA041015, accent, 0.02f), overBlur ? 0x7A061318 : 0xD202080B, Shader.TileMode.CLAMP));
                 rimPaint.setShader(calmRim(l, t, r, b, 0x52FFFFFF, 0x16FFFFFF, 0x2EFFFFFF));
                 break;
 

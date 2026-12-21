@@ -14,6 +14,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.glass.GlassBlur;
 import com.sidra.mobile.designsystem.icons.SidraIcons;
 import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
@@ -119,11 +120,12 @@ public final class SidraGlassDialog {
         int maxW = Math.min(screenW - margin * 2, SidraTokens.dp(ctx, 400));
         wrapper.addView(card, new FrameLayout.LayoutParams(maxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
+        GlassBlur.watch(wrapper);
         dlg.setContentView(wrapper);
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
-            w.setDimAmount(0.70f);
+            w.setDimAmount(GlassBlur.supported(ctx) ? 0.45f : 0.70f);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
         }
@@ -202,11 +204,12 @@ public final class SidraGlassDialog {
         int maxW = Math.min(screenW - margin * 2, SidraTokens.dp(ctx, 400));
         wrapper.addView(card, new FrameLayout.LayoutParams(maxW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
+        GlassBlur.watch(wrapper);
         dlg.setContentView(wrapper);
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
-            w.setDimAmount(0.70f);
+            w.setDimAmount(GlassBlur.supported(ctx) ? 0.45f : 0.70f);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
         }

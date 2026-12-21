@@ -55,6 +55,8 @@ public final class SidraTheme {
 
     public String t(String ar, String en) { return isArabic() ? ar : en; }
 
+    public boolean haptics() { return prefs.isHapticsEnabled(); }
+
     public boolean reduceMotion() {
         if (prefs.isReduceMotion()) return true;
         try {

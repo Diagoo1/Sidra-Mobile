@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.glass.GlassBlur;
 import com.sidra.mobile.designsystem.icons.SidraIcons;
 import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
@@ -91,11 +92,12 @@ public final class SidraBottomSheet {
             return insets;
         });
 
+        GlassBlur.watch(sheet);
         dlg.setContentView(sheet);
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
-            w.setDimAmount(0.68f);
+            w.setDimAmount(GlassBlur.supported(ctx) ? 0.42f : 0.68f);
             int maxW = Math.min(ctx.getResources().getDisplayMetrics().widthPixels, SidraTokens.dp(ctx, 560));
             w.setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);

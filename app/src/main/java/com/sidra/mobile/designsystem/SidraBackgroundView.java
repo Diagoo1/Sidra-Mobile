@@ -56,6 +56,10 @@ public final class SidraBackgroundView extends FrameLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        paintGlows(canvas);
+    }
+
+    public void paintGlows(Canvas canvas) {
         int w = getWidth(), h = getHeight();
         if (glowTop.getShader() != null) canvas.drawRect(0, 0, w, h, glowTop);
         if (glowLower.getShader() != null) canvas.drawRect(0, 0, w, h, glowLower);

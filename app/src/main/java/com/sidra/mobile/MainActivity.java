@@ -29,6 +29,7 @@ import com.sidra.mobile.designsystem.motion.SidraMotion;
 import com.sidra.mobile.designsystem.navigation.SidraGlassDock;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 import com.sidra.mobile.designsystem.tokens.SidraTokens;
+import com.sidra.mobile.designsystem.glass.GlassBlur;
 import com.sidra.mobile.features.about.DeveloperAboutView;
 import com.sidra.mobile.features.addons.AddonsScreen;
 import com.sidra.mobile.features.floating.FloatingCardsScreen;
@@ -174,6 +175,10 @@ public final class MainActivity extends Activity implements AppController {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(rootBg);
+        GlassBlur.behindModals(shellColumn, dockScrim, dockSlot);
+        if (GlassBlur.supported(this)) dockScrim.setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0x0008191E, 0x3308191E, 0x8008191E, 0xB008191E}));
         rebuildChrome();
 
         // Start on Onboarding welcome screen, or seamlessly restore connected state across font-scale/density changes!
@@ -286,6 +291,7 @@ public final class MainActivity extends Activity implements AppController {
             renderCurrentScreen();
         });
         dock.setActive(currentTab, false);
+        if (GlassBlur.supported(this)) dock.blurOver(rootBg, shellColumn);
         int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
         int dockW = screenDp >= 600 ? SidraTokens.dp(this, 520) : ViewGroup.LayoutParams.MATCH_PARENT;
         dockSlot.addView(dock, new FrameLayout.LayoutParams(dockW, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
@@ -297,6 +303,23 @@ public final class MainActivity extends Activity implements AppController {
 
     /** which screen is showing, so a redraw of the same one (after a save) keeps its place */
     private String shownScreen = "";
+
+    private String slidKey = "";
+    private int slidTab, slidDepth;
+
+    /** which side the next page comes from; 0 when the same page is only being redrawn */
+    private int slideSide(String key) {
+        int depth = currentSub == null ? 0
+            : currentSub.startsWith(com.sidra.mobile.features.tv.TvFeaturesScreen.PREFIX)
+                && com.sidra.mobile.features.tv.TvFeaturesScreen.parent(currentSub) != null ? 2 : 1;
+        int step = key.equals(slidKey) ? 0
+            : depth != slidDepth ? Integer.signum(depth - slidDepth)
+            : currentTab != slidTab ? Integer.signum(currentTab - slidTab) : 1;
+        slidKey = key;
+        slidTab = currentTab;
+        slidDepth = depth;
+        return theme.isArabic() ? -step : step;
+    }
 
     private void renderCurrentScreen() {
         String key = currentSub != null ? currentSub : "tab" + currentTab;
@@ -352,7 +375,7 @@ public final class MainActivity extends Activity implements AppController {
             }
             screen = tabCache[t];
         }
-        SidraMotion.fadeIn(screen, theme);
+        SidraMotion.slideIn(screen, slideSide(key), theme, () -> { if (dock != null) dock.refreshBlur(); });
         if (dock != null) dock.setActive(currentTab, true);
     }
 
