@@ -194,7 +194,9 @@ public final class MaintenanceScreens {
 
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
                 theme.t("تنزيل النسخة إلى الهاتف", "Download a copy to the phone"),
-                theme.t("يلزم فتح صلاحية النسخ من التلفزيون", "Backup must be allowed on the TV"), theme.t("تنزيل", "Save"),
+                d.optInt("admin_left", 0) > 0
+                    ? theme.t("صلاحية النسخ مفتوحة وجاهزة", "Backup window open")
+                    : theme.t("يلزم فتح صلاحية النسخ من التلفزيون", "Backup must be allowed on the TV"), theme.t("تنزيل", "Save"),
                 v -> app.saveBackupToPhone()), 10);
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "hard_drives",
                 theme.t("إرسال نسخة من الهاتف", "Send a copy from the phone"),

@@ -156,7 +156,8 @@ public final class TvApiClient {
                 }
                 res.put("ok", true);
             } catch (Exception e) {
-                // ok stays false
+                // ok stays false; the empty file the picker made is not left behind
+                try { android.provider.DocumentsContract.deleteDocument(files, to); } catch (Exception ignored) {}
             } finally {
                 if (c != null) c.disconnect();
             }

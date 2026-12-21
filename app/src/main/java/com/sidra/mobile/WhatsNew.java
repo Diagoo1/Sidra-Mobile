@@ -19,17 +19,17 @@ final class WhatsNew {
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
             "• أصبحت أسماء أوضاع التكرار ومفاتيح محرر الكروت مطابقة لما تفعله.\n"
-          + "• يعمل مفتاح العمق، ويصل الكارت العائم إلى حافة الشاشة.\n"
+          + "• يعمل مفتاح العمق ويستعيد المشهد السابق، ويصل الكارت العائم إلى حافة الشاشة.\n"
           + "• يمكنك اختيار التطبيقات التي تُستثنى من الكروت العائمة.\n"
-          + "• تظهر رسالة عند تعذّر الحفظ على التلفزيون.\n"
+          + "• تظهر رسالة واضحة عند تعذّر الحفظ أو الإرسال، حتى فوق النوافذ.\n"
           + "• أُضيفت أصوات التنبيهات، وإدارة الختمة، وقارئ المصحف.\n"
           + "• يمكنك إرسال رابط، وجدولة رسالة، واختيار تطبيقات الضيوف.\n"
           + "• صفحة جديدة للخلفيات وشاشة التوقف، وإخفاء التطبيقات، ونقل النسخة الاحتياطية.\n"
           + "• إنشاء قوائم القرآن والابتهالات وتعديلها من الهاتف.",
             "• Repeat modes and card editor switches now say what they do.\n"
-          + "• The depth switch works, and a floating card reaches the screen edge.\n"
+          + "• The depth switch works and brings back the last scene, and a floating card reaches the screen edge.\n"
           + "• You can choose the apps the floating cards leave out.\n"
-          + "• You are told when the TV could not save.\n"
+          + "• You are told why saving or sending failed, above open sheets too.\n"
           + "• Alert sounds, khatma management and the mushaf reciter are here.\n"
           + "• Send a link, schedule a message and choose guest apps.\n"
           + "• A new page for backgrounds and the screensaver, hiding apps, and moving backups.\n"

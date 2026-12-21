@@ -625,7 +625,7 @@ public final class FloatingCardsScreen {
             }), 8);
         }
 
-        if (cards.length() > 1) {
+        if (cards.length() > 0) {
             SidraGlassButton del = new SidraGlassButton(ctx, theme, theme.t("حذف هذا الكارت", "Delete This Card"), "x", false);
             del.setOnClickListener(v -> {
                 pushUndo.run();

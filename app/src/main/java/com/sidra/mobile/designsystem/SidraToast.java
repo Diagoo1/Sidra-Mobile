@@ -27,6 +27,8 @@ public final class SidraToast {
     public void show(String msg) {
         if (msg == null || msg.isEmpty()) return;
         Context ctx = host.getContext();
+        // a sheet is its own window above this one: only the system toast shows over it
+        if (!host.hasWindowFocus()) { android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show(); return; }
         if (view == null) {
             view = new TextView(ctx);
             view.setTextColor(SidraTokens.INK);

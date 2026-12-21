@@ -682,6 +682,7 @@ public final class CardStudioView extends LinearLayout {
                 depthCards = live.optString("depth_cards", depthCards);
                 depthSceneId = live.optString("depth_home", "");
                 depthMode = !depthSceneId.isEmpty();
+                rememberDepth();
                 clockStyle = live.optString("home_clock", clockStyle);
                 try { clockSizePct = Integer.parseInt(live.optString("home_clock_size", "100")); } catch (Exception ignored) {}
                 glassBlur = "1".equals(live.optString("glass_blur", "1"));
@@ -726,6 +727,7 @@ public final class CardStudioView extends LinearLayout {
             try { depthDy = Integer.parseInt(vals.optString("depth_home_dy", "0")); } catch (Exception ignored) {}
             depthSceneId = vals.optString("depth_home", "");
             depthMode = !depthSceneId.isEmpty();
+            rememberDepth();
             String sh = vals.optString(depthMode ? "studio_depth" : "studio_home", "");
             customStudio = !sh.isEmpty();
             if (customStudio) studioGrid = TvLayoutEngine.StudioGrid.read(sh);
@@ -772,8 +774,7 @@ public final class CardStudioView extends LinearLayout {
             changes.put("depth_home_dy", String.valueOf(depthDy));
             // the switch itself: no scene chosen means the usual home
             if (!depthMode) changes.put("depth_home", "");
-            else if (!depthSceneId.isEmpty()) changes.put("depth_home", depthSceneId);
-            else app.toast(theme.t("اختر مشهد العمق من صفحة المشاهد", "Choose a depth scene on the Scenes page"));
+            else changes.put("depth_home", depthSceneId);
             changes.put(depthMode ? "studio_depth" : "studio_home", customStudio ? studioGrid.encode() : "");
 
             JSONObject body = new JSONObject();
@@ -806,6 +807,13 @@ public final class CardStudioView extends LinearLayout {
             saving = false;
             updateStatusChrome();
         }
+    }
+
+    /** The television forgets the scene when depth is off: the phone keeps the last one, so the switch brings it back. */
+    private void rememberDepth() {
+        android.content.SharedPreferences p = getContext().getSharedPreferences("sidra_studio", Context.MODE_PRIVATE);
+        if (depthMode) p.edit().putString("depth_scene", depthSceneId).apply();
+        else depthSceneId = p.getString("depth_scene", "mix");
     }
 
     private static String toArabicDigits(String s) {
@@ -1074,7 +1082,8 @@ public final class CardStudioView extends LinearLayout {
             new String[][]{{"digital", theme.t("رقمية", "Digital")}, {"analog", theme.t("عقارب", "Analog Dial")}},
             val -> { pushUndo(); clockStyle = val; redrawPreview(); rebuildSidebar(); }), 10);
 
-        addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("حجم ساعة العقارب", "Dial size"), String.valueOf(clockSizePct),
+        // the television sizes the dial only; digits have one size
+        if ("analog".equals(clockStyle)) addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("حجم ساعة العقارب", "Dial size"), String.valueOf(clockSizePct),
             new String[][]{{"80", "80%"}, {"100", "100%"}, {"120", "120%"}, {"140", "140%"}, {"160", "160%"}, {"180", "180%"}, {"200", "200%"}},
             val -> { pushUndo(); clockSizePct = Integer.parseInt(val); redrawPreview(); }), 10);
     }

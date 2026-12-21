@@ -225,7 +225,7 @@ final class Playlists {
         body.removeAllViews();
         body.setTag(at);
         row(l.optString("name"), "", theme.t("رجوع", "Back"), v -> showLists());
-        row(theme.t("إضافة تلاوة", "Add a recording"), "", theme.t("إضافة", "Add"), v -> showPeople(at));
+        row(quran ? theme.t("إضافة تلاوة", "Add a recording") : theme.t("إضافة ابتهال", "Add an ibtihal"), "", theme.t("إضافة", "Add"), v -> showPeople(at));
         row(theme.t("تغيير اسم القائمة", "Rename the list"), "", theme.t("تغيير", "Rename"), v ->
             SidraGlassDialog.showInput(ctx, theme, theme.t("تغيير الاسم", "Rename"), theme.t("اسم القائمة", "List name"), l.optString("name"),
                 theme.t("حفظ", "Save"), name -> {
@@ -259,7 +259,7 @@ final class Playlists {
         }
         body.removeAllViews();
         body.setTag(at);
-        row(theme.t("اختر القارئ", "Choose who"), "", theme.t("رجوع", "Back"), v -> showList(at));
+        row(quran ? theme.t("اختر القارئ", "Choose a reciter") : theme.t("اختر المنشد", "Choose a munshid"), "", theme.t("رجوع", "Back"), v -> showList(at));
         for (Person who : people.values()) row(who.name, "", theme.t("فتح", "Open"), v -> showTracks(at, who));
     }
 
