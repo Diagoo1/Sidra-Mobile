@@ -483,7 +483,13 @@ public final class RemoteScreen {
             app.prefs().setSenderName(who);
             app.api().sendMessage(app.currentIp(), who, later[0], txt, r -> {
                 boolean ok = r != null && "ok".equals(r.optString("r"));
-                app.toast(ok ? theme.t("وصلت الرسالة للتلفزيون", "Sent to TV") : theme.t("تعذّر الإرسال", "Send failed"));
+                String why = r == null ? "" : r.optString("r");
+                app.toast(ok ? theme.t("وصلت الرسالة للتلفزيون", "Sent to TV")
+                    : "off".equals(why) ? theme.t("رسائل البيت مقفولة، شغّلها من التلفزيون", "Messages are off on the TV")
+                    : "wait".equals(why) ? theme.t("اسمح لهذا الهاتف من رسائل البيت على التلفزيون", "Allow this phone under Messages on the TV")
+                    : "perm".equals(why) ? theme.t("التلفزيون يحتاج صلاحية الظهور فوق التطبيقات", "The TV needs permission to draw over apps")
+                    : "busy".equals(why) ? theme.t("رسائل كثيرة، انتظر قليلًا", "Too many messages. Wait a little")
+                    : theme.t("تعذّر الإرسال", "Send failed"));
                 if (ok && dlgRef[0] != null) dlgRef[0].dismiss();
             });
         });
