@@ -189,6 +189,7 @@ public final class MainActivity extends Activity implements AppController {
             }
         }
         openOnboarding(false);
+        WhatsNew.showOnce(this, theme);
     }
 
     @Override
@@ -591,6 +592,8 @@ public final class MainActivity extends Activity implements AppController {
                 toast(okMsg != null ? okMsg : theme.t("تم الحفظ", "Saved"));
                 if (afterSave != null) afterSave.run();
                 else renderCurrentScreen();
+            } else {
+                toast(theme.t("تعذّر الحفظ على التلفزيون", "The TV could not save that"));
             }
         });
     }

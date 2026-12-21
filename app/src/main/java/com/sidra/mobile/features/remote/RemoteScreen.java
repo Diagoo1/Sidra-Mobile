@@ -391,7 +391,7 @@ public final class RemoteScreen {
                 return;
             }
             int shown = 0;
-            for (int i = 0; i < items.length() && shown < 30; i++) {
+            for (int i = 0; i < items.length(); i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null) continue;
                 String name = it.optString("n", ""), pkg = it.optString("p", "");
@@ -530,7 +530,7 @@ public final class RemoteScreen {
                 appsSlot.removeAllViews();
                 JSONArray items = r != null ? r.optJSONArray("items") : null;
                 if (items == null) return;
-                for (int i = 0; i < Math.min(items.length(), 10); i++) {
+                for (int i = 0; i < items.length(); i++) {
                     JSONObject it = items.optJSONObject(i);
                     if (it == null) continue;
                     String name = it.optString("n", ""), pkg = it.optString("p", "");

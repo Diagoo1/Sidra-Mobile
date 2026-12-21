@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.4
+- Repeat modes and card editor switches now say what they do.
+- The depth switch works, floating cards reach the edge, and excluded apps can be chosen.
+- A message when saving fails, and a what-is-new window after each update.
+
 ## 0.1.3
 - **Carries Sidra TV `0.17.8`:** a faster home, reminders kept after YouTube, a new floating prayer card and safer cleanup. Full bundles it; Lite downloads it and checks its hash and signature.
 

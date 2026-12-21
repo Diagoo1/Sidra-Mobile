@@ -1,0 +1,33 @@
+package com.sidra.mobile;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.sidra.mobile.designsystem.dialogs.SidraGlassDialog;
+import com.sidra.mobile.designsystem.theme.SidraTheme;
+
+/** Shown once after an update. Rewrite the lines with every release, in Modern Standard Arabic;
+ *  the build fails until FOR names the new version. */
+final class WhatsNew {
+    private WhatsNew() { }
+
+    /** the version these lines were written for; app/build.gradle compares it with versionName */
+    static final String FOR = "0.1.4";
+
+    static void showOnce(Context c, SidraTheme theme) {
+        SharedPreferences sp = c.getSharedPreferences("whats_new", Context.MODE_PRIVATE);
+        if (FOR.equals(sp.getString("seen", ""))) return;
+        String text = theme.t(
+            "• أصبحت أسماء أوضاع التكرار ومفاتيح محرر الكروت مطابقة لما تفعله.\n"
+          + "• يعمل مفتاح العمق، ويصل الكارت العائم إلى حافة الشاشة.\n"
+          + "• يمكنك اختيار التطبيقات التي تُستثنى من الكروت العائمة.\n"
+          + "• تظهر رسالة عند تعذّر الحفظ على التلفزيون.",
+            "• Repeat modes and card editor switches now say what they do.\n"
+          + "• The depth switch works, and a floating card reaches the screen edge.\n"
+          + "• You can choose the apps the floating cards leave out.\n"
+          + "• You are told when the TV could not save.");
+        SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
+            theme.t("حسنًا", "OK"), null);
+        sp.edit().putString("seen", FOR).apply();
+    }
+}

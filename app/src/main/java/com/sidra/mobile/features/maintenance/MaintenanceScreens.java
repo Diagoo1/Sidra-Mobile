@@ -62,7 +62,7 @@ public final class MaintenanceScreens {
 
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("نظام ٢٤ ساعة", "24-hour clock"), "",
                 d.optBoolean("clock24"), v -> saveKV(app, "clock24", !d.optBoolean("clock24"))), 10);
-            addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("زر الرجوع يعيد للرئيسية", "Back key returns to Home"), "",
+            addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("الرجوع من الرئيسية يفتح اللانشر الآخر", "Back on Home opens the other launcher"), "",
                 d.optBoolean("back_home"), v -> saveKV(app, "back_home", !d.optBoolean("back_home"))), 10);
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("التنقل السلس", "Gliding navigation"), "",
                 d.optBoolean("nav_motion"), v -> saveKV(app, "nav_motion", !d.optBoolean("nav_motion"))), 10);
@@ -159,7 +159,7 @@ public final class MaintenanceScreens {
                 theme.t("إصلاح", "Repair"), v -> runHomeRepair(ctx, app, theme)), 10);
 
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "television",
-                theme.t("معلومات التلفزيون والتشخيص", "TV Information & Diagnostics"), "\u2068" + info + "\u2069", null,
+                theme.t("فتح صفحة الإصلاح على التلفزيون", "Open the Fix page on the TV"), "\u2068" + info + "\u2069", null,
                 v -> saveKV(app, "action", "open_fix")), 10);
 
             JSONArray profs = d.optJSONArray("profiles");
@@ -185,7 +185,10 @@ public final class MaintenanceScreens {
                 d.optInt("admin_left", 0) > 0
                     ? theme.t("صلاحية النسخ مفتوحة وجاهزة", "Backup window open")
                     : theme.t("افتح صلاحية النسخ من إعدادات التلفزيون", "Allow backup in TV settings"),
-                theme.t("نسخ", "Backup"), v -> saveKV(app, "action", "backup_save")), 10);
+                theme.t("نسخ", "Backup"), v -> {
+                    if (d.optInt("admin_left", 0) > 0) saveKV(app, "action", "backup_save");
+                    else app.toast(theme.t("افتح صلاحية النسخ من إعدادات التلفزيون أولًا", "Allow backup in TV settings first"));
+                }), 10);
 
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
                 theme.t("مصادر الإدخال ", "TV Inputs ") + "\u2068HDMI\u2069",

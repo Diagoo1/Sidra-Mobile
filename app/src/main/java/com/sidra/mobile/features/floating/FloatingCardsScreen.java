@@ -358,6 +358,29 @@ public final class FloatingCardsScreen {
                         : theme.t("غير ممنوح — امنح الإذن على التلفزيون لتفعيل استثناء التطبيقات", "Not granted — grant on TV to enable per-app rules"),
                     permsRef[1] ? theme.t("مفعّل", "Active") : theme.t("فتح الإذن", "Grant on TV"),
                     v -> sendFloatingAction(app, theme, "open_usage_perm", null)), 8);
+                LinearLayout ruleApps = new LinearLayout(ctx);
+                ruleApps.setOrientation(LinearLayout.VERTICAL);
+                addSpaced(ctx, body, ruleApps, 8);
+                app.api().getApps(app.currentIp(), r -> {
+                    JSONArray items = r != null ? r.optJSONArray("items") : null;
+                    if (items == null) return;
+                    for (int i = 0; i < items.length(); i++) {
+                        JSONObject it = items.optJSONObject(i);
+                        if (it == null) continue;
+                        String pkg = it.optString("p", "");
+                        boolean on = listed(cfg.optJSONArray("app_rule_packages"), pkg);
+                        addSpaced(ctx, ruleApps, SidraSettingsRow.toggle(ctx, theme, null, it.optString("n", pkg), "", on, v -> {
+                            pushUndo.run();
+                            JSONArray old = cfg.optJSONArray("app_rule_packages"), next = new JSONArray();
+                            boolean had = listed(old, pkg);
+                            for (int j = 0; old != null && j < old.length(); j++)
+                                if (!pkg.equals(old.optString(j))) next.put(old.optString(j));
+                            if (!had) next.put(pkg);
+                            try { cfg.put("app_rule_packages", next); } catch (Exception ignored) {}
+                            rebuildControls[0].run();
+                        }), 6);
+                    }
+                });
             }
 
             // 8. Backup & Reset
@@ -652,6 +675,11 @@ public final class FloatingCardsScreen {
                 }
             });
         } catch (Exception ignored) {}
+    }
+
+    private static boolean listed(JSONArray a, String s) {
+        for (int i = 0; a != null && i < a.length(); i++) if (s.equals(a.optString(i))) return true;
+        return false;
     }
 
     private static String anchorKey(int x, int y) {

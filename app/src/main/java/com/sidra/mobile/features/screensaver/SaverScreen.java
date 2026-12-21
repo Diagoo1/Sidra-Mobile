@@ -88,8 +88,7 @@ public final class SaverScreen {
                 {"sea", theme.t("أمواج البحر", "Ocean waves")},
                 {"birds", theme.t("زقزقة الطيور", "Birds")},
                 {"fire", theme.t("المدفأة", "Fireplace")},
-                {"wind", theme.t("نسيم هادئ", "Gentle wind")},
-                {"night", theme.t("سكون الليل", "Night breeze")}
+                {"wind", theme.t("نسيم هادئ", "Gentle wind")}
             };
             for (String[] tr : tracks) {
                 int cur = finalMx.optInt(tr[0], 0);
