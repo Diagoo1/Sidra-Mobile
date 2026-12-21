@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.3
+- **Carries Sidra TV `0.17.8`:** a faster home, reminders kept after YouTube, a new floating prayer card and safer cleanup. Full bundles it; Lite downloads it and checks its hash and signature.
+
 ## 0.1.2
 - **Bundled & pinned Sidra TV `0.17.6`:** Full bundles `Sidra.apk` `0.17.6`; Lite downloads the same verified package and checks both SHA-256 and the official release certificate (`db11eec7...`).
 - **Unified Home activation & repair over ADB:** Added `installAndActivate` and `repairHome` plus the **Fix & Verify Home Button** action in device options and maintenance settings, with competing-launcher detection, safe disable, real Home-key test, auto-rollback, and clear failure reasons.
