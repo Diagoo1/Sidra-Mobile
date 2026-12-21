@@ -1074,7 +1074,7 @@ public final class CardStudioView extends LinearLayout {
             new String[][]{{"digital", theme.t("رقمية", "Digital")}, {"analog", theme.t("عقارب", "Analog Dial")}},
             val -> { pushUndo(); clockStyle = val; redrawPreview(); rebuildSidebar(); }), 10);
 
-        addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("حجم الساعة", "Clock Size"), String.valueOf(clockSizePct),
+        addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("حجم ساعة العقارب", "Dial size"), String.valueOf(clockSizePct),
             new String[][]{{"80", "80%"}, {"100", "100%"}, {"120", "120%"}, {"140", "140%"}, {"160", "160%"}, {"180", "180%"}, {"200", "200%"}},
             val -> { pushUndo(); clockSizePct = Integer.parseInt(val); redrawPreview(); }), 10);
     }
