@@ -507,11 +507,11 @@ public final class FloatingCardsScreen {
                 {"bl", theme.t("أسفل يسار", "Bottom Left")}
             }, val -> {
                 pushUndo.run();
-                int x = 82, y = 8;
-                if ("tl".equals(val)) { x = 6; y = 8; }
-                else if ("tc".equals(val)) { x = 44; y = 6; }
-                else if ("br".equals(val)) { x = 82; y = 78; }
-                else if ("bl".equals(val)) { x = 6; y = 78; }
+                int x = 100, y = 0;
+                if ("tl".equals(val)) { x = 0; y = 0; }
+                else if ("tc".equals(val)) { x = 50; y = 0; }
+                else if ("br".equals(val)) { x = 100; y = 100; }
+                else if ("bl".equals(val)) { x = 0; y = 100; }
                 try { card.put("x_pct", x); card.put("y_pct", y); } catch (Exception ignored) {}
                 onChanged.run();
             }), 8);
@@ -773,8 +773,8 @@ public final class FloatingCardsScreen {
                     break;
                 case MotionEvent.ACTION_MOVE:
                     if (dragCard >= 0) {
-                        int xp = Math.max(2, Math.min(92, Math.round((x - rects[dragCard].width() * 0.5f) * 100f / w)));
-                        int yp = Math.max(2, Math.min(88, Math.round((y - rects[dragCard].height() * 0.5f) * 100f / h)));
+                        int xp = Math.max(0, Math.min(100, Math.round((x - rects[dragCard].width() * 0.5f) * 100f / w)));
+                        int yp = Math.max(0, Math.min(100, Math.round((y - rects[dragCard].height() * 0.5f) * 100f / h)));
                         cb.onDrag(dragCard, xp, yp, false);
                         invalidate();
                         return true;

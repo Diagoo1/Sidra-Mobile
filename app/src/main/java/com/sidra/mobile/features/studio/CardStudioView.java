@@ -770,6 +770,10 @@ public final class CardStudioView extends LinearLayout {
             changes.put("depth_home_size", String.valueOf(depthSize));
             changes.put("depth_home_dx", String.valueOf(depthDx));
             changes.put("depth_home_dy", String.valueOf(depthDy));
+            // the switch itself: no scene chosen means the usual home
+            if (!depthMode) changes.put("depth_home", "");
+            else if (!depthSceneId.isEmpty()) changes.put("depth_home", depthSceneId);
+            else app.toast(theme.t("اختر مشهد العمق من صفحة المشاهد", "Choose a depth scene on the Scenes page"));
             changes.put(depthMode ? "studio_depth" : "studio_home", customStudio ? studioGrid.encode() : "");
 
             JSONObject body = new JSONObject();
@@ -1037,8 +1041,8 @@ public final class CardStudioView extends LinearLayout {
         addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "moon_stars", theme.t("التاريخ الهجري والميلادي", "Hijri & Civil Date"), null, showDate, v -> { pushUndo(); showDate = !showDate; redrawPreview(); }), 6);
         addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("عبارة الترحيب", "Greeting"), null, showGreeting, v -> { pushUndo(); showGreeting = !showGreeting; redrawPreview(); }), 6);
         addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "squares_four", theme.t("الشريط السفلي (الدوك)", "TV Bottom Dock"), null, showDock, v -> { pushUndo(); showDock = !showDock; redrawPreview(); }), 6);
-        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "broadcast", theme.t("شريط الإعلانات والمناسبات", "Occasions Banner"), null, showBanner, v -> { pushUndo(); showBanner = !showBanner; redrawPreview(); }), 6);
-        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sliders_horizontal", theme.t("الإجراءات السريعة", "Quick Actions"), null, showQuick, v -> { pushUndo(); showQuick = !showQuick; redrawPreview(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "broadcast", theme.t("شريط الإقامة", "Iqama banner"), null, showBanner, v -> { pushUndo(); showBanner = !showBanner; redrawPreview(); }), 6);
+        addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "sliders_horizontal", theme.t("الملف الشخصي ومركز التحكم", "Profile and control centre"), null, showQuick, v -> { pushUndo(); showQuick = !showQuick; redrawPreview(); }), 6);
         addSpaced(ctx, controlsBox, SidraSettingsRow.toggle(ctx, theme, "television", theme.t("آخر التطبيقات المفتوحة", "Recent Apps Row"), null, showRecent, v -> { pushUndo(); showRecent = !showRecent; redrawPreview(); }), 6);
     }
 
@@ -1071,7 +1075,7 @@ public final class CardStudioView extends LinearLayout {
             val -> { pushUndo(); clockStyle = val; redrawPreview(); rebuildSidebar(); }), 10);
 
         addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("حجم الساعة", "Clock Size"), String.valueOf(clockSizePct),
-            new String[][]{{"80", "80%"}, {"100", "100%"}, {"120", "120%"}, {"140", "140%"}, {"160", "160%"}},
+            new String[][]{{"80", "80%"}, {"100", "100%"}, {"120", "120%"}, {"140", "140%"}, {"160", "160%"}, {"180", "180%"}, {"200", "200%"}},
             val -> { pushUndo(); clockSizePct = Integer.parseInt(val); redrawPreview(); }), 10);
     }
 
@@ -1081,7 +1085,7 @@ public final class CardStudioView extends LinearLayout {
             val -> { pushUndo(); tiles = val; redrawPreview(); }), 10);
 
         addSpaced(ctx, controlsBox, new SidraChipGroup(ctx, theme, theme.t("عدد تطبيقات الدوك", "Dock Capacity"), String.valueOf(dockCount),
-            new String[][]{{"0", theme.t("تلقائي", "Auto")}, {"4", "4"}, {"5", "5"}, {"6", "6"}, {"7", "7"}, {"8", "8"}},
+            new String[][]{{"0", theme.t("تلقائي", "Auto")}, {"4", "4"}, {"5", "5"}, {"6", "6"}, {"7", "7"}, {"8", "8"}, {"9", "9"}, {"10", "10"}, {"11", "11"}, {"12", "12"}},
             val -> { pushUndo(); dockCount = Integer.parseInt(val); redrawPreview(); }), 10);
     }
 

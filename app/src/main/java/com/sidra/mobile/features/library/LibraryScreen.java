@@ -275,8 +275,8 @@ public final class LibraryScreen {
             addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("وضع التكرار", "Repeat Mode"),
                 String.valueOf(d.optInt("ibtihal_repeat", 0)),
                 new String[][]{
-                    {"0", theme.t("إيقاف", "Off")}, {"1", theme.t("تكرار واحد", "Repeat One")},
-                    {"2", theme.t("تكرار الكل", "Repeat All")}, {"3", theme.t("توقف بعد المقطع", "Stop After")}
+                    {"0", theme.t("بالترتيب", "In order")}, {"1", theme.t("تكرار الكل", "Repeat All")},
+                    {"2", theme.t("تكرار واحد", "Repeat One")}, {"3", theme.t("هذا المقطع فقط", "This one only")}
                 }, val -> {
                     try { app.saveDomain("quran", new JSONObject().put("action", "ibtihal_repeat").put("repeat", Integer.parseInt(val)), null, null); }
                     catch (Exception ignored) {}
