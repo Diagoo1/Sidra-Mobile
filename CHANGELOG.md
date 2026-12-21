@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.5
+- The bottom bar bubble stays inside the bar at both ends.
+- Cards no longer grow past their size after a press, so their edges are not cut.
+- A card no longer moves when you touch it only to scroll.
+
 ## 0.1.4
 - Updates download and install inside the app, without opening the browser.
 - The bottom bar stretches and can be dragged, pages slide, and Android 12 and up gets blurred glass.
