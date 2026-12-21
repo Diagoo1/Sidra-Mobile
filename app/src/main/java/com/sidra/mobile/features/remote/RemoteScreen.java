@@ -1,5 +1,6 @@
 package com.sidra.mobile.features.remote;
 
+import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import android.app.Dialog;
 import android.content.Context;
 import android.text.Editable;
@@ -468,19 +469,36 @@ public final class RemoteScreen {
         box.addView(etWho, lp1);
         box.addView(etMsg, lp1);
 
+        int[] later = {0};
+        box.addView(new SidraChipGroup(ctx, theme, theme.t("موعد الظهور", "When to show"), "0", new String[][]{
+            {"0", theme.t("الآن", "Now")}, {"10", theme.t("بعد ١٠ دقائق", "In 10 min")},
+            {"30", theme.t("بعد ٣٠ دقيقة", "In 30 min")}, {"60", theme.t("بعد ساعة", "In an hour")}},
+            val -> later[0] = Integer.parseInt(val)), lp1);
+
         Dialog[] dlgRef = new Dialog[1];
         SidraGlassButton sendBtn = new SidraGlassButton(ctx, theme, theme.t("إرسال الآن", "Send Now"), "chat_circle_text", true);
         sendBtn.setOnClickListener(v -> {
             String who = etWho.getText().toString().trim(), txt = etMsg.getText().toString().trim();
             if (who.isEmpty() || txt.isEmpty()) { app.toast(theme.t("اكتب اسمك والرسالة", "Enter name & message")); return; }
             app.prefs().setSenderName(who);
-            app.api().sendMessage(app.currentIp(), who, 0, txt, r -> {
+            app.api().sendMessage(app.currentIp(), who, later[0], txt, r -> {
                 boolean ok = r != null && "ok".equals(r.optString("r"));
                 app.toast(ok ? theme.t("وصلت الرسالة للتلفزيون", "Sent to TV") : theme.t("تعذّر الإرسال", "Send failed"));
                 if (ok && dlgRef[0] != null) dlgRef[0].dismiss();
             });
         });
         box.addView(sendBtn);
+
+        EditText etLink = styledInput(ctx, theme, theme.t("رابط أو كلمة بحث", "A link or something to search"), "");
+        box.addView(etLink, lp1);
+        SidraGlassButton linkBtn = new SidraGlassButton(ctx, theme, theme.t("إرسال الرابط أو البحث", "Send link or search"), "television", false);
+        linkBtn.setOnClickListener(v -> {
+            String link = etLink.getText().toString().trim();
+            if (link.isEmpty()) return;
+            app.api().sendText(app.currentIp(), link, r -> app.toast(r != null && r.optBoolean("ok")
+                ? theme.t("أُرسل إلى التلفزيون", "Sent to TV") : theme.t("تعذّر الإرسال: فعّل استقبال الروابط", "Send failed: turn on link receiving")));
+        });
+        box.addView(linkBtn);
         dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("رسالة تظهر على التلفزيون", "Send Message to TV"), box);
     }
 

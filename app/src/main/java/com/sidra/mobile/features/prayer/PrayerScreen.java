@@ -155,6 +155,19 @@ public final class PrayerScreen {
                 theme.t("دقائق الإقامة بعد الأذان", "Iqama Delay After Adhan"), labelFor(iqOpts, curIq), theme.t("تغيير", "Change"),
                 v -> openOptionSheet(ctx, app, theme.t("دقائق الإقامة بعد الأذان", "Iqama Delay"), false, iqOpts, curIq, val -> saveKV(app, "alert_iqama_min", val))), 14);
 
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("صوت التنبيه", "Alert sound"), d.optString("alert_sound", "1"),
+                new String[][]{{"0", theme.t("بدون", "Off")}, {"1", theme.t("نغمة قصيرة", "Short tone")}, {"2", theme.t("الأذان", "Adhan")}}, val -> saveKV(app, "alert_sound", val)), 10);
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("صوت الأذان القصير", "Short adhan sound"), d.optString("reminder_voice", "jazi"),
+                new String[][]{{"jazi", theme.t("محمد جازي", "Muhammad Jazi")}, {"short", theme.t("التذكير القصير", "The short call")}}, val -> saveKV(app, "reminder_voice", val)), 10);
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("صوت ما قبل الصلاة", "Before-prayer sound"), d.optString("alert_pre_sound", "jazi"),
+                new String[][]{{"jazi", theme.t("محمد جازي", "Muhammad Jazi")}, {"short", theme.t("قصير", "Short")}, {"tone", theme.t("نغمة", "Tone")}, {"off", theme.t("بدون", "Off")}}, val -> saveKV(app, "alert_pre_sound", val)), 10);
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("صوت الإقامة", "Iqama sound"), d.optString("alert_iqama_sound", "jazi"),
+                new String[][]{{"jazi", theme.t("محمد جازي", "Muhammad Jazi")}, {"short", theme.t("قصير", "Short")}, {"tone", theme.t("نغمة", "Tone")}, {"off", theme.t("بدون", "Off")}}, val -> saveKV(app, "alert_iqama_sound", val)), 10);
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("زجاج التنبيه", "Alert glass"), d.optString("notice_glass", "0"),
+                new String[][]{{"0", theme.t("شفاف", "Clear")}, {"1", theme.t("متوسط", "Medium")}, {"2", theme.t("معتم", "Solid")}}, val -> saveKV(app, "notice_glass", val)), 10);
+            addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("إضاءة التنبيه", "Alert glow"), "",
+                d.optBoolean("notice_light", true), v -> saveKV(app, "notice_light", !d.optBoolean("notice_light", true))), 14);
+
             // 5. Periodic Adhkar & Hisn al-Muslim
             box.addView(SidraSectionHeader.create(ctx, theme, theme.t("الأذكار الدورية وحصن المسلم", "Periodic Adhkar & Hisn"), false));
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, "sparkle", theme.t("الأذكار الدورية", "Periodic adhkar"), "",
@@ -174,6 +187,11 @@ public final class PrayerScreen {
                 d.optBoolean("dhikr_tasbeeh", true), v -> saveKV(app, "dhikr_tasbeeh", !d.optBoolean("dhikr_tasbeeh", true))), 8);
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("الاستماع لأذكار حصن المسلم", "Spoken Hisn al-Muslim"), "",
                 d.optBoolean("husn_listen"), v -> saveKV(app, "husn_listen", !d.optBoolean("husn_listen"))), 14);
+
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("مدة ظهور الذكر", "How long a dhikr stays"), d.optString("dhikr_secs", "6"),
+                new String[][]{{"4", theme.t("٤ ث", "4s")}, {"6", theme.t("٦ ث", "6s")}, {"8", theme.t("٨ ث", "8s")}, {"10", theme.t("١٠ ث", "10s")}}, val -> saveKV(app, "dhikr_secs", val)), 10);
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("الذكر أثناء الفيديو", "During video"), d.optString("dhikr_media", "silent"),
+                new String[][]{{"pause", theme.t("إيقاف مؤقت", "Pause")}, {"silent", theme.t("بدون صوت", "Silent")}, {"hide", theme.t("إخفاء", "Hide")}}, val -> saveKV(app, "dhikr_media", val)), 10);
 
             // 6. Weather & Occasions
             box.addView(SidraSectionHeader.create(ctx, theme, theme.t("المناسبات والطقس", "Occasions & Weather"), false));

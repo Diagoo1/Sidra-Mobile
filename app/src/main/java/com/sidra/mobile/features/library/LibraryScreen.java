@@ -1,5 +1,6 @@
 package com.sidra.mobile.features.library;
 
+import com.sidra.mobile.designsystem.dialogs.SidraGlassDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -170,6 +171,55 @@ public final class LibraryScreen {
                 theme.t("وزّع الـ ٣٠ جزءًا على أفراد البيت أو ابدأ ختمة فردية", "Share 30 juz with family or solo"),
                 theme.t("جديدة +", "New +"), v -> openCreateKhatmaSheet(ctx, app)), 10);
 
+            JSONArray khatmas = d.optJSONArray("khatmas");
+            if (khatmas != null && khatmas.length() > 0) {
+                String[][] kOpts = new String[khatmas.length()][2];
+                for (int i = 0; i < khatmas.length(); i++) {
+                    JSONObject k = khatmas.optJSONObject(i);
+                    kOpts[i][0] = k.optString("id");
+                    kOpts[i][1] = k.optString("title") + (k.optBoolean("finished") ? " ✓" : "")
+                        + (k.optBoolean("archived") ? theme.t(" (مؤرشفة)", " (archived)") : "");
+                }
+                addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("الختمات", "Khatmas"), d.optString("khatma_cur"), kOpts,
+                    val -> khatma(app, "khatma_select", "id", val)), 8);
+                boolean archived = false;
+                for (int i = 0; i < khatmas.length(); i++) {
+                    JSONObject k = khatmas.optJSONObject(i);
+                    if (k.optBoolean("current")) archived = k.optBoolean("archived");
+                }
+                boolean back = archived;
+                addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "hard_drives",
+                    back ? theme.t("استعادة الختمة الحالية", "Bring this khatma back") : theme.t("أرشفة الختمة الحالية", "Archive this khatma"),
+                    "", back ? theme.t("استعادة", "Restore") : theme.t("أرشفة", "Archive"),
+                    v -> khatma(app, "khatma_archive", "on", !back)), 8);
+                addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "x", theme.t("حذف الختمة الحالية", "Delete this khatma"),
+                    "", theme.t("حذف", "Delete"), v -> SidraGlassDialog.confirm(ctx, theme, "x",
+                        theme.t("حذف الختمة", "Delete khatma"), theme.t("يُحذف تقدّم هذه الختمة نهائيًا.", "Its progress is removed for good."),
+                        null, null, theme.t("حذف", "Delete"), () -> khatma(app, "khatma_delete", "id", d.optString("khatma_cur")),
+                        theme.t("إلغاء", "Cancel"))), 10);
+            }
+            JSONArray names = d.optJSONArray("khatma_names");
+            if (names != null && names.length() > 0) {
+                String[][] nOpts = new String[names.length()][2];
+                for (int i = 0; i < names.length(); i++) { nOpts[i][0] = names.optString(i); nOpts[i][1] = names.optString(i); }
+                String[] who = {nOpts[0][0]};
+                addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "users_three", theme.t("إسناد جزء لفرد", "Give a juz to someone"),
+                    "", theme.t("إسناد", "Give"), v -> {
+                        LinearLayout sheet = new LinearLayout(ctx);
+                        sheet.setOrientation(LinearLayout.VERTICAL);
+                        addSpaced(ctx, sheet, new SidraChipGroup(ctx, theme, theme.t("الاسم", "Name"), who[0], nOpts, n -> who[0] = n), 10);
+                        String[][] all = new String[30][2];
+                        for (int j = 0; j < 30; j++) { all[j][0] = String.valueOf(j + 1); all[j][1] = theme.t("جزء ", "Juz ") + (j + 1); }
+                        addSpaced(ctx, sheet, new SidraChipGroup(ctx, theme, theme.t("الجزء", "Juz"), "", all, val -> {
+                            try {
+                                app.saveDomain("quran", new JSONObject().put("action", "khatma_give")
+                                    .put("juz", Integer.parseInt(val)).put("name", who[0]), null, null);
+                            } catch (Exception ignored) {}
+                        }), 10);
+                        SidraBottomSheet.show(ctx, theme, theme.t("إسناد جزء", "Give a juz"), sheet);
+                    }), 10);
+            }
+
             JSONArray juzs = d.optJSONArray("khatma_juzs");
             if (juzs != null && juzs.length() > 0) {
                 int doneCnt = 0;
@@ -199,6 +249,10 @@ public final class LibraryScreen {
                     } catch (Exception ignored) {}
                 }), 14);
             }
+
+            addSpaced(ctx, root, new SidraChipGroup(ctx, theme, theme.t("قارئ الآيات في المصحف", "Mushaf verse reciter"),
+                String.valueOf(d.optInt("mushaf_reciter", 0)), new String[][]{{"0", theme.t("الحصري", "Al-Husary")}, {"1", theme.t("المنشاوي", "Al-Minshawi")}, {"2", theme.t("عبد الباسط", "Abdul Basit")}, {"3", theme.t("العفاسي", "Al-Afasy")}, {"4", theme.t("السديس", "As-Sudais")}, {"5", theme.t("المعيقلي", "Al-Muaiqly")}, {"6", theme.t("الشريم", "Ash-Shuraym")}, {"7", theme.t("الشاطري", "Ash-Shatri")}, {"8", theme.t("الحذيفي", "Al-Hudhaify")}, {"9", theme.t("العجمي", "Al-Ajamy")}, {"10", theme.t("محمد أيوب", "Muhammad Ayyub")}, {"11", theme.t("جبريل", "Jibreel")}, {"12", theme.t("الحصري المجوّد", "Husary Mujawwad")}},
+                val -> saveKV(app, "mushaf_reciter", Integer.parseInt(val))), 12);
 
             // 6. Mushaf Appearance & Settings
             root.addView(SidraSectionHeader.create(ctx, theme, theme.t("مظهر المصحف وإعداداته", "Mushaf Appearance & Settings"), false));
@@ -673,6 +727,10 @@ public final class LibraryScreen {
         }
         card.addView(ctrls);
         return card;
+    }
+
+    private static void khatma(AppController app, String action, String k, Object v) {
+        try { app.saveDomain("quran", new JSONObject().put("action", action).put(k, v), null, null); } catch (Exception ignored) {}
     }
 
     private static void saveKV(AppController app, String k, Object v) {

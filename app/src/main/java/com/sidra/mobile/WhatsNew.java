@@ -21,11 +21,15 @@ final class WhatsNew {
             "• أصبحت أسماء أوضاع التكرار ومفاتيح محرر الكروت مطابقة لما تفعله.\n"
           + "• يعمل مفتاح العمق، ويصل الكارت العائم إلى حافة الشاشة.\n"
           + "• يمكنك اختيار التطبيقات التي تُستثنى من الكروت العائمة.\n"
-          + "• تظهر رسالة عند تعذّر الحفظ على التلفزيون.",
+          + "• تظهر رسالة عند تعذّر الحفظ على التلفزيون.\n"
+          + "• أُضيفت أصوات التنبيهات، وإدارة الختمة، وقارئ المصحف.\n"
+          + "• يمكنك إرسال رابط، وجدولة رسالة، واختيار تطبيقات الضيوف.",
             "• Repeat modes and card editor switches now say what they do.\n"
           + "• The depth switch works, and a floating card reaches the screen edge.\n"
           + "• You can choose the apps the floating cards leave out.\n"
-          + "• You are told when the TV could not save.");
+          + "• You are told when the TV could not save.\n"
+          + "• Alert sounds, khatma management and the mushaf reciter are here.\n"
+          + "• Send a link, schedule a message and choose guest apps.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();

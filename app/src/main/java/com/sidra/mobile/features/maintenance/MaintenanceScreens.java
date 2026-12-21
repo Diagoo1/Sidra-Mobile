@@ -1,5 +1,7 @@
 package com.sidra.mobile.features.maintenance;
 
+import java.util.HashSet;
+import java.util.Set;
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -188,6 +190,31 @@ public final class MaintenanceScreens {
                 theme.t("نسخ", "Backup"), v -> {
                     if (d.optInt("admin_left", 0) > 0) saveKV(app, "action", "backup_save");
                     else app.toast(theme.t("افتح صلاحية النسخ من إعدادات التلفزيون أولًا", "Allow backup in TV settings first"));
+                }), 10);
+
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "gear_six",
+                theme.t("معالج الإعداد على التلفزيون", "Setup wizard on the TV"), "", theme.t("فتح", "Open"),
+                v -> saveKV(app, "action", "open_setup")), 10);
+
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "users_three",
+                theme.t("تطبيقات الضيوف", "Guest apps"), theme.t("التطبيقات المتاحة في وضع الضيافة", "Apps left open in guest mode"),
+                theme.t("اختيار", "Choose"), v -> {
+                    LinearLayout sheet = new LinearLayout(ctx);
+                    sheet.setOrientation(LinearLayout.VERTICAL);
+                    Set<String> guest = new HashSet<>();
+                    JSONArray g = d.optJSONArray("guest_apps");
+                    for (int i = 0; g != null && i < g.length(); i++) guest.add(g.optString(i));
+                    app.api().getApps(app.currentIp(), r -> {
+                        JSONArray items = r != null ? r.optJSONArray("items") : null;
+                        for (int i = 0; items != null && i < items.length(); i++) {
+                            JSONObject it = items.optJSONObject(i);
+                            if (it == null) continue;
+                            String pkg = it.optString("p", "");
+                            addSpaced(ctx, sheet, SidraSettingsRow.toggle(ctx, theme, null, it.optString("n", pkg), "",
+                                guest.contains(pkg), x -> saveKV(app, "guest_app_toggle", pkg)), 6);
+                        }
+                    });
+                    SidraBottomSheet.show(ctx, theme, theme.t("تطبيقات الضيوف", "Guest apps"), sheet);
                 }), 10);
 
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",

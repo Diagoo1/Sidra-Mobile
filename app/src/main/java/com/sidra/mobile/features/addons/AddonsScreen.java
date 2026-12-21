@@ -76,12 +76,28 @@ public final class AddonsScreen {
                         theme.t(ad.optString("ar", id), ad.optString("en", id)), it[2], ad.optBoolean("on"),
                         v -> saveKV(app, "addon_toggle", id)), 8);
 
+                    if (ad.optBoolean("on")) {
+                        addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "television",
+                            theme.t("فتح على التلفزيون", "Open on the TV"), "", theme.t("فتح", "Open"),
+                            v -> saveKV(app, "addon_open", id)), 6);
+                        addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null,
+                            theme.t("اختصار في مركز التحكم", "Shortcut in the control centre"), theme.t("اختصاران على الأكثر", "Two at most"),
+                            ad.optBoolean("cc"), v -> saveKV(app, "addon_cc", id)), 8);
+                    }
+
                     // Dedicated inline management for rich add-ons
                     if ("kids".equals(id) && ad.optBoolean("on")) {
                         addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("تكرار الآية في تحفيظ الأطفال", "Kids Ayah Repeat Count"),
                             d.optString("kids_repeat", "3"),
                             new String[][]{{"3", theme.t("٣ مرات", "3x")}, {"5", theme.t("٥ مرات", "5x")}, {"7", theme.t("٧ مرات", "7x")}},
                             val -> saveKV(app, "kids_repeat", val)), 12);
+                        addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("شيخ التحفيظ", "Memorising reciter"),
+                            d.optString("kids_sheikh", "ar.husary"), new String[][]{
+                                {"ar.husary", theme.t("الحصري", "Al-Husary")}, {"ar.minshawi", theme.t("المنشاوي", "Al-Minshawi")},
+                                {"ar.abdulbasitmurattal", theme.t("عبد الباسط", "Abdul Basit")}, {"ar.alafasy", theme.t("العفاسي", "Al-Afasy")},
+                                {"ar.abdurrahmaansudais", theme.t("السديس", "As-Sudais")}, {"ar.mahermuaiqly", theme.t("المعيقلي", "Al-Muaiqly")},
+                                {"ar.hudhaify", theme.t("الحذيفي", "Al-Hudhaify")}, {"ar.muhammadayyoub", theme.t("محمد أيوب", "Muhammad Ayyub")}},
+                            val -> saveKV(app, "kids_sheikh", val)), 12);
                     } else if ("messages".equals(id) && ad.optBoolean("on")) {
                         addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null, theme.t("استقبال رسائل البيت على التلفزيون", "Accept Household Messages"), "",
                             d.optBoolean("messages"), v -> saveKV(app, "messages", !d.optBoolean("messages"))), 8);
