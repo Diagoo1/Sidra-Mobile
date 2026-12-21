@@ -175,7 +175,7 @@ public final class MainActivity extends Activity implements AppController {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(rootBg);
-        GlassBlur.behindModals(shellColumn, dockScrim, dockSlot);
+        GlassBlur.behindModals(shellColumn, dockScrim, dockSlot, fullOverlay);
         if (GlassBlur.supported(this)) dockScrim.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0x0008191E, 0x3308191E, 0x8008191E, 0xB008191E}));

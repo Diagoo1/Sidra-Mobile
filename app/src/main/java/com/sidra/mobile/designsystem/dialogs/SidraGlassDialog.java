@@ -86,6 +86,7 @@ public final class SidraGlassDialog {
             sc.addView(tvMsg);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.bottomMargin = SidraTokens.dp(ctx, 18);
+            mlp.weight = 1f;   // a long message gives way, so the buttons stay on screen
             card.addView(sc, mlp);
         }
 
