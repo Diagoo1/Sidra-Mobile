@@ -24,14 +24,16 @@ final class WhatsNew {
           + "• تظهر رسالة عند تعذّر الحفظ على التلفزيون.\n"
           + "• أُضيفت أصوات التنبيهات، وإدارة الختمة، وقارئ المصحف.\n"
           + "• يمكنك إرسال رابط، وجدولة رسالة، واختيار تطبيقات الضيوف.\n"
-          + "• صفحة جديدة للخلفيات وشاشة التوقف، وإخفاء التطبيقات، ونقل النسخة الاحتياطية.",
+          + "• صفحة جديدة للخلفيات وشاشة التوقف، وإخفاء التطبيقات، ونقل النسخة الاحتياطية.\n"
+          + "• إنشاء قوائم القرآن والابتهالات وتعديلها من الهاتف.",
             "• Repeat modes and card editor switches now say what they do.\n"
           + "• The depth switch works, and a floating card reaches the screen edge.\n"
           + "• You can choose the apps the floating cards leave out.\n"
           + "• You are told when the TV could not save.\n"
           + "• Alert sounds, khatma management and the mushaf reciter are here.\n"
           + "• Send a link, schedule a message and choose guest apps.\n"
-          + "• A new page for backgrounds and the screensaver, hiding apps, and moving backups.");
+          + "• A new page for backgrounds and the screensaver, hiding apps, and moving backups.\n"
+          + "• Making and editing Quran and ibtihal playlists from the phone.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();

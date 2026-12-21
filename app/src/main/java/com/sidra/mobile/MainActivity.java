@@ -637,8 +637,9 @@ public final class MainActivity extends Activity implements AppController {
                 domainCache.put(domain, r);
                 invalidateTabCache();
                 toast(okMsg != null ? okMsg : theme.t("تم الحفظ", "Saved"));
+                // the cache was just emptied, so the page has to be drawn again either way
+                renderCurrentScreen();
                 if (afterSave != null) afterSave.run();
-                else renderCurrentScreen();
             } else {
                 toast(theme.t("تعذّر الحفظ على التلفزيون", "The TV could not save that"));
             }

@@ -321,6 +321,11 @@ public final class LibraryScreen {
                     null, v -> {}), 12);
             }
 
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, null, theme.t("قوائم القرآن", "Quran playlists"), "",
+                theme.t("فتح", "Open"), v -> Playlists.open(ctx, app, true)), 12);
+            addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, null, theme.t("قوائم الابتهالات", "Ibtihal playlists"), "",
+                theme.t("فتح", "Open"), v -> Playlists.open(ctx, app, false)), 12);
+
             boolean playing = d.optBoolean("quran_active") || d.optBoolean("ibtihal_active");
             String nowTxt = d.optBoolean("quran_active") ? d.optString("quran_label", "")
                 : (d.optBoolean("ibtihal_active") ? d.optString("ibtihal_title", "") : theme.t("لا يوجد تشغيل حالي", "Nothing playing"));

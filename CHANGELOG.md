@@ -3,6 +3,7 @@
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
 ## 0.1.4
+- Make and edit Quran and ibtihal playlists from the phone; fixed a page left blank after saving.
 - A page for backgrounds and the screensaver, hiding apps, downloading and sending backups, and pages keep their place after saving.
 - Alert sounds and dhikr timing, khatma management, mushaf and memorising reciters, opening add-ons and their shortcuts, guest apps, the setup wizard, sending links and scheduling messages.
 - Repeat modes and card editor switches now say what they do.
