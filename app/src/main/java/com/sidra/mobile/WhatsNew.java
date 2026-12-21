@@ -18,7 +18,8 @@ final class WhatsNew {
         SharedPreferences sp = c.getSharedPreferences("whats_new", Context.MODE_PRIVATE);
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
-            "• شريط التنقل يتمطّط ويمكن سحبه بالإصبع، وتنزلق الصفحات عند الانتقال، وتظهر خلفية مغبّشة على أندرويد ١٢ فأحدث.\n"
+            "• يُنزَّل التحديث ويُثبَّت من داخل التطبيق دون فتح المتصفح.\n"
+          + "• شريط التنقل يتمطّط ويمكن سحبه بالإصبع، وتنزلق الصفحات عند الانتقال، وتظهر خلفية مغبّشة على أندرويد ١٢ فأحدث.\n"
           + "• خلطة الأصوات تعرض جميع أصوات التلفزيون، ولا يظهر سهم بجانب ما لا يُفتح.\n"
           + "• صفحة «كل خواص التلفزيون»: التطبيقات، والوضع الليلي، والملفات الشخصية، والروتين، والتحديثات وغيرها (تتطلب أحدث إصدار من سِدرة على التلفزيون).\n"
           + "• أصبحت أسماء أوضاع التكرار ومفاتيح محرر الكروت مطابقة لما تفعله.\n"
@@ -29,7 +30,8 @@ final class WhatsNew {
           + "• يمكنك إرسال رابط، وجدولة رسالة، واختيار تطبيقات الضيوف.\n"
           + "• صفحة جديدة للخلفيات وشاشة التوقف، وإخفاء التطبيقات، ونقل النسخة الاحتياطية.\n"
           + "• إنشاء قوائم القرآن والابتهالات وتعديلها من الهاتف.",
-            "• The bottom bar stretches and can be dragged, pages slide, and Android 12 and up gets blurred glass.\n"
+            "• Updates download and install inside the app, without opening the browser.\n"
+          + "• The bottom bar stretches and can be dragged, pages slide, and Android 12 and up gets blurred glass.\n"
           + "• The sound mixer lists every sound on the TV, and rows that open nothing have no arrow.\n"
           + "• A new All TV features page: apps, night mode, profiles, routines, updates and more (needs the latest Sidra on the TV).\n"
           + "• Repeat modes and card editor switches now say what they do.\n"

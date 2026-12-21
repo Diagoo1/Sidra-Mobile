@@ -3,6 +3,7 @@
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
 ## 0.1.4
+- Updates download and install inside the app, without opening the browser.
 - The bottom bar stretches and can be dragged, pages slide, and Android 12 and up gets blurred glass.
 - The sound mixer lists every sound on the TV (five at most in one mix), and rows that open nothing have no arrow.
 - All TV features page: apps, night mode, guest mode, location, profiles and PIN, downloads and ibtihalat by reciter, routines and rules, welcome screen, updates, ad blocking, guest Wi-Fi, remote buttons, pages and message log. Needs the matching TV version.

@@ -1,6 +1,14 @@
 package com.sidra.mobile.core.updater;
 
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
+import android.provider.Settings;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.security.MessageDigest;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
@@ -26,6 +34,8 @@ public final class MobileAppUpdater {
     public static final String RELEASES_URL = "https://github.com/" + REPO + "/releases/latest";
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static volatile boolean busy;
 
     private MobileAppUpdater() {}
 
@@ -57,39 +67,34 @@ public final class MobileAppUpdater {
                 String tag = rel.optString("tag_name", "").trim();
                 String cleanTag = tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag;
                 String releaseTitle = rel.optString("name", tag);
-                String htmlUrl = rel.optString("html_url", RELEASES_URL);
-                String wantedAsset = expectedApkName();
-                String downloadUrl = htmlUrl;
+                                String wantedAsset = expectedApkName();
+                String downloadUrl = "", digest = "";
                 JSONArray assets = rel.optJSONArray("assets");
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject a = assets.optJSONObject(i);
                         if (a != null && wantedAsset.equalsIgnoreCase(a.optString("name", ""))) {
-                            downloadUrl = a.optString("browser_download_url", htmlUrl);
+                            downloadUrl = a.optString("browser_download_url", "");
+                            digest = a.optString("digest", "");
                             break;
                         }
                     }
                 }
                 final boolean newer = compareSemVer(cleanTag, BuildConfig.VERSION_NAME) > 0;
-                final String finalUrl = downloadUrl;
+                final String finalUrl = downloadUrl, finalDigest = digest;
                 final String finalTitle = releaseTitle.isEmpty() ? tag : releaseTitle;
                 MAIN.post(() -> {
-                    if (newer) {
+                    if (newer && finalUrl.isEmpty()) {
+                        onToast.accept(theme.t("الإصدار الجديد لا يحوي ملف هذه النسخة", "The release has no file for this edition"));
+                    } else if (newer) {
                         SidraGlassDialog.confirm(ctx, theme,
+                            "cloud_arrow_down",
                             theme.t("تحديث جديد متاح", "New Update Available"),
                             theme.t("الإصدار المتاح: ", "Available release: ") + finalTitle
                                 + "\n" + theme.t("الإصدار الحالي: ", "Installed: ") + currentDisplayVersion()
-                                + "\n\n" + theme.t("الحزمة المطابقة: ", "Matching APK: ") + wantedAsset,
-                            "cloud_arrow_down",
-                            theme.t("تنزيل التحديث", "Download Update"),
-                            () -> {
-                                try {
-                                    ctx.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(finalUrl))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                                } catch (RuntimeException e) {
-                                    onToast.accept(theme.t("تعذر فتح رابط التنزيل", "Could not open download link"));
-                                }
-                            },
+                                + "\n\n" + theme.t("يُنزَّل ويُثبَّت من داخل التطبيق، ثم يُغلق التطبيق ليكتمل التحديث.", "It downloads and installs inside the app, which then closes to finish."),
+                            theme.t("تحديث الآن", "Update now"),
+                            () -> install(ctx, theme, finalUrl, finalDigest, onToast),
                             null, null,
                             theme.t("لاحقاً", "Later"));
                     } else {
@@ -103,6 +108,84 @@ public final class MobileAppUpdater {
                 if (c != null) c.disconnect();
             }
         }, "sidra-mobile-updater").start();
+    }
+
+    /** downloads this edition's APK into a system install session; the same app signed with the same key, so settings stay */
+    private static void install(Context ctx, SidraTheme theme, String url, String digest, java.util.function.Consumer<String> onToast) {
+        Context c = ctx.getApplicationContext();
+        if (!c.getPackageManager().canRequestPackageInstalls()) {
+            onToast.accept(theme.t("اسمح لسِدرة بتثبيت التحديثات ثم أعد المحاولة", "Allow Sidra to install updates, then try again"));
+            ctx.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName()))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        if (busy) return;
+        busy = true;
+        onToast.accept(theme.t("جارٍ تنزيل التحديث…", "Downloading the update…"));
+        new Thread(() -> {
+            PackageInstaller.Session s = null;
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+                h.setConnectTimeout(12_000);
+                h.setReadTimeout(20_000);
+                h.setRequestProperty("User-Agent", "SidraMobile/" + BuildConfig.VERSION_NAME);
+                if (h.getResponseCode() != 200) throw new java.io.IOException("http " + h.getResponseCode());
+                long total = h.getContentLengthLong();
+                PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp.setAppPackageName(c.getPackageName());
+                if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                int id = pi.createSession(sp);
+                s = pi.openSession(id);
+                MessageDigest sum = MessageDigest.getInstance("SHA-256");
+                long done = 0;
+                int said = 0;
+                try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("update.apk", 0, total > 0 ? total : -1)) {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        sum.update(buf, 0, n);
+                        done += n;
+                        int step = total > 0 ? (int) (done * 4 / total) : 0;
+                        if (step > said && step < 4) {
+                            said = step;
+                            String text = theme.t("تنزيل التحديث ", "Downloading ") + (step * 25) + "%";
+                            MAIN.post(() -> onToast.accept(text));
+                        }
+                    }
+                    s.fsync(out);
+                }
+                if (digest.startsWith("sha256:")) {
+                    StringBuilder hex = new StringBuilder();
+                    for (byte x : sum.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", x));
+                    if (!digest.substring(7).equalsIgnoreCase(hex.toString())) throw new java.io.IOException("damaged");
+                }
+                MAIN.post(() -> onToast.accept(theme.t("جارٍ التثبيت…", "Installing…")));
+                PendingIntent done2 = PendingIntent.getBroadcast(c, id, new Intent(c, InstallResult.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                s.commit(done2.getIntentSender());
+                s.close();
+            } catch (Exception e) {
+                if (s != null) try { s.abandon(); } catch (RuntimeException ignored) {}
+                MAIN.post(() -> onToast.accept(theme.t("تعذّر التحديث، تأكد من الاتصال بالإنترنت", "Update failed, check the internet")));
+            } finally {
+                busy = false;
+            }
+        }, "sidra-mobile-install").start();
+    }
+
+    /** the installer's answer: passes on the system's confirmation when it wants one, and says when it failed */
+    public static final class InstallResult extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent i) {
+            int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent go = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (go != null) c.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } else if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED) {
+                Toast.makeText(c, "تعذّر تثبيت التحديث · Update not installed", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     public static int compareSemVer(String a, String b) {
