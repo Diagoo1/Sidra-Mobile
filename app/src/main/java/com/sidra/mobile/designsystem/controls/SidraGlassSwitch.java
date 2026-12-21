@@ -80,7 +80,7 @@ public final class SidraGlassSwitch extends View {
         }
         slideAnim = ValueAnimator.ofFloat(pos, target);
         slideAnim.setDuration(200);
-        slideAnim.setInterpolator(SidraMotion.SPRING);
+        slideAnim.setInterpolator(SidraMotion.DECEL);
         slideAnim.addUpdateListener(a -> { pos = (float) a.getAnimatedValue(); invalidate(); });
         slideAnim.start();
     }

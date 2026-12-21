@@ -27,7 +27,7 @@ public final class SidraMotion {
                     view.setAlpha(0.86f);
                 } else {
                     view.animate().scaleX(0.968f).scaleY(0.968f).alpha(0.92f)
-                        .setDuration(75).setInterpolator(DECEL).start();
+                        .setStartDelay(60).setDuration(90).setInterpolator(DECEL).start();   // a scroll cancels before it moves
                 }
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
                 if (glass != null) glass.setPressedState(false);
@@ -36,7 +36,7 @@ public final class SidraMotion {
                     view.setAlpha(1f);
                 } else {
                     view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                        .setDuration(260).setInterpolator(new OvershootInterpolator(3f)).start();
+                        .setStartDelay(0).setDuration(160).setInterpolator(DECEL).start();   // never past its own size, or the edges get cut
                 }
             }
             return false;

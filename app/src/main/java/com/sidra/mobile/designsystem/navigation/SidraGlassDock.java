@@ -210,8 +210,7 @@ public final class SidraGlassDock extends FrameLayout {
         int a = e.getActionMasked();
         float x = Math.max(0, Math.min(3 * slot, e.getX() - getPaddingLeft() - slot / 2));
         if (a == MotionEvent.ACTION_MOVE) {
-            lens.setTranslationX(x);
-            if (!theme.reduceMotion()) lens.setScaleX(1.14f);
+            place(x, slot, theme.reduceMotion() ? 1f : 1.14f);
             int at = tabAt(Math.round(x / slot));
             if (at != hover) {
                 paint(hover, false);
@@ -221,7 +220,6 @@ public final class SidraGlassDock extends FrameLayout {
             }
         } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
             dragging = false;
-            lens.animate().scaleX(1f).setDuration(theme.reduceMotion() ? 0 : 180).start();
             int to = a == MotionEvent.ACTION_UP ? hover : activeIdx;
             paint(hover, false);
             paint(to, true);
@@ -231,6 +229,17 @@ public final class SidraGlassDock extends FrameLayout {
             if (changed && listener != null) listener.onSelect(to);
         }
         return true;
+    }
+
+    /**
+     * Puts the lens at x, stretched sideways, without ever crossing the dock's ends:
+     * at an end the outer edge stays put and the stretch or bounce is taken up inwards.
+     */
+    private void place(float x, float slot, float scale) {
+        float half = slot * scale / 2f, centre = x + slot / 2f;
+        float left = Math.max(0f, centre - half), right = Math.min(4f * slot, centre + half);
+        lens.setTranslationX((left + right) / 2f - slot / 2f);
+        lens.setScaleX((right - left) / slot);
     }
 
     /** the tab shown in a slot, counted from the left */
@@ -258,13 +267,13 @@ public final class SidraGlassDock extends FrameLayout {
         slide.setInterpolator(null);
         slide.addUpdateListener(an -> {
             float f = (float) an.getAnimatedValue();
-            lens.setTranslationX(from + (targetX - from) * spring.getInterpolation(f));
             float bulge = (float) Math.sin(Math.PI * f) * stretch;
-            lens.setScaleX(1f + bulge);
+            place(from + (targetX - from) * spring.getInterpolation(f), slotW, 1f + bulge);
             lens.setScaleY(1f - bulge * 0.35f);
         });
         slide.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationCancel(Animator an) { lens.setScaleX(1f); lens.setScaleY(1f); }
+            @Override public void onAnimationEnd(Animator an) { lens.setScaleY(1f); }
         });
         slide.start();
     }
