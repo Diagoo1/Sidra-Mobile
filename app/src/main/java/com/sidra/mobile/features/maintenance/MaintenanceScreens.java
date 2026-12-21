@@ -192,6 +192,19 @@ public final class MaintenanceScreens {
                     else app.toast(theme.t("افتح صلاحية النسخ من إعدادات التلفزيون أولًا", "Allow backup in TV settings first"));
                 }), 10);
 
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",
+                theme.t("تنزيل النسخة إلى الهاتف", "Download a copy to the phone"),
+                theme.t("يلزم فتح صلاحية النسخ من التلفزيون", "Backup must be allowed on the TV"), theme.t("تنزيل", "Save"),
+                v -> app.saveBackupToPhone()), 10);
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "hard_drives",
+                theme.t("إرسال نسخة من الهاتف", "Send a copy from the phone"),
+                theme.t("تُطبَّق من التلفزيون بعد وصولها", "It is applied on the TV"), theme.t("اختيار", "Choose"),
+                v -> app.sendBackupToTv()), 10);
+
+            addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "squares_four",
+                theme.t("إخفاء تطبيقات من الرئيسية", "Hide apps from home"), "", theme.t("اختيار", "Choose"),
+                v -> com.sidra.mobile.features.design.DesignScreen.hiddenApps(ctx, app)), 10);
+
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "gear_six",
                 theme.t("معالج الإعداد على التلفزيون", "Setup wizard on the TV"), "", theme.t("فتح", "Open"),
                 v -> saveKV(app, "action", "open_setup")), 10);

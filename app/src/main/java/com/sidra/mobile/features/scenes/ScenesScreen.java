@@ -54,6 +54,10 @@ public final class ScenesScreen {
             // 1. Real Visual Built-in Backdrops Preview Strip (/api/scene_thumb)
             JSONArray builtins = d.optJSONArray("builtin_scenes");
             if (builtins != null && builtins.length() > 0) {
+                addSpaced(ctx, box, com.sidra.mobile.designsystem.controls.SidraSettingsRow.action(ctx, theme, "image",
+                    theme.t("الخلفيات وشاشة التوقف", "Backgrounds and screensaver"),
+                    theme.t("المصدر والترتيب، وصوت التوقف وساعته وصوره", "Source and order, screensaver sound, clock and photos"),
+                    theme.t("فتح", "Open"), v -> app.openSub("design_cfg")), 12);
                 box.addView(SidraSectionHeader.create(ctx, theme, theme.t("معاينة خلفيات سِدرة", "SIDRA Backdrops Gallery"), true));
                 HorizontalScrollView hsv = new HorizontalScrollView(ctx);
                 hsv.setHorizontalScrollBarEnabled(false);

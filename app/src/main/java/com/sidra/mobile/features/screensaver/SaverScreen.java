@@ -58,6 +58,10 @@ public final class SaverScreen {
                 val -> saveKV(app, "saver_run", val)), 12);
 
             // Calm Sleep Full Controls
+            addSpaced(ctx, box, com.sidra.mobile.designsystem.controls.SidraSettingsRow.action(ctx, theme, "image",
+                theme.t("الخلفيات وشاشة التوقف", "Backgrounds and screensaver"),
+                theme.t("المصدر والترتيب، وصوت التوقف وساعته وصوره", "Source and order, screensaver sound, clock and photos"),
+                theme.t("فتح", "Open"), v -> app.openSub("design_cfg")), 12);
             box.addView(SidraSectionHeader.create(ctx, theme, theme.t("إعدادات النوم الهادئ", "Calm Sleep Settings"), false));
             addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("مؤقت النوم الهادئ", "Sleep Timer"),
                 d.optString("sleep_min", "30"),

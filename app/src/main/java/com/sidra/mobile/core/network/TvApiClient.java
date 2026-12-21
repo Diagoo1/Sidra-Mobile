@@ -136,6 +136,34 @@ public final class TvApiClient {
         callAsync(ip, "restore", "", bytes, cb);
     }
 
+    public void downloadBackup(String ip, android.content.ContentResolver files, android.net.Uri to, Callback cb) {
+        if (closed || executor.isShutdown()) return;
+        executor.execute(() -> {
+            JSONObject res = new JSONObject();
+            HttpURLConnection c = null;
+            try {
+                if (!validIp(ip)) throw new IOException("Invalid LAN IP");
+                c = (HttpURLConnection) new URL("http://" + ip + ":8765/api/backup?t=" + Uri.encode(prefs.getAuthToken(ip))).openConnection(Proxy.NO_PROXY);
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(3500);
+                c.setReadTimeout(20000);
+                // a refusal comes back as JSON, not as the archive
+                if (!"application/zip".equals(c.getContentType())) throw new IOException("Refused");
+                try (InputStream in = c.getInputStream(); OutputStream out = files.openOutputStream(to)) {
+                    byte[] b = new byte[16384];
+                    int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                }
+                res.put("ok", true);
+            } catch (Exception e) {
+                // ok stays false
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            if (!closed) main.post(() -> { if (!closed) cb.onResult(res); });
+        });
+    }
+
     private void postOffline(Callback cb) {
         if (cb == null) return;
         JSONObject off = new JSONObject();

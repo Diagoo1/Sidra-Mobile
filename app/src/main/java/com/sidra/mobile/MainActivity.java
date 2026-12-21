@@ -322,6 +322,7 @@ public final class MainActivity extends Activity implements AppController {
             else if ("set_lang".equals(currentSub)) screen = SettingsScreen.createLanguage(this, this);
             else if ("set_addons".equals(currentSub)) screen = AddonsScreen.create(this, this);
             else if ("set_a11y".equals(currentSub)) screen = MaintenanceScreens.createAccessibility(this, this);
+            else if ("design_cfg".equals(currentSub)) screen = com.sidra.mobile.features.design.DesignScreen.create(this, this);
             else if ("set_device".equals(currentSub)) screen = MaintenanceScreens.createDevice(this, this);
             else screen = HomeScreen.create(this, this);
             activeSubView = screen;
@@ -502,9 +503,47 @@ public final class MainActivity extends Activity implements AppController {
         catch (Exception e) { toast(theme.t("تعذّر فتح المعرض", "Cannot open gallery")); }
     }
 
+    private static final int REQ_SAVE_BACKUP = 7311, REQ_OPEN_BACKUP = 7312;
+
+    @Override
+    public void saveBackupToPhone() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/zip").putExtra(Intent.EXTRA_TITLE, "Sidra-backup.zip");
+        try { startActivityForResult(i, REQ_SAVE_BACKUP); }
+        catch (Exception e) { toast(theme.t("تعذّر فتح الملفات", "Cannot open files")); }
+    }
+
+    @Override
+    public void sendBackupToTv() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip");
+        try { startActivityForResult(i, REQ_OPEN_BACKUP); }
+        catch (Exception e) { toast(theme.t("تعذّر فتح الملفات", "Cannot open files")); }
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if ((req == REQ_SAVE_BACKUP || req == REQ_OPEN_BACKUP) && res == RESULT_OK && data != null && data.getData() != null) {
+            Uri file = data.getData();
+            String ip = activeIp;
+            if (req == REQ_SAVE_BACKUP) api.downloadBackup(ip, getContentResolver(), file, r -> toast(r.optBoolean("ok")
+                ? theme.t("حُفظت النسخة على الهاتف", "Copy saved on the phone")
+                : theme.t("تعذّر الحفظ: افتح صلاحية النسخ من التلفزيون", "Could not save: allow backup on the TV")));
+            else new Thread(() -> {
+                try (java.io.InputStream in = getContentResolver().openInputStream(file)) {
+                    java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[16384];
+                    int n;
+                    while ((n = in.read(b)) > 0 && all.size() <= 80 << 20) all.write(b, 0, n);
+                    api.restoreBackup(ip, all.toByteArray(), r -> toast(r.optBoolean("ok")
+                        ? theme.t("وصلت النسخة، طبّقها من التلفزيون", "Sent: apply it on the TV")
+                        : theme.t("تعذّر الإرسال: افتح صلاحية النسخ من التلفزيون", "Could not send: allow backup on the TV")));
+                } catch (Exception e) {
+                    runOnUiThread(() -> toast(theme.t("تعذّر قراءة الملف", "Could not read the file")));
+                }
+            }).start();
+            return;
+        }
         if (req == REQ_PICK_PHOTO && res == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             toast(theme.t("جارٍ إرسال الصورة للتلفزيون...", "Uploading photo to TV..."));

@@ -28,6 +28,10 @@ public interface AppController {
     void setLandscape(boolean landscape);
     void setImmersive(boolean immersive);
     void pickPhotoForTv();
+    /** the TV's copy of its settings, saved to a file on the phone */
+    void saveBackupToPhone();
+    /** a copy from the phone, sent to the TV; it is applied there */
+    void sendBackupToTv();
     void onTvConnected(String ip, boolean preview);
     void refreshAllChrome();
 
