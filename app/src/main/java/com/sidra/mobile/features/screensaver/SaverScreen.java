@@ -94,6 +94,15 @@ public final class SaverScreen {
                 {"fire", theme.t("المدفأة", "Fireplace")},
                 {"wind", theme.t("نسيم هادئ", "Gentle wind")}
             };
+            // a newer TV sends its whole list of sounds; the five above are what an older one is known to have
+            org.json.JSONArray sounds = d.optJSONArray("sounds");
+            if (sounds != null && sounds.length() > 0) {
+                tracks = new String[sounds.length()][];
+                for (int i = 0; i < sounds.length(); i++) {
+                    org.json.JSONArray one = sounds.optJSONArray(i);
+                    tracks[i] = new String[] {one.optString(0), one.optString(1)};
+                }
+            }
             for (String[] tr : tracks) {
                 int cur = finalMx.optInt(tr[0], 0);
                 addSpaced(ctx, box, new SidraGlassSlider(ctx, theme, tr[1], cur, 0, 100, 10, "%", val -> {
@@ -101,6 +110,7 @@ public final class SaverScreen {
                         JSONObject next = new JSONObject(finalMx.toString());
                         if (val > 0) next.put(tr[0], val);
                         else next.remove(tr[0]);
+                        if (next.length() > 5) { app.toast(theme.t("الخلطة تتسع لخمسة أصوات", "A mix holds five sounds")); return; }
                         app.saveDomain("scenes", new JSONObject().put("mix", next), null, null);
                     } catch (Exception ignored) {}
                 }), 10);

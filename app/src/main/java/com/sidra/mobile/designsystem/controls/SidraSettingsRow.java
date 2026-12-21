@@ -81,6 +81,8 @@ public final class SidraSettingsRow extends LinearLayout {
             rt.setTextSize(13f);
             rt.setTypeface(theme.semibold());
             trailing = rt;
+        } else if (click == null) {   // nothing opens: no arrow promising that something does
+            trailing = new View(ctx);
         } else {
             trailing = SidraIcons.view(ctx, theme.isArabic() ? "caret_left" : "caret_right", 18, SidraTokens.INK_2);
         }
