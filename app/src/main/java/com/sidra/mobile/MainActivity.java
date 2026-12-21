@@ -324,6 +324,8 @@ public final class MainActivity extends Activity implements AppController {
             else if ("set_a11y".equals(currentSub)) screen = MaintenanceScreens.createAccessibility(this, this);
             else if ("design_cfg".equals(currentSub)) screen = com.sidra.mobile.features.design.DesignScreen.create(this, this);
             else if ("set_device".equals(currentSub)) screen = MaintenanceScreens.createDevice(this, this);
+            else if (currentSub.startsWith(com.sidra.mobile.features.tv.TvFeaturesScreen.PREFIX))
+                screen = com.sidra.mobile.features.tv.TvFeaturesScreen.create(this, this, currentSub);
             else screen = HomeScreen.create(this, this);
             activeSubView = screen;
             mainContent.addView(screen, new FrameLayout.LayoutParams(
@@ -655,6 +657,11 @@ public final class MainActivity extends Activity implements AppController {
             }
             fullOverlay.setVisibility(View.GONE);
             fullOverlay.removeAllViews();
+            return;
+        }
+        if (currentSub != null && currentSub.startsWith(com.sidra.mobile.features.tv.TvFeaturesScreen.PREFIX)
+                && com.sidra.mobile.features.tv.TvFeaturesScreen.parent(currentSub) != null) {
+            openSub(com.sidra.mobile.features.tv.TvFeaturesScreen.parent(currentSub));
             return;
         }
         if (currentSub != null) {

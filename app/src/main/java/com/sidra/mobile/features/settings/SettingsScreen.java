@@ -39,6 +39,10 @@ public final class SettingsScreen {
             null, v -> openLanguageSheet(ctx, app)), 12);
 
         root.addView(SidraSectionHeader.create(ctx, theme, theme.t("إدارة التلفزيون", "TV Management"), false));
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
+            theme.t("كل خواص التلفزيون", "All TV features"),
+            theme.t("التطبيقات والوضع الليلي والملفات والروتين والتحديثات", "Apps, night mode, profiles, routines, updates"),
+            null, v -> app.openSub("tvx:")), 12);
         addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "squares_four",
             theme.t("الكروت العائمة", "Floating Cards"),
             theme.t("كروت الصلاة والساعة والأذكار فوق التطبيقات بحماية OLED", "Prayer, clock & adhkar TV overlays with OLED care"),

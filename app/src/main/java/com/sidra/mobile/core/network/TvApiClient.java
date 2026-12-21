@@ -247,7 +247,8 @@ public final class TvApiClient {
         HttpURLConnection c = (HttpURLConnection) new URL("http://" + ip + ":8765/api/" + path).openConnection(Proxy.NO_PROXY);
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(3500);
-        c.setReadTimeout(3500);
+        // the all-features pages may fetch a library or measure the downloads before answering
+        c.setReadTimeout(op.startsWith("control:extra:") ? 30000 : 3500);
         c.setUseCaches(false);
         try {
             if (save) {
