@@ -282,6 +282,7 @@ public final class MainActivity extends Activity implements AppController {
         dock = new SidraGlassDock(this, theme, idx -> {
             currentTab = idx;
             currentSub = null;
+            shownScreen = "";   // a tap on the dock starts at the top
             renderCurrentScreen();
         });
         dock.setActive(currentTab, false);
@@ -294,8 +295,15 @@ public final class MainActivity extends Activity implements AppController {
         dockSlot.post(this::updateScrollBottomClearance);
     }
 
+    /** which screen is showing, so a redraw of the same one (after a save) keeps its place */
+    private String shownScreen = "";
+
     private void renderCurrentScreen() {
+        String key = currentSub != null ? currentSub : "tab" + currentTab;
+        int keep = key.equals(shownScreen) ? mainScroll.getScrollY() : 0;
+        shownScreen = key;
         mainScroll.scrollTo(0, 0);
+        if (keep > 0) mainScroll.post(() -> mainScroll.scrollTo(0, keep));
         if (activeSubView != null) {
             mainContent.removeView(activeSubView);
             activeSubView = null;
