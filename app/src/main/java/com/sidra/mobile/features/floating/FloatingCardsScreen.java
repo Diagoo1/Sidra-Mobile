@@ -60,6 +60,7 @@ public final class FloatingCardsScreen {
         final boolean[] permsRef = {true, false, false}; // [canOverlay, canUsage, serviceRunning]
         final int[] activeWinRef = {0};
         final int[] selectedIdx = {0};
+        final String[] synced = {null};   // what the TV has; null until it has been read, so defaults never overwrite it
         final Deque<String> undoStack = new ArrayDeque<>();
 
         // 1. Live 16:9 Unified TV Preview + Draggable Floating Cards Overlay Stage
@@ -126,6 +127,47 @@ public final class FloatingCardsScreen {
             undoStack.push(configRef[0].toString());
         };
 
+        // Every change reaches the TV by itself: watched here, so no control has to remember to send.
+        final String[] seen = {null};
+        final boolean[] sending = {false};
+        final Runnable send = () -> {
+            String now = configRef[0].toString();
+            if (synced[0] == null || now.equals(synced[0]) || sending[0] || !app.isConnected()) return;
+            synced[0] = now;
+            sending[0] = true;
+            try {
+                app.api().controlPost(app.currentIp(), "floating", new JSONObject().put("config", new JSONObject(now)), r -> {
+                    sending[0] = false;
+                    if (r != null && r.optBoolean("ok")) {
+                        boolean allowed = r.optBoolean("can_overlay", true);
+                        boolean changed = allowed != permsRef[0];
+                        permsRef[0] = allowed;
+                        if (changed && rebuildControls[0] != null) rebuildControls[0].run();
+                        app.toast(!allowed
+                            ? theme.t("حُفظ التعديل، لكن الكروت لن تظهر حتى تمنح إذن الظهور فوق التطبيقات على التلفزيون",
+                                      "Saved, but cards stay hidden until the TV allows display over other apps")
+                            : theme.t("طُبِّق التعديل على التلفزيون", "Applied on the TV"));
+                    } else if (r != null && r.optBoolean("locked")) {
+                        app.toast(theme.t("افتح إذن التعديل من التلفزيون أولًا", "Unlock editing on TV first"));
+                    } else {
+                        app.toast(theme.t("لم يصل التعديل إلى التلفزيون — اضغط «حفظ وتطبيق»", "The change did not reach the TV — press Save & Apply"));
+                    }
+                });
+            } catch (Exception e) { sending[0] = false; }
+        };
+        final Runnable watch = new Runnable() {
+            @Override public void run() {
+                String now = configRef[0].toString();
+                if (now.equals(seen[0])) send.run();   // only once it has stopped changing (slider, drag)
+                seen[0] = now;
+                root.postDelayed(this, 600);
+            }
+        };
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { root.postDelayed(watch, 600); }
+            @Override public void onViewDetachedFromWindow(View v) { root.removeCallbacks(watch); send.run(); }
+        });
+
         Runnable applyToTv = () -> {
             if (!app.isConnected()) {
                 app.toast(theme.t("تم تحديث المعاينة المحلية (التلفزيون غير متصل)", "Local preview updated (TV offline)"));
@@ -141,9 +183,12 @@ public final class FloatingCardsScreen {
                         permsRef[1] = r.optBoolean("can_usage", false);
                         permsRef[2] = r.optBoolean("service_running", false);
                         activeWinRef[0] = r.optInt("active_windows", 0);
+                        synced[0] = configRef[0].toString();
                         overlayCanvas.invalidate();
                         if (rebuildControls[0] != null) rebuildControls[0].run();
-                        app.toast(theme.t("تم حفظ ومزامنة الكروت العائمة على التلفزيون", "Floating Cards saved & synced to TV"));
+                        app.toast(permsRef[0]
+                            ? theme.t("تم حفظ ومزامنة الكروت العائمة على التلفزيون", "Floating Cards saved & synced to TV")
+                            : theme.t("حُفظ، لكن إذن الظهور فوق التطبيقات غير ممنوح على التلفزيون", "Saved, but the TV has not allowed display over other apps"));
                     } else if (r != null && r.optBoolean("locked")) {
                         app.toast(theme.t("افتح إذن التعديل من التلفزيون أولًا", "Unlock editing on TV first"));
                     } else {
@@ -401,6 +446,7 @@ public final class FloatingCardsScreen {
                     selectedIdx[0] = 0;
                     overlayCanvas.invalidate();
                     rebuildControls[0].run();
+                    if (synced[0] != null) synced[0] = configRef[0].toString();   // the reset below already sends this
                     if (app.isConnected()) sendFloatingAction(app, theme, "reset", null);
                 },
                 null, null,
@@ -447,6 +493,7 @@ public final class FloatingCardsScreen {
                     permsRef[1] = r.optBoolean("can_usage", false);
                     permsRef[2] = r.optBoolean("service_running", false);
                     activeWinRef[0] = r.optInt("active_windows", 0);
+                    synced[0] = configRef[0].toString();
                     overlayCanvas.invalidate();
                     rebuildControls[0].run();
                 }
