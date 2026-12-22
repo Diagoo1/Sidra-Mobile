@@ -83,6 +83,26 @@ public final class DesignScreen {
             {"-4", theme.t("أعلى", "Up")}, {"0", theme.t("وسط", "Middle")}, {"4", theme.t("أسفل", "Down")}});
     }
 
+    /** what the television could not apply, in the person's words; null when everything went through */
+    public static String failedNames(SidraTheme theme, JSONObject answer) {
+        org.json.JSONArray failed = answer == null ? null : answer.optJSONArray("failed");
+        if (failed == null || failed.length() == 0) return null;
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < failed.length(); i++) {
+            String k = failed.optString(i);
+            names.add(k.startsWith("studio_") ? theme.t("ترتيب الكروت", "card layout")
+                : k.equals("tiles") || k.equals("dock_count") ? theme.t("أيقونات التطبيقات", "app tiles")
+                : k.startsWith("depth_") ? theme.t("مشهد العمق", "depth scene")
+                : k.startsWith("saver_") || k.equals("sv_source") ? theme.t("شاشة التوقف", "screensaver")
+                : k.startsWith("bg_") ? theme.t("الخلفية", "background")
+                : k.startsWith("show_") ? theme.t("إظهار العناصر", "shown items")
+                : k.equals("theme") || k.equals("glass_blur") ? theme.t("المظهر", "appearance")
+                : k.startsWith("photo_") ? theme.t("معرض الصور", "photos")
+                : theme.t("إعداد آخر", "another setting"));
+        }
+        return android.text.TextUtils.join(theme.t("، ", ", "), names);
+    }
+
     private static void chips(Context ctx, AppController app, LinearLayout box, JSONObject r, String key, String title, String[][] options) {
         if (options.length == 0) return;
         SidraTheme theme = app.theme();
@@ -91,7 +111,9 @@ public final class DesignScreen {
                 JSONObject body = new JSONObject().put("revision", r.optString("revision"))
                     .put("changes", new JSONObject().put(key, val));
                 app.api().designPost(app.currentIp(), body, a -> {
-                    if (a != null && a.optBoolean("ok")) app.toast(theme.t("تم الحفظ", "Saved"));
+                    String failed = failedNames(theme, a);
+                    if (failed != null) app.toast(theme.t("تعذّر تطبيق: ", "Could not apply: ") + failed);
+                    else if (a != null && a.optBoolean("ok")) app.toast(theme.t("تم الحفظ", "Saved"));
                     else if (a != null && a.optBoolean("locked")) app.toast(theme.t("افتح الصلاحية من التلفزيون أولًا", "Allow editing on TV first"));
                     else if (a == null || !a.optBoolean("stale")) app.toast(theme.t("تعذّر الحفظ على التلفزيون", "The TV could not save that"));
                     // the revision moved, so read again before the next change

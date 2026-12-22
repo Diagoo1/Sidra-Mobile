@@ -795,12 +795,16 @@ public final class CardStudioView extends LinearLayout {
                     redoStack.clear();
                     app.prefs().clearStudioDraft();
                     updateStatusChrome();
-                    app.toast(theme.t("تم تطبيق التصميم على التلفزيون ✓", "Layout applied & confirmed on TV ✓"));
+                    String skipped = com.sidra.mobile.features.design.DesignScreen.failedNames(theme, res);
+                    app.toast(skipped == null ? theme.t("تم تطبيق التصميم على التلفزيون ✓", "Layout applied & confirmed on TV ✓")
+                        : theme.t("طُبِّق الباقي، وتعذّر تطبيق: ", "Applied the rest; could not apply: ") + skipped);
                     if (closeAfter) exitStudioNow();
                     else loadFromTv();
                 } else {
                     updateStatusChrome();
-                    app.toast(theme.t("تعذر حفظ التصميم على التلفزيون", "Could not save layout to TV"));
+                    String skipped = com.sidra.mobile.features.design.DesignScreen.failedNames(theme, res);
+                    app.toast(skipped == null ? theme.t("تعذر حفظ التصميم على التلفزيون", "Could not save layout to TV")
+                        : theme.t("تعذّر تطبيق: ", "Could not apply: ") + skipped);
                 }
             });
         } catch (Exception e) {
