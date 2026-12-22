@@ -486,8 +486,10 @@ public final class CardStudioView extends LinearLayout {
         undoStack.add(new Snapshot(this));
         if (undoStack.size() > 25) undoStack.remove(0);
         redoStack.clear();
+        // the draft starts from what the television holds now; unknown means nothing to compare against later
+        if (!hasDraft) studioPrefs().edit().putString("base", tvValues == null ? "" : tvValues.toString()).apply();
         hasDraft = true;
-        persistDraft();
+        post(this::persistDraft);   // the caller changes the setting right after this
         updateStatusChrome();
     }
 
@@ -703,6 +705,8 @@ public final class CardStudioView extends LinearLayout {
             if (r.has("ar")) tvAr = r.optBoolean("ar", tvAr);
             JSONObject vals = r.optJSONObject("values");
             tvValues = vals;
+            // what the television held when this draft was begun: whatever still equals it was never touched here
+            if (!hasDraft && vals != null) studioPrefs().edit().putString("base", vals.toString()).apply();
             tvScenes = r.optJSONArray("scenes");
             if (hasDraft || vals == null) return;
             showPrayer = !"0".equals(vals.optString("show_prayer", "1"));
@@ -832,16 +836,24 @@ public final class CardStudioView extends LinearLayout {
     /** an untouched setting is not sent: it cannot fail, and a freely placed layout is not flattened by accident */
     private void keepOnlyChanged(JSONObject changes) {
         if (tvValues == null) return;
+        JSONObject base = null;
+        try { base = new JSONObject(studioPrefs().getString("base", "")); } catch (Exception ignored) {}
         java.util.List<String> same = new java.util.ArrayList<>();
         for (java.util.Iterator<String> it = changes.keys(); it.hasNext(); ) {
             String k = it.next(), v = changes.optString(k);
             if (!tvValues.has(k)) continue;
             String old = tvValues.optString(k);
             if (k.startsWith("studio_") && !v.isEmpty() && !old.isEmpty()) old = TvLayoutEngine.StudioGrid.read(old).encode();
-            if (v.equals(old)) same.add(k);
+            if (v.equals(old)) { same.add(k); continue; }
+            if (base == null || !base.has(k)) continue;
+            String was = base.optString(k);
+            if (k.startsWith("studio_") && !v.isEmpty() && !was.isEmpty()) was = TvLayoutEngine.StudioGrid.read(was).encode();
+            if (v.equals(was)) same.add(k);   // changed on the television since: its value stays
         }
         for (String k : same) changes.remove(k);
     }
+
+    private android.content.SharedPreferences studioPrefs() { return getContext().getSharedPreferences("sidra_studio", Context.MODE_PRIVATE); }
 
     /** The television forgets the scene when depth is off: the phone keeps the last one, so the switch brings it back. */
     private void rememberDepth() {

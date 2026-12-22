@@ -119,6 +119,7 @@ public final class MainActivity extends Activity implements AppController {
         prefs = new SidraPrefs(this);
         theme = new SidraTheme(this, prefs);
         api = new TvApiClient(prefs);
+        api.setLink(this::linkState);
         assetLoader = new TvAssetLoader(prefs);
 
         rootBg = new SidraBackgroundView(this);
@@ -266,14 +267,14 @@ public final class MainActivity extends Activity implements AppController {
         int dSz = SidraTokens.dp(this, 7);
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(isConnected() ? SidraTokens.SEM_OK : (isPreviewMode() ? SidraTokens.GOLD_WELCOME : SidraTokens.SEM_ERR));
+        dg.setColor(isConnected() ? (tvReachable ? SidraTokens.SEM_OK : SidraTokens.SEM_ERR) : (isPreviewMode() ? SidraTokens.GOLD_WELCOME : SidraTokens.SEM_ERR));
         dot.setBackground(dg);
         LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(dSz, dSz);
         dtlp.setMarginEnd(SidraTokens.dp(this, 8));
         chip.addView(dot, dtlp);
         TextView cTxt = new TextView(this);
         cTxt.setText(isConnected()
-            ? theme.t("متصل", "Connected")
+            ? (tvReachable ? theme.t("متصل", "Connected") : theme.t("لا يرد", "Not answering"))
             : (isPreviewMode() ? theme.t("وضع المعاينة", "Preview Only") : theme.t("غير متصل", "Disconnected")));
         cTxt.setTextColor(SidraTokens.INK_2);
         cTxt.setTextSize(12.5f);
@@ -406,6 +407,22 @@ public final class MainActivity extends Activity implements AppController {
     @Override public TvAssetLoader assets() { return assetLoader; }
     @Override public String currentIp() { return activeIp; }
     @Override public boolean isConnected() { return !activeIp.isEmpty() && !previewMode; }
+
+    /** whether the television answered last time: the badge says what is, not what was once connected */
+    private boolean tvReachable = true;
+
+    private void linkState(String ip, boolean reachable, boolean pairingLost) {
+        if (isFinishing() || isDestroyed() || !isConnected() || !activeIp.equals(ip)) return;
+        if (reachable != tvReachable) { tvReachable = reachable; rebuildChrome(); }
+        // the television forgot this phone: straight to the code, once, rather than a message on every tap
+        if (pairingLost && fullOverlay.getVisibility() != View.VISIBLE) openOnboarding(true);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (api != null && isConnected()) api.probe(activeIp, r -> {});
+    }
     @Override public boolean isPreviewMode() { return previewMode; }
     @Override public void toast(String msg) { toastHelper.show(msg); }
 
@@ -598,6 +615,7 @@ public final class MainActivity extends Activity implements AppController {
     @Override
     public void onTvConnected(String ip, boolean preview) {
         this.activeIp = ip == null ? "" : ip;
+        tvReachable = true;
         this.previewMode = preview;
         domainCache.clear();
         invalidateTabCache();
@@ -650,24 +668,13 @@ public final class MainActivity extends Activity implements AppController {
             return;
         }
         api.controlPost(activeIp, domain, payload, r -> {
-            if (r == null || r.optBoolean("offline")) {
-                toast(theme.t("التلفزيون غير متصل", "TV is offline"));
-                return;
-            }
-            if (r.optBoolean("locked")) {
-                toast(theme.t("افتح الصلاحية من التلفزيون أولًا", "Allow editing on TV first"));
-                return;
-            }
-            if (r.optBoolean("ok")) {
-                domainCache.put(domain, r);
-                invalidateTabCache();
-                toast(okMsg != null ? okMsg : theme.t("تم الحفظ", "Saved"));
-                // the cache was just emptied, so the page has to be drawn again either way
-                renderCurrentScreen();
-                if (afterSave != null) afterSave.run();
-            } else {
-                toast(theme.t("تعذّر الحفظ على التلفزيون", "The TV could not save that"));
-            }
+            String problem = com.sidra.mobile.core.network.Reply.problem(theme.isArabic(), r);
+            if (problem == null) domainCache.put(domain, r);
+            invalidateTabCache();
+            toast(problem != null ? problem : okMsg != null ? okMsg : theme.t("تم الحفظ", "Saved"));
+            // drawn again either way, so a switch never stays where the television did not follow
+            renderCurrentScreen();
+            if (problem == null && afterSave != null) afterSave.run();
         });
     }
 

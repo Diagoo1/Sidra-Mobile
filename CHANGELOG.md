@@ -2,6 +2,13 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.7
+- A clear message says why a command could not run, instead of looking as if it did.
+- The app shows when the TV is not answering, and asks to pair again when needed.
+- Old values on the phone no longer replace what you changed on the TV.
+- Your last change in the card studio is no longer lost when you leave.
+- Comes with Sidra TV 0.17.11.
+
 ## 0.1.6
 - Floating card changes reach the TV by themselves, with a clear message if it has not allowed them to show.
 - The phone sends only what you changed; if something cannot be applied, the rest is and you are told.

@@ -12,20 +12,22 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with versionName */
-    static final String FOR = "0.1.6";
+    static final String FOR = "0.1.7";
 
     static void showOnce(Context c, SidraTheme theme) {
         SharedPreferences sp = c.getSharedPreferences("whats_new", Context.MODE_PRIVATE);
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
-            "• تُطبَّق تعديلات الكروت العائمة على التلفزيون تلقائيًا، وتظهر رسالة واضحة إذا كان إذن الظهور غير ممنوح.\n"
-          + "• لا يُرسل الهاتف إلا ما غيّرته، وإذا تعذّر شيء طُبّق الباقي وأُخبرت به.\n"
-          + "• تظهر مدة «عدم الإزعاج» بالساعات، وتُنبَّه عند محاولة إضافة اختصار ثالث في مركز التحكم.\n"
-          + "• يأتي مع Sidra TV 0.17.10.",
-            "• Floating card changes reach the TV by themselves, with a clear message if it has not allowed them to show.\n"
-          + "• The phone sends only what you changed; if something cannot be applied, the rest is and you are told.\n"
-          + "• Do not disturb shows its length in hours, and a third control centre shortcut is explained.\n"
-          + "• Comes with Sidra TV 0.17.10.");
+            "• تظهر رسالة واضحة بسبب تعذّر أي أمر، بدل أن يبدو كأنه نُفّذ.\n"
+          + "• يُظهر التطبيق «لا يرد» إذا انقطع الاتصال بالتلفزيون، ويطلب الإقران من جديد إذا لزم.\n"
+          + "• لا تحلّ القيم القديمة في الهاتف محل ما غيّرته من التلفزيون.\n"
+          + "• لا تضيع آخر تعديلاتك في استوديو الكروت عند الخروج.\n"
+          + "• يأتي مع Sidra TV 0.17.11.",
+            "• A clear message says why a command could not run, instead of looking as if it did.\n"
+          + "• The app shows when the TV is not answering, and asks to pair again when needed.\n"
+          + "• Old values on the phone no longer replace what you changed on the TV.\n"
+          + "• Your last change in the card studio is no longer lost when you leave.\n"
+          + "• Comes with Sidra TV 0.17.11.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();

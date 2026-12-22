@@ -1,5 +1,6 @@
 package com.sidra.mobile.features.remote;
 
+import com.sidra.mobile.core.network.Reply;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import android.app.Dialog;
 import android.content.Context;
@@ -315,10 +316,11 @@ public final class RemoteScreen {
     private static void sendKey(AppController app, String k) {
         if (!app.isConnected()) { app.toast(app.theme().t("وضع المعاينة", "Preview mode")); return; }
         app.api().sendKey(app.currentIp(), k, r -> {
-            if (r == null || r.optBoolean("offline")) {
-                app.toast(app.theme().t("انقطع الاتصال بالتلفزيون", "TV unreachable"));
-            } else if (r.optBoolean("unavailable")) {
+            if (r != null && r.optBoolean("unavailable")) {
                 app.toast(app.theme().t("الزر غير متاح حاليًا على التلفزيون", "Key unavailable on TV right now"));
+            } else {
+                String problem = Reply.problem(app.theme().isArabic(), r);
+                if (problem != null) app.toast(problem);
             }
         });
     }
@@ -326,8 +328,8 @@ public final class RemoteScreen {
     private static void sendVol(AppController app, String d, Runnable after) {
         if (!app.isConnected()) { app.toast(app.theme().t("وضع المعاينة", "Preview mode")); return; }
         app.api().sendVol(app.currentIp(), d, r -> {
-            if (r == null || r.optBoolean("offline")) {
-                app.toast(app.theme().t("انقطع الاتصال بالتلفزيون", "TV unreachable"));
+            if (r == null || r.optBoolean("offline") || r.optBoolean("auth")) {
+                app.toast(Reply.problem(app.theme().isArabic(), r));
                 return;
             }
             if (after != null) after.run();
@@ -344,8 +346,9 @@ public final class RemoteScreen {
         SidraTheme theme = app.theme();
         if ("app".equals(b.kind)) {
             app.api().launchApp(app.currentIp(), b.target, r -> {
-                boolean ok = r != null && !r.optBoolean("offline") && !r.optBoolean("auth") && r.optBoolean("ok", true);
-                app.toast(ok ? theme.t("تم تشغيل ", "Launched ") + b.label(theme.isArabic()) : theme.t("تعذّر تشغيل التطبيق", "Could not launch app"));
+                String problem = Reply.problem(theme.isArabic(), r);
+                boolean ok = problem == null;
+                app.toast(ok ? theme.t("تم تشغيل ", "Launched ") + b.label(theme.isArabic()) : problem);
                 if (cb != null) cb.accept(ok);
             });
         } else if ("sidra".equals(b.kind)) {
@@ -400,7 +403,10 @@ public final class RemoteScreen {
                 shown++;
                 SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "squares_four", name, "\u2068" + pkg + "\u2069",
                     theme.t("تشغيل", "Open"), v -> {
-                        app.api().launchApp(app.currentIp(), pkg, res -> app.toast(theme.t("تم تشغيل ", "Opened ") + name));
+                        app.api().launchApp(app.currentIp(), pkg, res -> {
+                            String problem = Reply.problem(theme.isArabic(), res);
+                            app.toast(problem != null ? problem : theme.t("تم تشغيل ", "Opened ") + name);
+                        });
                         dlg.dismiss();
                     });
                 loadRealIconIntoRow(row, app, pkg);
@@ -447,7 +453,10 @@ public final class RemoteScreen {
                 String name = it.optString("n", "");
                 SidraSettingsRow row = SidraSettingsRow.action(ctx, theme, "broadcast", name, "",
                     theme.t("تشغيل", "Play"), v -> {
-                        app.api().playRadio(app.currentIp(), idx, res -> app.toast(theme.t("تم تشغيل ", "Playing ") + name));
+                        app.api().playRadio(app.currentIp(), idx, res -> {
+                            String problem = Reply.problem(theme.isArabic(), res);
+                            app.toast(problem != null ? problem : theme.t("تم تشغيل ", "Playing ") + name);
+                        });
                         dlg.dismiss();
                     });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -501,8 +510,10 @@ public final class RemoteScreen {
         linkBtn.setOnClickListener(v -> {
             String link = etLink.getText().toString().trim();
             if (link.isEmpty()) return;
-            app.api().sendText(app.currentIp(), link, r -> app.toast(r != null && r.optBoolean("ok")
-                ? theme.t("أُرسل إلى التلفزيون", "Sent to TV") : theme.t("تعذّر الإرسال: فعّل استقبال الروابط", "Send failed: turn on link receiving")));
+            app.api().sendText(app.currentIp(), link, r -> {
+                String problem = Reply.problem(theme.isArabic(), r);
+                app.toast(problem != null ? problem : theme.t("أُرسل إلى التلفزيون", "Sent to TV"));
+            });
         });
         box.addView(linkBtn);
         dlgRef[0] = SidraBottomSheet.show(ctx, theme, theme.t("رسالة تظهر على التلفزيون", "Send Message to TV"), box);

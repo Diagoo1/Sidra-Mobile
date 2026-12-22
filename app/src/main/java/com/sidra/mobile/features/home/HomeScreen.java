@@ -657,8 +657,8 @@ public final class HomeScreen {
         tile.addView(tv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         tile.setOnClickListener(v -> app.api().launchApp(app.currentIp(), pkg, r -> {
-            boolean ok = r != null && !r.optBoolean("offline") && !r.optBoolean("auth") && r.optBoolean("ok", true);
-            app.toast(ok ? theme.t("تم فتح ", "Launched ") + name : theme.t("تعذّر فتح التطبيق", "Could not launch app"));
+            String problem = com.sidra.mobile.core.network.Reply.problem(theme.isArabic(), r);
+            app.toast(problem != null ? problem : theme.t("تم فتح ", "Launched ") + name);
         }));
         SidraMotion.attachPressScale(tile, theme);
         return tile;

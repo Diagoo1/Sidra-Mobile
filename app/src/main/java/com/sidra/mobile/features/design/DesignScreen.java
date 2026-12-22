@@ -107,17 +107,24 @@ public final class DesignScreen {
         if (options.length == 0) return;
         SidraTheme theme = app.theme();
         add(ctx, box, new SidraChipGroup(ctx, theme, title, r.optJSONObject("values").optString(key), options, val -> {
+            java.util.function.Consumer<JSONObject> saved = a -> {
+                String failed = failedNames(theme, a);
+                String problem = com.sidra.mobile.core.network.Reply.problem(theme.isArabic(), a);
+                app.toast(failed != null ? theme.t("تعذّر تطبيق: ", "Could not apply: ") + failed
+                    : problem != null ? problem : theme.t("تم الحفظ", "Saved"));
+                // the revision moved, so read again before the next change
+                app.api().designGet(app.currentIp(), fresh -> fill(ctx, app, box, fresh));
+            };
             try {
                 JSONObject body = new JSONObject().put("revision", r.optString("revision"))
                     .put("changes", new JSONObject().put(key, val));
-                app.api().designPost(app.currentIp(), body, a -> {
-                    String failed = failedNames(theme, a);
-                    if (failed != null) app.toast(theme.t("تعذّر تطبيق: ", "Could not apply: ") + failed);
-                    else if (a != null && a.optBoolean("ok")) app.toast(theme.t("تم الحفظ", "Saved"));
-                    else if (a != null && a.optBoolean("locked")) app.toast(theme.t("افتح الصلاحية من التلفزيون أولًا", "Allow editing on TV first"));
-                    else if (a == null || !a.optBoolean("stale")) app.toast(theme.t("تعذّر الحفظ على التلفزيون", "The TV could not save that"));
-                    // the revision moved, so read again before the next change
-                    app.api().designGet(app.currentIp(), fresh -> fill(ctx, app, box, fresh));
+                app.api().designPost(app.currentIp(), body, first -> {
+                    if (first == null || !first.optBoolean("stale")) { saved.accept(first); return; }
+                    // the television moved on since this page was read: read it and send this one change again
+                    app.api().designGet(app.currentIp(), now -> {
+                        try { app.api().designPost(app.currentIp(), body.put("revision", now.optString("revision")), saved::accept); }
+                        catch (Exception e) { saved.accept(first); }
+                    });
                 });
             } catch (Exception ignored) {}
         }), 10);

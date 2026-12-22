@@ -19,6 +19,7 @@ import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
 import com.sidra.mobile.designsystem.controls.SidraChipGroup;
 import com.sidra.mobile.designsystem.controls.SidraGlassSlider;
 import com.sidra.mobile.designsystem.controls.SidraSettingsRow;
+import com.sidra.mobile.core.network.Reply;
 import com.sidra.mobile.designsystem.dialogs.SidraGlassDialog;
 import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
 import com.sidra.mobile.designsystem.motion.SidraMotion;
@@ -130,14 +131,22 @@ public final class FloatingCardsScreen {
         // Every change reaches the TV by itself: watched here, so no control has to remember to send.
         final String[] seen = {null};
         final boolean[] sending = {false};
+        final Runnable[] load = {null};
+        final int[] rev = {0};
         final Runnable send = () -> {
             String now = configRef[0].toString();
             if (synced[0] == null || now.equals(synced[0]) || sending[0] || !app.isConnected()) return;
             synced[0] = now;
             sending[0] = true;
             try {
-                app.api().controlPost(app.currentIp(), "floating", new JSONObject().put("config", new JSONObject(now)), r -> {
+                app.api().controlPost(app.currentIp(), "floating", floatingPost(new JSONObject(now), rev[0]), r -> {
                     sending[0] = false;
+                    if (r != null && r.has("rev")) rev[0] = r.optInt("rev");
+                    if (r != null && r.optBoolean("stale")) {
+                        app.toast(theme.t("تغيّرت الكروت على التلفزيون، حُمّلت النسخة الأحدث", "The cards changed on the TV; the newer ones are loaded"));
+                        if (load[0] != null) load[0].run();
+                        return;
+                    }
                     if (r != null && r.optBoolean("ok")) {
                         boolean allowed = r.optBoolean("can_overlay", true);
                         boolean changed = allowed != permsRef[0];
@@ -146,11 +155,11 @@ public final class FloatingCardsScreen {
                         app.toast(!allowed
                             ? theme.t("حُفظ التعديل، لكن الكروت لن تظهر حتى تمنح إذن الظهور فوق التطبيقات على التلفزيون",
                                       "Saved, but cards stay hidden until the TV allows display over other apps")
-                            : theme.t("طُبِّق التعديل على التلفزيون", "Applied on the TV"));
-                    } else if (r != null && r.optBoolean("locked")) {
-                        app.toast(theme.t("افتح إذن التعديل من التلفزيون أولًا", "Unlock editing on TV first"));
+                            : !configRef[0].optBoolean("enabled")
+                            ? theme.t("حُفظ التعديل، والكروت العائمة متوقفة — فعّلها لتظهر", "Saved; floating cards are off — turn them on to see them")
+                            : theme.t("طُبِّق التعديل، ويظهر كل كارت في موعده", "Applied; each card shows at its scheduled time"));
                     } else {
-                        app.toast(theme.t("لم يصل التعديل إلى التلفزيون — اضغط «حفظ وتطبيق»", "The change did not reach the TV — press Save & Apply"));
+                        app.toast(Reply.problem(theme.isArabic(), r));
                     }
                 });
             } catch (Exception e) { sending[0] = false; }
@@ -173,9 +182,21 @@ public final class FloatingCardsScreen {
                 app.toast(theme.t("تم تحديث المعاينة المحلية (التلفزيون غير متصل)", "Local preview updated (TV offline)"));
                 return;
             }
+            // never write the phone's starting defaults over cards it has not read
+            if (synced[0] == null) {
+                app.toast(theme.t("لم تُقرأ كروت التلفزيون بعد — جارٍ المحاولة", "The TV's cards are not read yet — trying again"));
+                if (load[0] != null) load[0].run();
+                return;
+            }
             try {
-                JSONObject post = new JSONObject().put("config", configRef[0]);
+                JSONObject post = floatingPost(configRef[0], rev[0]);
                 app.api().controlPost(app.currentIp(), "floating", post, r -> {
+                    if (r != null && r.has("rev")) rev[0] = r.optInt("rev");
+                    if (r != null && r.optBoolean("stale")) {
+                        app.toast(theme.t("تغيّرت الكروت على التلفزيون، حُمّلت النسخة الأحدث", "The cards changed on the TV; the newer ones are loaded"));
+                        if (load[0] != null) load[0].run();
+                        return;
+                    }
                     if (r != null && r.optBoolean("ok")) {
                         if (r.optJSONObject("config") != null) configRef[0] = r.optJSONObject("config");
                         if (r.optJSONObject("preview_data") != null) previewDataRef[0] = r.optJSONObject("preview_data");
@@ -189,10 +210,8 @@ public final class FloatingCardsScreen {
                         app.toast(permsRef[0]
                             ? theme.t("تم حفظ ومزامنة الكروت العائمة على التلفزيون", "Floating Cards saved & synced to TV")
                             : theme.t("حُفظ، لكن إذن الظهور فوق التطبيقات غير ممنوح على التلفزيون", "Saved, but the TV has not allowed display over other apps"));
-                    } else if (r != null && r.optBoolean("locked")) {
-                        app.toast(theme.t("افتح إذن التعديل من التلفزيون أولًا", "Unlock editing on TV first"));
                     } else {
-                        app.toast(theme.t("تعذّر مزامنة الكروت العائمة", "Could not sync Floating Cards"));
+                        app.toast(Reply.problem(theme.isArabic(), r));
                     }
                 });
             } catch (Exception ignored) {}
@@ -485,8 +504,9 @@ public final class FloatingCardsScreen {
                     tvStage.invalidate();
                 }
             });
-            app.api().controlGet(app.currentIp(), "floating", r -> {
+            load[0] = () -> app.api().controlGet(app.currentIp(), "floating", r -> {
                 if (r != null && r.optBoolean("ok")) {
+                    rev[0] = r.optInt("rev");
                     if (r.optJSONObject("config") != null) configRef[0] = r.optJSONObject("config");
                     if (r.optJSONObject("preview_data") != null) previewDataRef[0] = r.optJSONObject("preview_data");
                     permsRef[0] = r.optBoolean("can_overlay", true);
@@ -496,11 +516,21 @@ public final class FloatingCardsScreen {
                     synced[0] = configRef[0].toString();
                     overlayCanvas.invalidate();
                     rebuildControls[0].run();
+                } else {
+                    app.toast(Reply.problem(theme.isArabic(), r));
                 }
             });
+            load[0].run();
         }
 
         return root;
+    }
+
+    /** older televisions send no version and take the cards as they come */
+    private static JSONObject floatingPost(JSONObject config, int rev) throws org.json.JSONException {
+        JSONObject post = new JSONObject().put("config", config);
+        if (rev != 0) post.put("rev", rev);
+        return post;
     }
 
     private static void buildCardEditor(Context ctx, AppController app, SidraTheme theme, LinearLayout body,
@@ -714,12 +744,9 @@ public final class FloatingCardsScreen {
         }
         try {
             app.api().controlPost(app.currentIp(), "floating", new JSONObject().put("action", action), r -> {
-                if (r != null && r.optBoolean("ok")) {
-                    app.toast(theme.t("تم إرسال الأمر للتلفزيون", "Command sent to TV"));
-                    if (done != null) done.run();
-                } else {
-                    app.toast(theme.t("تعذّر تنفيذ الأمر — تحقق من أذونات التلفزيون", "Could not run action — check TV permissions"));
-                }
+                String problem = Reply.problem(theme.isArabic(), r);
+                app.toast(problem != null ? problem : theme.t("تم إرسال الأمر للتلفزيون", "Command sent to TV"));
+                if (problem == null && done != null) done.run();
             });
         } catch (Exception ignored) {}
     }

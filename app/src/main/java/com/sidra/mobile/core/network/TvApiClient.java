@@ -21,7 +21,9 @@ public final class TvApiClient {
     }
 
     private final SidraPrefs prefs;
-    private final ExecutorService executor = Executors.newFixedThreadPool(2);
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
+    // keys and volume never wait behind a page that is still loading
+    private final ExecutorService keys = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean closed = false;
 
@@ -45,7 +47,13 @@ public final class TvApiClient {
         closed = true;
         main.removeCallbacksAndMessages(null);
         executor.shutdownNow();
+        keys.shutdownNow();
     }
+
+    /** told after every exchange with a paired television: whether it answered, and whether it still knows this phone */
+    public interface Link { void state(String ip, boolean reachable, boolean pairingLost); }
+    private volatile Link link;
+    public void setLink(Link l) { link = l; }
 
     public void pair(String ip, String pin, Callback cb) {
         callAsync(ip, "pair", pin, null, cb);
@@ -175,7 +183,7 @@ public final class TvApiClient {
     private void callAsync(String ip, String op, String arg, byte[] rawBody, Callback cb) {
         if (closed || executor.isShutdown()) return;
         try {
-            executor.execute(() -> {
+            (op.equals("key") || op.equals("vol") ? keys : executor).execute(() -> {
                 if (closed) return;
                 JSONObject res;
                 try {
@@ -185,9 +193,14 @@ public final class TvApiClient {
                     try { res.put("offline", true); } catch (Exception ignored) {}
                 }
                 JSONObject finalRes = res;
-                if (cb != null && !closed) {
-                    main.post(() -> { if (!closed) cb.onResult(finalRes); });
-                }
+                if (!closed) main.post(() -> {
+                    if (closed) return;
+                    if (cb != null) cb.onResult(finalRes);
+                    Link l = link;
+                    // a slow answer is not a missing television, and pairing has its own screen
+                    if (l != null && !op.equals("pair") && !finalRes.optBoolean("slow"))
+                        l.state(ip, !finalRes.optBoolean("offline"), finalRes.optBoolean("auth") && !(op.equals("key") && "none".equals(arg)));
+                });
             });
         } catch (java.util.concurrent.RejectedExecutionException ignored) {}
     }
@@ -203,8 +216,8 @@ public final class TvApiClient {
         boolean save = ((layout || ctrl) && !arg.isEmpty()) || postText;
         byte[] postBody = rawBody;
 
-        if (save && rawBody == null && arg.getBytes(StandardCharsets.UTF_8).length > 32768) {
-            throw new IOException("Payload too large");
+        if (save && rawBody == null && arg.getBytes(StandardCharsets.UTF_8).length > 262144) {
+            return new JSONObject().put("ok", false).put("why", "big");
         }
 
         if (op.equals("pair") && arg.matches("[0-9]{4}")) {
@@ -248,22 +261,31 @@ public final class TvApiClient {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(3500);
         // the all-features pages may fetch a library or measure the downloads before answering
-        c.setReadTimeout(op.startsWith("control:extra:") ? 30000 : 3500);
+        // saving, cleaning and measuring take the television longer than a key press does
+        c.setReadTimeout(op.startsWith("control:extra:") ? 30000 : save || list ? 15000 : 8000);
         c.setUseCaches(false);
+        boolean reached = false;
         try {
+            byte[] body = !save ? null : postBody != null ? postBody : arg.getBytes(StandardCharsets.UTF_8);
+            // the request is described first: nothing about it can change once connected
             if (save) {
-                byte[] body = postBody != null ? postBody : arg.getBytes(StandardCharsets.UTF_8);
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
                 c.setFixedLengthStreamingMode(body.length);
                 c.setRequestProperty("Content-Type", postBody != null ? "text/plain; charset=utf-8" : "application/json");
-                try (OutputStream out = c.getOutputStream()) { out.write(body); }
             }
+            c.connect();
+            reached = true;
+            if (save) try (OutputStream out = c.getOutputStream()) { out.write(body); }
             try (InputStream in = c.getInputStream()) {
-                byte[] bytes = new byte[(layout || list) ? 262144 : 4096];
-                int n = 0, r;
-                while (n < bytes.length && (r = in.read(bytes, n, bytes.length - n)) > 0) n += r;
-                JSONObject j = new JSONObject(new String(bytes, 0, n, StandardCharsets.UTF_8));
+                // grows with the answer: a large library cut short would read as a television that is off
+                java.io.ByteArrayOutputStream got = new java.io.ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                for (int r; (r = in.read(chunk)) > 0; ) {
+                    got.write(chunk, 0, r);
+                    if (got.size() > 4 * 1024 * 1024) throw new IOException("Answer too large");
+                }
+                JSONObject j = new JSONObject(new String(got.toByteArray(), StandardCharsets.UTF_8));
                 if (design || list || postText) return j;
                 if (layout) {
                     return new JSONObject()
@@ -285,8 +307,14 @@ public final class TvApiClient {
                     .put("unavailable", j.optBoolean("unavailable"))
                     .put("fixed", j.optBoolean("fixed"))
                     .put("level", j.optInt("level", -1))
-                    .put("muted", j.optBoolean("muted"));
+                    .put("muted", j.optBoolean("muted"))
+                    .put("why", j.optString("why"))
+                    .put("perm", j.optBoolean("perm"))
+                    .put("off", j.optBoolean("off"));
             }
+        } catch (java.net.SocketTimeoutException late) {
+            // reached but not answered is not the same as not there
+            return new JSONObject().put("offline", true).put("slow", reached);   // answered the door, not the question
         } finally {
             c.disconnect();
         }
