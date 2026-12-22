@@ -82,7 +82,13 @@ public final class AddonsScreen {
                             v -> saveKV(app, "addon_open", id)), 6);
                         addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, null,
                             theme.t("اختصار في مركز التحكم", "Shortcut in the control centre"), theme.t("اختصاران على الأكثر", "Two at most"),
-                            ad.optBoolean("cc"), v -> saveKV(app, "addon_cc", id)), 8);
+                            ad.optBoolean("cc"), v -> {
+                                int used = 0;
+                                for (JSONObject other : byId.values()) if (other.optBoolean("cc")) used++;
+                                if (!ad.optBoolean("cc") && used >= 2)   // the TV keeps two: say so rather than "saved"
+                                    app.toast(theme.t("يوجد اختصاران بالفعل — أزل أحدهما أولًا", "Two shortcuts already — remove one first"));
+                                else saveKV(app, "addon_cc", id);
+                            }), 8);
                     }
 
                     // Dedicated inline management for rich add-ons

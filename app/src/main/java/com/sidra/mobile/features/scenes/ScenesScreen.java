@@ -77,9 +77,9 @@ public final class ScenesScreen {
                 theme.t("يوقف التنبيهات لمدة ٣ ساعات", "Pauses alerts for 3 hours"),
                 d.optBoolean("cinema"), v -> saveKV(app, "cinema", !d.optBoolean("cinema"))), 10);
 
-            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("مستوى الهدوء", "Quiet / Hush Level"),
+            addSpaced(ctx, box, new SidraChipGroup(ctx, theme, theme.t("عدم الإزعاج", "Do not disturb"),
                 String.valueOf(d.optInt("hush", 0)),
-                new String[][]{{"0", theme.t("عادي", "Normal")}, {"1", theme.t("هادئ", "Quiet")}, {"2", theme.t("صامت تمامًا", "Silent")}},
+                new String[][]{{"0", theme.t("متوقف", "Off")}, {"1", theme.t("ساعة", "1 hour")}, {"2", theme.t("ساعتان", "2 hours")}},
                 val -> saveKV(app, "hush", Integer.parseInt(val))), 10);
 
             String[][] audioOpts = {
