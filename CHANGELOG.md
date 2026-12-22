@@ -2,6 +2,12 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.6
+- Floating card changes reach the TV by themselves, with a clear message if it has not allowed them to show.
+- The phone sends only what you changed; if something cannot be applied, the rest is and you are told.
+- Do not disturb shows its length in hours, and a third control centre shortcut is explained.
+- Comes with Sidra TV 0.17.10.
+
 ## 0.1.5
 - The bottom bar bubble stays inside the bar at both ends.
 - Cards no longer grow past their size after a press, so their edges are not cut.
