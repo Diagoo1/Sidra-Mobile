@@ -70,7 +70,8 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.1.8
+## What's new up to 0.1.9
+- **A complete report:** it checks the network itself, and can be sent on WhatsApp with no account.
 - **Report a problem:** plain connection errors and a ready GitHub report.
 - **Every TV feature:** Apps, night mode, profiles, routines and more from the phone.
 - **Clear messages:** See why a command could not run, and when the TV stops answering.
