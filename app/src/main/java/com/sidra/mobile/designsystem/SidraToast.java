@@ -45,10 +45,12 @@ public final class SidraToast {
             host.addView(view, lp);
         }
         view.setBackground(new SidraGlassDrawable(ctx, SidraGlassDrawable.Tier.DOCK, theme.accent(), SidraTokens.R_PILL));
+        boolean up = view.getVisibility() == TextView.VISIBLE && view.getAlpha() > 0.9f;
         view.setText(msg);
         view.setVisibility(TextView.VISIBLE);
-        view.setAlpha(0f);
-        view.setTranslationY(20f);
+        view.animate().cancel();
+        if (!up) view.setAlpha(0f);
+        if (!up) view.setTranslationY(20f);
         view.animate().alpha(1f).translationY(0f).setDuration(180).setInterpolator(SidraMotion.DECEL).start();
 
         if (hideTask != null) handler.removeCallbacks(hideTask);

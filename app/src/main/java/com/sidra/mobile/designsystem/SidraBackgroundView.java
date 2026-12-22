@@ -32,21 +32,21 @@ public final class SidraBackgroundView extends FrameLayout {
             // Primary Sidra upper canopy glow (#164043)
             glowTop.setShader(new RadialGradient(
                 w * 0.52f, h * 0.16f, Math.max(w * 0.85f, h * 0.46f),
-                new int[]{0xFF1A4B4E, 0xCC113236, 0x0008191E},
+                new int[]{0xFF236064, 0xCC164248, 0x000C252C},
                 new float[]{0f, 0.46f, 1f},
                 Shader.TileMode.CLAMP
             ));
             // Subtle lower-left emerald refraction pool behind dock & lower cards
             glowLower.setShader(new RadialGradient(
                 w * 0.14f, h * 0.84f, Math.max(w * 0.68f, h * 0.36f),
-                new int[]{0x7A16474A, 0x300D2A2E, 0x0008191E},
+                new int[]{0x8A1F5659, 0x3812353B, 0x000C252C},
                 new float[]{0f, 0.52f, 1f},
                 Shader.TileMode.CLAMP
             ));
             // Soft upper-right cool mist accent
             glowEdge.setShader(new RadialGradient(
                 w * 0.90f, h * 0.44f, Math.max(w * 0.54f, h * 0.28f),
-                new int[]{0x521C555B, 0x1E0F3036, 0x0008191E},
+                new int[]{0x5C26676D, 0x24153C44, 0x000C252C},
                 new float[]{0f, 0.55f, 1f},
                 Shader.TileMode.CLAMP
             ));

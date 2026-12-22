@@ -7,6 +7,8 @@ import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.provider.Settings;
 import android.widget.Toast;
+import com.sidra.mobile.designsystem.controls.SidraProgressBar;
+import com.sidra.mobile.designsystem.dialogs.SidraBottomSheet;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import android.content.Intent;
@@ -121,7 +123,10 @@ public final class MobileAppUpdater {
         }
         if (busy) return;
         busy = true;
-        onToast.accept(theme.t("جارٍ تنزيل التحديث…", "Downloading the update…"));
+        final SidraProgressBar bar = new SidraProgressBar(ctx, theme, theme.t("تنزيل التحديث", "Downloading the update"), "0%",
+            theme.t("اترك التطبيق مفتوحًا حتى يكتمل", "Keep the app open until it finishes"), 0);
+        final android.app.Dialog sheet = SidraBottomSheet.show(ctx, theme, theme.t("تحديث سِدرة", "Updating Sidra"), bar);
+
         new Thread(() -> {
             PackageInstaller.Session s = null;
             try {
@@ -147,11 +152,11 @@ public final class MobileAppUpdater {
                         out.write(buf, 0, n);
                         sum.update(buf, 0, n);
                         done += n;
-                        int step = total > 0 ? (int) (done * 4 / total) : 0;
-                        if (step > said && step < 4) {
+                        int step = total > 0 ? (int) (done * 100 / total) : 0;
+                        if (step > said) {
                             said = step;
-                            String text = theme.t("تنزيل التحديث ", "Downloading ") + (step * 25) + "%";
-                            MAIN.post(() -> onToast.accept(text));
+                            final int pc = step;
+                            MAIN.post(() -> bar.update(null, pc + "%", theme.t("اترك التطبيق مفتوحًا حتى يكتمل", "Keep the app open until it finishes"), pc));
                         }
                     }
                     s.fsync(out);
@@ -161,13 +166,14 @@ public final class MobileAppUpdater {
                     for (byte x : sum.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", x));
                     if (!digest.substring(7).equalsIgnoreCase(hex.toString())) throw new java.io.IOException("damaged");
                 }
-                MAIN.post(() -> onToast.accept(theme.t("جارٍ التثبيت…", "Installing…")));
+                MAIN.post(() -> bar.update(theme.t("جارٍ التثبيت…", "Installing…"), "100%", theme.t("سيُغلق التطبيق ليكتمل التحديث", "The app will close to finish"), 100));
                 PendingIntent done2 = PendingIntent.getBroadcast(c, id, new Intent(c, InstallResult.class),
                     PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
                 s.commit(done2.getIntentSender());
                 s.close();
             } catch (Exception e) {
                 if (s != null) try { s.abandon(); } catch (RuntimeException ignored) {}
+                MAIN.post(() -> sheet.dismiss());
                 MAIN.post(() -> onToast.accept(theme.t("تعذّر التحديث، تأكد من الاتصال بالإنترنت", "Update failed, check the internet")));
             } finally {
                 busy = false;

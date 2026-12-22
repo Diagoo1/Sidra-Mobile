@@ -51,9 +51,9 @@ public final class DeveloperAboutView extends FrameLayout {
     public static final String WHATSAPP = "966533721123";
     public static final String WHATSAPP_SHOWN = "+966 53 372 1123";
 
-    private static final int GOLD = 0xFFD9B25F;
-    private static final int GOLD2 = 0xFFF0D79A;
-    private static final int GOLD_DARK = 0xFF7A5C22;
+    private static final int GOLD = 0xFF5FD0C8;
+    private static final int GOLD2 = 0xFFC4F1EC;
+    private static final int GOLD_DARK = 0xFF1D6B6E;
 
     private final AppController app;
     private final SidraTheme theme;
@@ -84,7 +84,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
         boolean ar = theme.isArabic();
         setLayoutDirection(ar ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
-        setBackgroundColor(0xFF020612);
+        setBackgroundColor(0xFF113139);
 
         globeView = new GlobeBackdropView(ctx, app.prefs().isReduceMotion());
         addView(globeView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -168,7 +168,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
         TextView t1 = new TextView(ctx);
         t1.setText(ar ? "صُنع بكل" : "Made with");
-        t1.setTextColor(0xFFE8E1D2);
+        t1.setTextColor(0xFFE4F3F2);
         t1.setTextSize(15.5f);
         t1.setTypeface(theme.semibold());
         madeLine.addView(t1);
@@ -182,7 +182,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
         TextView t2 = new TextView(ctx);
         t2.setText(ar ? "حب بواسطة" : "love by");
-        t2.setTextColor(0xFFE8E1D2);
+        t2.setTextColor(0xFFE4F3F2);
         t2.setTextSize(15.5f);
         t2.setTypeface(theme.semibold());
         madeLine.addView(t2);
@@ -289,7 +289,7 @@ public final class DeveloperAboutView extends FrameLayout {
         FrameLayout backBtn = new FrameLayout(ctx);
         GradientDrawable backBg = new GradientDrawable();
         backBg.setShape(GradientDrawable.OVAL);
-        backBg.setColor(0x551A1C24);
+        backBg.setColor(0x55143C44);
         backBg.setStroke(SidraTokens.dp(ctx, 1), tone(0x70));
         backBtn.setBackground(backBg);
         backBtn.setClickable(true);
@@ -325,7 +325,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
         final ImageView iv = new ImageView(ctx);
         iv.setImageResource(resId);
-        iv.setColorFilter(primaryGold ? 0xFF1A1405 : GOLD2);
+        iv.setColorFilter(primaryGold ? 0xFF06272A : GOLD2);
         int icSz = SidraTokens.dp(ctx, 24);
         disc.addView(iv, new FrameLayout.LayoutParams(icSz, icSz, Gravity.CENTER));
 
@@ -345,10 +345,10 @@ public final class DeveloperAboutView extends FrameLayout {
         col.setOnTouchListener((v, ev) -> {
             if (ev.getAction() == MotionEvent.ACTION_DOWN) {
                 g.setColor(GOLD);
-                iv.setColorFilter(0xFF1A1405);
+                iv.setColorFilter(0xFF06272A);
             } else if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
                 g.setColor(primaryGold ? GOLD : 0x1FFFFFFF);
-                iv.setColorFilter(primaryGold ? 0xFF1A1405 : GOLD2);
+                iv.setColorFilter(primaryGold ? 0xFF06272A : GOLD2);
             }
             return false;
         });
@@ -427,7 +427,7 @@ public final class DeveloperAboutView extends FrameLayout {
     }
 
     private static int tone(int alpha) {
-        return (alpha << 24) | (GOLD & 0xFFFFFF);
+        return (GOLD & 0x00FFFFFF) | (alpha << 24);
     }
 
     private static int statusBarHeight(Context ctx) {
@@ -489,7 +489,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
             // 1. Deep space gradient
             p.setShader(new RadialGradient(w * 0.72f, h * 0.52f, Math.max(w, h) * 0.95f,
-                new int[]{0xFF0A244D, 0xFF041026, 0xFF01040C}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0xFF245F65, 0xFF15414A, 0xFF0D2A32}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             p.setShader(null);
 
@@ -500,7 +500,7 @@ public final class DeveloperAboutView extends FrameLayout {
                 float sy = rng.nextFloat() * h;
                 float r = 0.6f + rng.nextFloat() * 1.4f;
                 int a = 70 + rng.nextInt(160);
-                p.setColor(Color.argb(a, 195 + rng.nextInt(60), 220 + rng.nextInt(35), 255));
+                p.setColor(Color.argb(a, 190 + rng.nextInt(50), 235 + rng.nextInt(20), 232 + rng.nextInt(20)));
                 c.drawCircle(sx, sy, r, p);
             }
 
@@ -511,7 +511,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
             // Outer atmospheric glow halo
             p.setShader(new RadialGradient(cx, cy, radius * 1.38f,
-                new int[]{0x0044AAFF, 0x262277DD, 0x6644BBFF, 0xAA88E0FF, 0x00000000},
+                new int[]{0x0044D0C8, 0x262A9A98, 0x665FD0C8, 0xAA9CEBE4, 0x00000000},
                 new float[]{0.62f, 0.72f, 0.77f, 0.80f, 1.0f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, radius * 1.38f, p);
 
@@ -522,14 +522,14 @@ public final class DeveloperAboutView extends FrameLayout {
             c.clipPath(clip);
 
             p.setShader(new RadialGradient(cx - radius * 0.25f, cy - radius * 0.22f, radius * 1.25f,
-                new int[]{0xFF1F66B8, 0xFF0C356E, 0xFF051836, 0xFF020918},
+                new int[]{0xFF2F8285, 0xFF1C555C, 0xFF12383F, 0xFF0D2A32},
                 new float[]{0f, 0.42f, 0.78f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, radius, p);
             p.setShader(null);
 
             // Latitude / longitude subtle luminous mesh
             p.setStyle(Paint.Style.STROKE);
-            p.setColor(0x2856B8FF);
+            p.setColor(0x285FD0C8);
             p.setStrokeWidth(Math.max(1f, w * 0.0018f));
             for (int i = -3; i <= 3; i++) {
                 float yOff = cy + i * radius * 0.24f;
@@ -550,7 +550,7 @@ public final class DeveloperAboutView extends FrameLayout {
                 float hy = cy + hub[1] * radius;
                 // Cyan node flare
                 p.setShader(new RadialGradient(hx, hy, radius * 0.14f,
-                    new int[]{0xCCE0F7FF, 0x6644B8FF, 0x00000000},
+                    new int[]{0xCCE0FFFB, 0x665FD0C8, 0x00000000},
                     new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
                 c.drawCircle(hx, hy, radius * 0.14f, p);
                 p.setShader(null);
@@ -559,7 +559,7 @@ public final class DeveloperAboutView extends FrameLayout {
                 for (int k = 0; k < 22; k++) {
                     float dx = (float) (rng.nextGaussian() * radius * 0.075f);
                     float dy = (float) (rng.nextGaussian() * radius * 0.06f);
-                    p.setColor(k % 3 == 0 ? 0xDDFCE4A6 : 0xCC99E0FF);
+                    p.setColor(k % 3 == 0 ? 0xDDD6FFF8 : 0xCC8EE6DE);
                     c.drawCircle(hx + dx, hy + dy, 0.9f + rng.nextFloat() * 1.4f, p);
                 }
             }
@@ -581,11 +581,11 @@ public final class DeveloperAboutView extends FrameLayout {
                 arc.moveTo(x1, y1);
                 arc.quadTo(mx, my, x2, y2);
 
-                p.setColor(0x3855CCFF);
+                p.setColor(0x385FD0C8);
                 p.setStrokeWidth(Math.max(2.5f, w * 0.0055f));
                 c.drawPath(arc, p);
 
-                p.setColor(0xB8A6EEFF);
+                p.setColor(0xB8B8F4EE);
                 p.setStrokeWidth(Math.max(1f, w * 0.0018f));
                 c.drawPath(arc, p);
             }
@@ -594,7 +594,7 @@ public final class DeveloperAboutView extends FrameLayout {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(2f, radius * 0.012f));
             p.setShader(new LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius,
-                new int[]{0xEE9BE8FF, 0xAA3BA8FF, 0x33114488}, null, Shader.TileMode.CLAMP));
+                new int[]{0xEEC4F6F0, 0xAA45B8B2, 0x331D5A60}, null, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, radius, p);
         }
 
@@ -701,7 +701,7 @@ public final class DeveloperAboutView extends FrameLayout {
             // 2. Sidra dark glass tint (lighter when blurred so frost shines through)
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(null);
-            paint.setColor(blurOn ? 0x52121622 : 0x7A121622);
+            paint.setColor(blurOn ? 0x52123A42 : 0x7A123A42);
             canvas.drawRect(rect, paint);
 
             // 3. Soft upper specular sheen

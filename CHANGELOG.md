@@ -2,6 +2,12 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.10
+- New icons across the app (Hugeicons).
+- A lighter teal and clearer glass, without the gleam line on buttons.
+- The developer page now wears Sidra colours.
+- Updates download in one sheet with a progress bar, without flicker.
+
 ## 0.1.9
 - The report checks the network itself: phone and TV addresses, and whether the TV answers.
 - Send it to the developer on WhatsApp with no account, copy it, or open a GitHub issue.

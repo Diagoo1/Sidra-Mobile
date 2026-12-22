@@ -5,9 +5,9 @@ import android.util.TypedValue;
 
 public final class SidraTokens {
     // Approved Original SIDRA Background (Fixed Default)
-    public static final int BG_BASE = 0xFF08191E;
-    public static final int BG_GLOW = 0xFF164043;
-    public static final int BG_GLOW_MID = 0x6B123438;
+    public static final int BG_BASE = 0xFF0C252C;
+    public static final int BG_GLOW = 0xFF1D5255;
+    public static final int BG_GLOW_MID = 0x6B194448;
     public static final int INK = 0xFFF5F9F9;
     public static final int INK_2 = 0xFFBCD2D5;
     public static final int INK_3 = 0x9CF4F8F7;

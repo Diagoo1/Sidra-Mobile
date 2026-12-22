@@ -33,13 +33,13 @@ public final class SettingsScreen {
             theme.t("لون التمييز والمظهر", "Accent Color & Feel"),
             theme.t("تلوين زجاجي خفيف، الحركة والاهتزاز اللمسي", "Subtle glass tint, motion & haptics"),
             null, v -> app.openSub("set_accent")), 12);
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "translate",
             theme.t("اللغة والاتجاه", "Language & Direction"),
             theme.isArabic() ? "العربية (RTL)" : "English (LTR)",
             null, v -> openLanguageSheet(ctx, app)), 12);
 
         root.addView(SidraSectionHeader.create(ctx, theme, theme.t("إدارة التلفزيون", "TV Management"), false));
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "television",
             theme.t("كل خواص التلفزيون", "All TV features"),
             theme.t("التطبيقات والوضع الليلي والملفات والروتين والتحديثات", "Apps, night mode, profiles, routines, updates"),
             null, v -> app.openSub("tvx:")), 12);
@@ -47,15 +47,15 @@ public final class SettingsScreen {
             theme.t("الكروت العائمة", "Floating Cards"),
             theme.t("كروت الصلاة والساعة والأذكار فوق التطبيقات بحماية OLED", "Prayer, clock & adhkar TV overlays with OLED care"),
             null, v -> app.openSub("floating_cfg")), 12);
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "sparkle",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "puzzle_piece",
             theme.t("إضافات سِدرة", "Sidra Add-ons"),
             theme.t("القرآن والذكر، العائلة، والمظهر والأدوات", "Quran & Dhikr, Family, Look & Tools"),
             null, v -> app.openSub("set_addons")), 12);
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "hard_drives",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "broom",
             theme.t("المساحة والتنظيف", "Storage & Cleanup"),
             theme.t("إدارة ملفات الجهاز، النسخ الاحتياطي و ", "Device storage, backup & ") + "\u2068HDMI\u2069",
             null, v -> app.openSub("set_device")), 12);
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "translate",
             theme.t("لغة التلفزيون", "TV Language"),
             theme.t("اللغة وإمكانية الوصول", "Language & accessibility"),
             null, v -> app.openSub("set_a11y")), 14);
@@ -121,13 +121,13 @@ public final class SettingsScreen {
         addSpaced(ctx, root, swatchRow, 14);
 
         root.addView(SidraSectionHeader.create(ctx, theme, theme.t("عن التطبيق والتحديثات", "About & Updates"), false));
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "users_three",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "user_circle",
             theme.t("عن المطوّر", "About Developer"),
             theme.t("طارق صادق · التواصل والدعم", "Tarek Sadek · Contact & support"),
             null, v -> app.openSub("about_dev")), 12);
-        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "bug",
             theme.t("الإبلاغ عن مشكلة", "Report a problem"),
-            theme.t("يُجهّز تقريرًا لإرساله على GitHub", "Prepares a report to send on GitHub"),
+            theme.t("يُجهّز تقريرًا للمطوّر على واتساب أو GitHub", "Prepares a report to send on WhatsApp or GitHub"),
             null, v -> com.sidra.mobile.core.Report.show(ctx, theme, "")), 12);
         String verSub = theme.t("الإصدار ", "Version ") + MobileAppUpdater.currentDisplayVersion()
             + (BuildConfig.IS_FULL_EDITION ? "" : " · Lite");
