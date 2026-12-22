@@ -98,8 +98,8 @@ public final class TvInstaller implements Closeable {
                             + (errorDetail.isEmpty() ? "" : "\nReason: " + errorDetail));
                 case ERROR:
                     return ar
-                        ? ("تعذّر إكمال إصلاح زر الهوم. السبب: " + (errorDetail.isEmpty() ? "تأكد من تفعيل تصحيح الشبكة والموافقة على شاشة التلفزيون" : errorDetail))
-                        : ("Could not complete Home repair. Reason: " + (errorDetail.isEmpty() ? "ensure Network Debugging is enabled and approved on TV" : errorDetail));
+                        ? ("تعذّر إكمال إصلاح زر الهوم. السبب: " + (errorDetail.isEmpty() ? "تأكد من تفعيل تصحيح الشبكة والموافقة على شاشة التلفزيون" : com.sidra.mobile.core.Report.explain(errorDetail, true)))
+                        : ("Could not complete Home repair. Reason: " + (errorDetail.isEmpty() ? "ensure Network Debugging is enabled and approved on TV" : com.sidra.mobile.core.Report.explain(errorDetail, false)));
                 default:
                     return ar
                         ? ("لم يقبل التلفزيون تغيير الشاشة الرئيسية وتم استرجاع اللانشر القديم تلقائيًا."
@@ -108,6 +108,9 @@ public final class TvInstaller implements Closeable {
                             + (errorDetail.isEmpty() ? "" : " Reason: " + errorDetail));
             }
         }
+
+        /** the technical reason, for a problem report */
+        public String detail() { return errorDetail; }
 
         private String shortReason() {
             if (!errorDetail.isEmpty()) return errorDetail;
@@ -538,7 +541,7 @@ public final class TvInstaller implements Closeable {
     private static String compact(String out) {
         if (out == null) return "";
         String s = out.replace('\r', ' ').replace('\n', ' ').trim();
-        return s.length() > 140 ? s.substring(0, 140) : s;
+        return s.length() > 300 ? s.substring(0, 300) : s;
     }
 
     private static void appendReason(StringBuilder sb, String part) {

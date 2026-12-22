@@ -113,6 +113,7 @@ public final class MainActivity extends Activity implements AppController {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.sidra.mobile.core.Report.watchCrashes(this);
         getWindow().setStatusBarColor(SidraTokens.BG_BASE);
         getWindow().setNavigationBarColor(SidraTokens.BG_BASE);
 

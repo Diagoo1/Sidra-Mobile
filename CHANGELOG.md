@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.8
+- Plain messages when the phone cannot reach the TV, instead of technical text.
+- "Report a problem" when connecting, installing or repairing the Home button fails, and in Settings.
+- Comes with Sidra TV 0.17.12.
+
 ## 0.1.7
 - A clear message says why a command could not run, instead of looking as if it did.
 - The app shows when the TV is not answering, and asks to pair again when needed.

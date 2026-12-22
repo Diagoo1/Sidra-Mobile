@@ -481,7 +481,10 @@ public final class OnboardingView extends LinearLayout {
         app.toast(theme.t("جارٍ الاتصال بـ ", "Connecting to ") + ip + "...");
         app.api().probe(ip, r -> {
             if (r == null || r.optBoolean("offline")) {
-                app.toast(theme.t("تعذّر الوصول للتلفزيون، تأكد من تشغيل سِدرة", "Cannot reach TV; ensure Sidra TV is open"));
+                String why = theme.t("تأكد أن التلفزيون يعمل، وأن سِدرة مفتوحة عليه، وأنكما على نفس شبكة الواي فاي. وإن كان عنوانه قد تغيّر فابحث من جديد.",
+                    "Check that the TV is on with Sidra open and both are on the same Wi-Fi. If its address changed, search again.");
+                com.sidra.mobile.core.Report.note(getContext(), "connect", "TV did not answer");
+                com.sidra.mobile.core.Report.offer(getContext(), theme, theme.t("تعذّر الوصول للتلفزيون", "Cannot reach the TV"), why, "Connecting: TV did not answer");
                 return;
             }
             String tvName = r.optString("device", r.optString("name", ""));
@@ -655,9 +658,12 @@ public final class OnboardingView extends LinearLayout {
                             showPinStep(ip);
                         }
                     } else {
-                        String detail = finalErr.isEmpty() ? "" : ("\n(" + finalErr + ")");
-                        app.toast(theme.t("تعذّر التثبيت — تأكد من تفعيل تصحيح الشبكة على التلفزيون", "Install failed — enable Network Debugging on TV") + detail);
+                        com.sidra.mobile.core.Report.note(ctx, "install", finalErr);
                         showManualIpStep();
+                        String why = com.sidra.mobile.core.Report.explain(finalErr, theme.isArabic());
+                        com.sidra.mobile.core.Report.offer(ctx, theme, theme.t("تعذّر التثبيت", "Install failed"),
+                            why.isEmpty() ? theme.t("تأكد من تفعيل تصحيح الشبكة على التلفزيون.", "Turn on network debugging on the TV.") : why,
+                            "Install: " + finalErr);
                     }
                 });
             }
@@ -708,6 +714,13 @@ public final class OnboardingView extends LinearLayout {
             main.post(() -> {
                 if (activeInstaller != job) return;
                 activeInstaller = null;
+                if (!res.success()) {
+                    com.sidra.mobile.core.Report.note(ctx, "home", res.detail());
+                    showDeviceActions(ip, title, stableId);
+                    com.sidra.mobile.core.Report.offer(ctx, theme, theme.t("لم ينجح إصلاح زر الهوم", "Home Button Repair Failed"),
+                        res.message(theme.isArabic()), "Home repair: " + res.detail());
+                    return;
+                }
                 SidraGlassDialog.confirm(ctx, theme,
                     res.success()
                         ? theme.t("تم إصلاح زر الهوم بنجاح", "Home Button Verified")

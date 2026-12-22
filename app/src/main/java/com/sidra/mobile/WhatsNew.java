@@ -12,22 +12,18 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with versionName */
-    static final String FOR = "0.1.7";
+    static final String FOR = "0.1.8";
 
     static void showOnce(Context c, SidraTheme theme) {
         SharedPreferences sp = c.getSharedPreferences("whats_new", Context.MODE_PRIVATE);
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
-            "• تظهر رسالة واضحة بسبب تعذّر أي أمر، بدل أن يبدو كأنه نُفّذ.\n"
-          + "• يُظهر التطبيق «لا يرد» إذا انقطع الاتصال بالتلفزيون، ويطلب الإقران من جديد إذا لزم.\n"
-          + "• لا تحلّ القيم القديمة في الهاتف محل ما غيّرته من التلفزيون.\n"
-          + "• لا تضيع آخر تعديلاتك في استوديو الكروت عند الخروج.\n"
-          + "• يأتي مع Sidra TV 0.17.11.",
-            "• A clear message says why a command could not run, instead of looking as if it did.\n"
-          + "• The app shows when the TV is not answering, and asks to pair again when needed.\n"
-          + "• Old values on the phone no longer replace what you changed on the TV.\n"
-          + "• Your last change in the card studio is no longer lost when you leave.\n"
-          + "• Comes with Sidra TV 0.17.11.");
+            "• رسائل مفهومة عندما لا يصل الهاتف إلى التلفزيون، بدل النص التقني.\n"
+          + "• زر «الإبلاغ عن مشكلة» عند فشل الاتصال أو التثبيت أو إصلاح زر الهوم، وفي الإعدادات.\n"
+          + "• يأتي مع Sidra TV 0.17.12.",
+            "• Plain messages when the phone cannot reach the TV, instead of technical text.\n"
+          + "• \"Report a problem\" when connecting, installing or repairing the Home button fails, and in Settings.\n"
+          + "• Comes with Sidra TV 0.17.12.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();

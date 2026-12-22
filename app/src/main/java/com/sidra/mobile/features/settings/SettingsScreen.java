@@ -125,6 +125,10 @@ public final class SettingsScreen {
             theme.t("عن المطوّر", "About Developer"),
             theme.t("طارق صادق · التواصل والدعم", "Tarek Sadek · Contact & support"),
             null, v -> app.openSub("about_dev")), 12);
+        addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "globe",
+            theme.t("الإبلاغ عن مشكلة", "Report a problem"),
+            theme.t("يُجهّز تقريرًا لإرساله على GitHub", "Prepares a report to send on GitHub"),
+            null, v -> com.sidra.mobile.core.Report.show(ctx, theme, "")), 12);
         String verSub = theme.t("الإصدار ", "Version ") + MobileAppUpdater.currentDisplayVersion()
             + (BuildConfig.IS_FULL_EDITION ? "" : " · Lite");
         addSpaced(ctx, root, SidraSettingsRow.action(ctx, theme, "cloud_arrow_down",

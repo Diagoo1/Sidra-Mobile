@@ -313,7 +313,13 @@ public final class MaintenanceScreens {
             try (TvInstaller tv = new TvInstaller(null)) {
                 res = tv.repairHome(ip);
             }
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+            if (!res.success()) com.sidra.mobile.core.Report.note(ctx, "home", res.detail());
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!res.success()) {
+                    com.sidra.mobile.core.Report.offer(ctx, theme, theme.t("لم ينجح إصلاح زر الهوم", "Home Button Repair Failed"),
+                        res.message(theme.isArabic()), "Home repair: " + res.detail());
+                    return;
+                }
                 SidraGlassDialog.confirm(ctx, theme,
                     res.success()
                         ? theme.t("تم إصلاح زر الهوم بنجاح", "Home Button Verified")
@@ -322,7 +328,8 @@ public final class MaintenanceScreens {
                     res.success() ? "check_bold" : "house",
                     theme.t("حسنًا", "OK"),
                     () -> {},
-                    null, null, null));
+                    null, null, null);
+            });
         }, "sidra-mobile-fix-home").start();
     }
 
