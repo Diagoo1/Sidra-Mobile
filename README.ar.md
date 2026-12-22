@@ -54,7 +54,7 @@
 
 | النسخة | معرّف الحزمة | الحجم | الأنسب لـ |
 |---|---|---|---|
-| **سِدرة** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 ميجابايت | تثبيت التلفزيون بدون إنترنت (يتضمن `Sidra TV 0.17.11` الموقّع) |
+| **سِدرة** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 ميجابايت | تثبيت التلفزيون بدون إنترنت (يتضمن `Sidra TV 0.17.12` الموقّع) |
 | **سِدرة لايت** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.lite` | أقل من 1 ميجابايت | أخف نسخة للتحكم والإدارة (تنزّل التلفزيون عند الحاجة فقط) |
 
 - **التحديث من داخل التطبيق:** الإعدادات ← **تحديثات سِدرة للموبايل** يفحص مستودع `Diagoo1/Sidra-Mobile` ويختار الحزمة المطابقة لنسختك تلقائيًا.
@@ -72,7 +72,8 @@
 
 <p align="center"><a href="docs/screenshots/ar/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-ar.png" alt="شاهد كل الصور" height="58"></a></p>
 
-## الجديد حتى 0.1.7
+## الجديد حتى 0.1.8
+- **الإبلاغ عن مشكلة:** رسائل مفهومة وتقرير جاهز على GitHub.
 - **كل خواص التلفزيون:** التطبيقات والوضع الليلي والملفات الشخصية والروتين وغيرها من الهاتف.
 - **رسائل واضحة:** يظهر سبب تعذّر أي أمر، ويظهر «لا يرد» عند انقطاع الاتصال.
 - **القرآن والابتهالات:** أنشئ القوائم وعدّلها من الهاتف.

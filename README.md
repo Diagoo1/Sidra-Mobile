@@ -52,7 +52,7 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 | Edition | Package ID | Size | Best for |
 |---|---|---|---|
-| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.17.11`) |
+| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.17.12`) |
 | **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.lite` | < 1 MB | Ultra-light companion (downloads Sidra TV only if needed) |
 
 - **In-app updates:** Settings → **Sidra Mobile Updates** checks `Diagoo1/Sidra-Mobile` and downloads the matching edition (`Sidra-Mobile.apk` or `Sidra-Mobile-Lite.apk`).
@@ -70,7 +70,8 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.1.7
+## What's new up to 0.1.8
+- **Report a problem:** plain connection errors and a ready GitHub report.
 - **Every TV feature:** Apps, night mode, profiles, routines and more from the phone.
 - **Clear messages:** See why a command could not run, and when the TV stops answering.
 - **Quran and ibtihalat:** Create and edit playlists from the phone.
