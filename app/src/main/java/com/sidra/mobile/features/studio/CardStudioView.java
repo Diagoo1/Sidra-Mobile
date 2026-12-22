@@ -120,6 +120,8 @@ public final class CardStudioView extends LinearLayout {
     private Bitmap tvBackdrop;
 
     private String designRevision = "";
+    private JSONObject tvValues;          // what the television holds, so only what differs is sent
+    private org.json.JSONArray tvScenes;  // the depth scenes it really has
     private String liveClockAr = "٩:٤٣", liveClockEn = "9:43", liveAmPmAr = "ص", liveAmPmEn = "AM";
     private String liveGreetingAr = "صباح الخير", liveGreetingEn = "Good Morning";
     private String liveDateAr = "السبت، ١٩ ديسمبر – ١٠ رجب ١٤٤٨ هـ", liveDateEn = "Sat, 19 Dec – 10 Rajab 1448 AH";
@@ -699,9 +701,10 @@ public final class CardStudioView extends LinearLayout {
             if (r == null || r.optBoolean("offline") || r.optBoolean("locked")) return;
             designRevision = r.optString("revision", "");
             if (r.has("ar")) tvAr = r.optBoolean("ar", tvAr);
-            if (hasDraft) return;
             JSONObject vals = r.optJSONObject("values");
-            if (vals == null) return;
+            tvValues = vals;
+            tvScenes = r.optJSONArray("scenes");
+            if (hasDraft || vals == null) return;
             showPrayer = !"0".equals(vals.optString("show_prayer", "1"));
             showVerse = !"0".equals(vals.optString("show_verse", "1"));
             showAdhkar = !"0".equals(vals.optString("show_adhkar", "1"));
@@ -774,8 +777,9 @@ public final class CardStudioView extends LinearLayout {
             changes.put("depth_home_dy", String.valueOf(depthDy));
             // the switch itself: no scene chosen means the usual home
             if (!depthMode) changes.put("depth_home", "");
-            else changes.put("depth_home", depthSceneId);
+            else changes.put("depth_home", sceneOnTv(depthSceneId));
             changes.put(depthMode ? "studio_depth" : "studio_home", customStudio ? studioGrid.encode() : "");
+            keepOnlyChanged(changes);
 
             JSONObject body = new JSONObject();
             body.put("revision", designRevision);
@@ -811,6 +815,32 @@ public final class CardStudioView extends LinearLayout {
             saving = false;
             updateStatusChrome();
         }
+    }
+
+    /** the chosen scene if the television has it, the mix if it has any other, else none */
+    private String sceneOnTv(String id) {
+        if (tvScenes == null) return id;
+        for (int i = 0; i < tvScenes.length(); i++) {
+            JSONObject s = tvScenes.optJSONObject(i);
+            if (s != null && s.optString("id").equals(id)) return id;
+        }
+        if (tvScenes.length() > 0) return "mix";
+        app.toast(theme.t("لا توجد مشاهد عمق على التلفزيون — نزّلها منه أولًا", "The TV has no depth scenes yet — download one there first"));
+        return "";
+    }
+
+    /** an untouched setting is not sent: it cannot fail, and a freely placed layout is not flattened by accident */
+    private void keepOnlyChanged(JSONObject changes) {
+        if (tvValues == null) return;
+        java.util.List<String> same = new java.util.ArrayList<>();
+        for (java.util.Iterator<String> it = changes.keys(); it.hasNext(); ) {
+            String k = it.next(), v = changes.optString(k);
+            if (!tvValues.has(k)) continue;
+            String old = tvValues.optString(k);
+            if (k.startsWith("studio_") && !v.isEmpty() && !old.isEmpty()) old = TvLayoutEngine.StudioGrid.read(old).encode();
+            if (v.equals(old)) same.add(k);
+        }
+        for (String k : same) changes.remove(k);
     }
 
     /** The television forgets the scene when depth is off: the phone keeps the last one, so the switch brings it back. */
