@@ -52,7 +52,7 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 | Edition | Package ID | Size | Best for |
 |---|---|---|---|
-| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~34.5 MB | Offline TV installation (bundles signed `Sidra TV 0.17.3`) |
+| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.17.11`) |
 | **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.lite` | < 1 MB | Ultra-light companion (downloads Sidra TV only if needed) |
 
 - **In-app updates:** Settings → **Sidra Mobile Updates** checks `Diagoo1/Sidra-Mobile` and downloads the matching edition (`Sidra-Mobile.apk` or `Sidra-Mobile-Lite.apk`).
@@ -70,11 +70,11 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new in 0.1.0 (Beta)
-- First public beta release of **Sidra** (`com.sidra.mobile`) and **Sidra Lite** (`com.sidra.mobile.lite`), written in 100% pure Java Native Android + Native Canvas.
-- Full local-network management for **Sidra TV 0.17.3**: live 16:9 Card Studio, Floating Cards editor, TV Remote & Touchpad, Quran Library, Prayer & Adhkar, Scenes & Saver, Add-ons, and Device Care.
-- Native **About Developer** screen matching Sidra TV's visual design with frosted blue globe backdrop, pulsing heart animation, and direct contact/support links.
-- Built-in update checker targeting `Diagoo1/Sidra-Mobile` with automatic edition matching.
+## What's new up to 0.1.7
+- **Every TV feature:** Apps, night mode, profiles, routines and more from the phone.
+- **Clear messages:** See why a command could not run, and when the TV stops answering.
+- **Quran and ibtihalat:** Create and edit playlists from the phone.
+- **In-app updates:** Updates download and install without opening a browser.
 
 **[Every release's notes →](CHANGELOG.md)**
 
