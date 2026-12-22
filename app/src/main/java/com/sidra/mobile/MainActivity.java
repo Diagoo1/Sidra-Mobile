@@ -150,7 +150,7 @@ public final class MainActivity extends Activity implements AppController {
         View dockScrim = new View(this);
         dockScrim.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x000C252C, 0xCC0C252C, 0xF50C252C, 0xFF0C252C}
+            new int[]{0x0008191E, 0xCC08191E, 0xF508191E, 0xFF08191E}
         ));
         rootBg.addView(dockScrim, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, SidraTokens.dp(this, 134), Gravity.BOTTOM));
@@ -180,7 +180,7 @@ public final class MainActivity extends Activity implements AppController {
         GlassBlur.behindModals(shellColumn, dockScrim, dockSlot, fullOverlay);
         if (GlassBlur.supported(this)) dockScrim.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x000C252C, 0x330C252C, 0x800C252C, 0xB00C252C}));
+            new int[]{0x0008191E, 0x3308191E, 0x8008191E, 0xB008191E}));
         rebuildChrome();
 
         // Start on Onboarding welcome screen, or seamlessly restore connected state across font-scale/density changes!
@@ -220,7 +220,7 @@ public final class MainActivity extends Activity implements AppController {
         top.setGravity(Gravity.CENTER_VERTICAL);
         int hp = SidraTokens.dp(this, 16), vp = SidraTokens.dp(this, 12);
         top.setPaddingRelative(hp, vp, hp, vp);
-        top.setBackgroundColor(0x660C252C);
+        top.setBackgroundColor(0x9408191E);
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.HORIZONTAL);
@@ -455,7 +455,7 @@ public final class MainActivity extends Activity implements AppController {
         fullOverlay.addView(about, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         fullOverlay.setVisibility(View.VISIBLE);
-        fullOverlay.setBackgroundColor(0xFF0C252C);
+        fullOverlay.setBackgroundColor(0xFF020612);
         SidraMotion.fadeIn(about, theme);
     }
 

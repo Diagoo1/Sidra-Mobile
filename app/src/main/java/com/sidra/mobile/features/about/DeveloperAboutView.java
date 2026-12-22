@@ -84,7 +84,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
         boolean ar = theme.isArabic();
         setLayoutDirection(ar ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
-        setBackgroundColor(0xFF113139);
+        setBackgroundColor(0xFF08191E);
 
         globeView = new GlobeBackdropView(ctx, app.prefs().isReduceMotion());
         addView(globeView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -489,7 +489,7 @@ public final class DeveloperAboutView extends FrameLayout {
 
             // 1. Deep space gradient
             p.setShader(new RadialGradient(w * 0.72f, h * 0.52f, Math.max(w, h) * 0.95f,
-                new int[]{0xFF245F65, 0xFF15414A, 0xFF0D2A32}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0xFF184347, 0xFF0D2B31, 0xFF08191E}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             p.setShader(null);
 
@@ -522,7 +522,7 @@ public final class DeveloperAboutView extends FrameLayout {
             c.clipPath(clip);
 
             p.setShader(new RadialGradient(cx - radius * 0.25f, cy - radius * 0.22f, radius * 1.25f,
-                new int[]{0xFF2F8285, 0xFF1C555C, 0xFF12383F, 0xFF0D2A32},
+                new int[]{0xFF236266, 0xFF143F46, 0xFF0D2A31, 0xFF08191E},
                 new float[]{0f, 0.42f, 0.78f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, radius, p);
             p.setShader(null);
@@ -701,7 +701,7 @@ public final class DeveloperAboutView extends FrameLayout {
             // 2. Sidra dark glass tint (lighter when blurred so frost shines through)
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(null);
-            paint.setColor(blurOn ? 0x52123A42 : 0x7A123A42);
+            paint.setColor(blurOn ? 0x520E2C33 : 0x7A0E2C33);
             canvas.drawRect(rect, paint);
 
             // 3. Soft upper specular sheen

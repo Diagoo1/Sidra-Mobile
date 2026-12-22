@@ -154,7 +154,7 @@ public final class SidraGlassDrawable extends Drawable {
             case DOCK:
                 // Deep serene obsidian-teal floating capsule
                 basePaint.setShader(new LinearGradient(0, t, 0, b,
-                    blend(overBlur ? 0x52102A30 : 0xBA0C2A31, accent, 0.02f), overBlur ? 0x7A061318 : 0xD2082027, Shader.TileMode.CLAMP));
+                    blend(overBlur ? 0x52102A30 : 0xBA041015, accent, 0.02f), overBlur ? 0x7A061318 : 0xD202080B, Shader.TileMode.CLAMP));
                 rimPaint.setShader(calmRim(l, t, r, b, 0x52FFFFFF, 0x16FFFFFF, 0x2EFFFFFF));
                 break;
 
@@ -169,29 +169,29 @@ public final class SidraGlassDrawable extends Drawable {
             case MODAL:
                 // High-clarity smoked optical modal glass
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0xEC14404A, accent, 0.04f), 0xF60E2C34, Shader.TileMode.CLAMP));
+                    blend(0xE6081C22, accent, 0.04f), 0xF4030D12, Shader.TileMode.CLAMP));
                 rimPaint.setShader(calmRim(l, t, r, b, 0x5EFFFFFF, 0x18FFFFFF, 0x34FFFFFF));
                 break;
 
             case ELEVATED:
                 // Serene architectural hero glass (no milky white glare bar!)
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x24D6FAF6, accent, 0.05f), 0x0ED6FAF6, Shader.TileMode.CLAMP));
-                rimPaint.setShader(calmRim(l, t, r, b, 0x7AFFFFFF, 0x26FFFFFF, 0x46FFFFFF));
+                    blend(0x3414414A, accent, 0.05f), 0x34071B22, Shader.TileMode.CLAMP));
+                rimPaint.setShader(calmRim(l, t, r, b, 0x60FFFFFF, 0x1CFFFFFF, 0x34FFFFFF));
                 break;
 
             case INTERACTIVE:
                 // Primary CTA matching approved V10 visual reference:
                 // calm translucent teal crystal + soft localized top-left light bloom
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x4A8FE3DC, accent, 0.12f), blend(0x2A6CC7C2, accent, 0.05f), Shader.TileMode.CLAMP));
+                    blend(0x3C1F626C, accent, 0.12f), blend(0x280D2E35, accent, 0.05f), Shader.TileMode.CLAMP));
                 if (!lowSpec) {
                     hasBloom = true;
                     bloomPaint.setShader(new RadialGradient(
                         l + w * 0.22f, t + h * 0.30f, Math.max(w * 0.44f, h * 1.15f),
                         blend(0x267AD0CC, accent, 0.18f), 0x001B545D, Shader.TileMode.CLAMP));
                 }
-                rimPaint.setShader(calmRim(l, t, r, b, 0xB4FFFFFF, SidraTheme.withAlpha(accent, 0.34f), 0x66FFFFFF));
+                rimPaint.setShader(calmRim(l, t, r, b, 0x96FFFFFF, SidraTheme.withAlpha(accent, 0.30f), 0x46FFFFFF));
                 break;
 
             case DESTRUCTIVE:
@@ -203,8 +203,8 @@ public final class SidraGlassDrawable extends Drawable {
             case ICON_BADGE:
                 // Quiet recessed dark-crystal icon tile
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    blend(0x2CFFFFFF, accent, 0.07f), 0x12D6FAF6, Shader.TileMode.CLAMP));
-                rimPaint.setShader(calmRim(l, t, r, b, 0x60FFFFFF, 0x22FFFFFF, 0x38FFFFFF));
+                    blend(0x22FFFFFF, accent, 0.07f), 0x120A2228, Shader.TileMode.CLAMP));
+                rimPaint.setShader(calmRim(l, t, r, b, 0x48FFFFFF, 0x18FFFFFF, 0x2AFFFFFF));
                 break;
 
             case TRACK:
@@ -217,13 +217,13 @@ public final class SidraGlassDrawable extends Drawable {
             default:
                 // Ultra-calm transparent glass card/secondary button (zero heavy silver wash!)
                 basePaint.setShader(new LinearGradient(l, t, r, b,
-                    selected ? blend(0x3CBFF3EE, accent, 0.14f) : blend(0x22D6FAF6, accent, 0.03f),
-                    selected ? blend(0x22BFF3EE, accent, 0.06f) : 0x0CD6FAF6,
+                    selected ? blend(0x341D5761, accent, 0.14f) : blend(0x2016444D, accent, 0.03f),
+                    selected ? blend(0x240C2930, accent, 0.06f) : 0x24061A20,
                     Shader.TileMode.CLAMP));
                 rimPaint.setShader(calmRim(l, t, r, b,
-                    selected ? 0xA0FFFFFF : 0x74FFFFFF,
-                    selected ? SidraTheme.withAlpha(accent, 0.28f) : 0x24FFFFFF,
-                    selected ? 0x5CFFFFFF : 0x44FFFFFF));
+                    selected ? 0x86FFFFFF : 0x52FFFFFF,
+                    selected ? SidraTheme.withAlpha(accent, 0.28f) : 0x1AFFFFFF,
+                    selected ? 0x46FFFFFF : 0x2CFFFFFF));
                 break;
         }
     }

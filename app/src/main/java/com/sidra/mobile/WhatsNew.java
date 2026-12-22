@@ -19,13 +19,13 @@ final class WhatsNew {
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
             "• أيقونات جديدة في التطبيق كله (Hugeicons).\n"
-          + "• درجة تركوازي أفتح وزجاج أوضح، بدون شريط اللمعة فوق الأزرار.\n"
+          + "• زجاج أوضح بدون شريط اللمعة فوق الأزرار.\n"
           + "• صفحة «عن المطوّر» بهوية سِدرة.\n"
-          + "• تنزيل التحديث في لوحة واحدة بشريط تقدّم، بدون وميض.",
+          + "• نافذة تحديث بشريط تقدّم، بدون وميض.",
             "• New icons across the app (Hugeicons).\n"
-          + "• A lighter teal and clearer glass, without the gleam line on buttons.\n"
+          + "• Clearer glass, without the gleam line on buttons.\n"
           + "• The developer page now wears Sidra colours.\n"
-          + "• Updates download in one sheet with a progress bar, without flicker.");
+          + "• An update window with a progress bar, without flicker.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();
