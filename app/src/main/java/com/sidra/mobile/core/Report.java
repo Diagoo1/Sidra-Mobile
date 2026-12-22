@@ -10,12 +10,35 @@ import android.os.Build;
 
 import com.sidra.mobile.BuildConfig;
 import android.widget.Toast;
+import android.app.Activity;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import com.sidra.mobile.designsystem.buttons.SidraGlassButton;
+import com.sidra.mobile.designsystem.dialogs.SidraBottomSheet;
+import com.sidra.mobile.designsystem.glass.SidraGlassDrawable;
+import com.sidra.mobile.designsystem.tokens.SidraTokens;
+import com.sidra.mobile.features.about.DeveloperAboutView;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.Proxy;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import com.sidra.mobile.designsystem.dialogs.SidraGlassDialog;
 import com.sidra.mobile.designsystem.theme.SidraTheme;
 
 /**
- * Problem reports. Nothing is sent by itself: the person reads the text, and GitHub opens with it filled in under their own
- * account. No token lives in the app, and addresses are masked because an issue is public.
+ * Problem reports. Nothing is sent by itself: the person reads the text and picks WhatsApp, copy or a GitHub issue. No token
+ * lives in the app. A private message carries the home addresses; a public issue has them masked.
  */
 public final class Report {
     private Report() { }
@@ -31,7 +54,7 @@ public final class Report {
 
     /** remembers the last few failures, newest first */
     public static void note(Context c, String where, String what) {
-        String line = where + ": " + mask(what).replace('\n', ' ');
+        String line = where + ": " + String.valueOf(what).replace('\n', ' ');
         if (line.length() > 200) line = line.substring(0, 200);
         String[] old = store(c).getString("log", "").split("\n");
         StringBuilder s = new StringBuilder(line);
@@ -72,14 +95,54 @@ public final class Report {
         return raw;
     }
 
-    private static String text(Context c, String problem) {
+    /** the TV the person was trying to reach, so the report can test it */
+    public static void target(Context c, String ip) { if (ip != null && !ip.isEmpty()) store(c).edit().putString("tv", ip).apply(); }
+
+    /** what only this phone can tell: its own network and whether the TV's two doors answer. Runs off the main thread */
+    private static String network(Context c) {
+        StringBuilder s = new StringBuilder();
+        String tv = store(c).getString("tv", "");
+        ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        s.append("- Phone network: ").append(caps == null ? "none"
+            : (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" : caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "mobile data" : "other")
+              + (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ? " + VPN" : "")).append('\n');
+        List<String> mine = new ArrayList<>();
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
+                for (InetAddress a : Collections.list(n.getInetAddresses()))
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) mine.add(a.getHostAddress());
+        } catch (Exception ignored) { }
+        s.append("- Phone IP: ").append(mine.isEmpty() ? "none" : String.join(", ", mine)).append('\n');
+        if (tv.isEmpty()) return s.append("- TV IP: not chosen yet\n").toString();
+        boolean same = false;
+        int dot = tv.lastIndexOf('.');
+        for (String ip : mine) if (dot > 0 && ip.startsWith(tv.substring(0, dot + 1))) same = true;
+        s.append("- TV IP: ").append(tv).append('\n');
+        s.append("- Same network (first 3 numbers): ").append(same ? "yes" : "NO").append('\n');
+        s.append("- Sidra on TV (8765): ").append(door(tv, 8765)).append('\n');
+        s.append("- TV debugging (5555): ").append(door(tv, 5555)).append('\n');
+        return s.toString();
+    }
+
+    private static String door(String ip, int port) {
+        try (Socket s = new Socket(Proxy.NO_PROXY)) {
+            s.connect(new InetSocketAddress(ip, port), 2500);
+            return "open";
+        } catch (Exception e) {
+            String m = String.valueOf(e.getMessage());
+            return m.contains("REFUSED") || m.contains("refused") ? "refused" : m.contains("UNREACH") || m.contains("No route") ? "no route to the TV"
+                : e instanceof java.net.SocketTimeoutException ? "no answer" : e.getClass().getSimpleName();
+        }
+    }
+
+    private static String text(Context c, String problem, String network) {
         String log = store(c).getString("log", "");
-        return "**What happened / ماذا حدث؟**\n\n\n"
-            + "---\n"
-            + "- Sidra Mobile " + BuildConfig.VERSION_NAME + (BuildConfig.IS_FULL_EDITION ? "" : " Lite") + "\n"
+        return "Sidra Mobile " + BuildConfig.VERSION_NAME + (BuildConfig.IS_FULL_EDITION ? "" : " Lite") + "\n"
             + "- " + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + "\n"
-            + (problem == null || problem.isEmpty() ? "" : "- " + mask(problem).replace('\n', ' ') + "\n")
-            + (log.isEmpty() ? "" : "\nRecent errors:\n```\n" + log + "\n```\n");
+            + (problem == null || problem.isEmpty() ? "" : "- Problem: " + problem.replace('\n', ' ') + "\n")
+            + network
+            + (log.isEmpty() ? "" : "\nRecent errors:\n" + log + "\n");
     }
 
     /** a failure the person can report: the report button is an ordinary one, and «حسنًا» only closes */
@@ -89,19 +152,77 @@ public final class Report {
             null, null, theme.t("حسنًا", "OK"));
     }
 
-    /** shows what the report holds, then opens GitHub with it filled in */
+    /** tests the network first, then shows the whole report with the ways to send it */
     public static void show(Context c, SidraTheme theme, String problem) {
-        String body = text(c, problem);
-        String url = NEW_ISSUE + "?title=" + Uri.encode("Problem in " + BuildConfig.VERSION_NAME) + "&body=" + Uri.encode(body);
-        SidraGlassDialog.confirm(c, theme, "globe",
-            theme.t("الإبلاغ عن مشكلة", "Report a problem"),
-            theme.t("سيفتح GitHub بهذا التقرير، وتحتاج إلى حساب فيه لإرساله. التقرير علني، ويُنسخ أيضًا لترسله بأي طريقة أخرى.\n\n",
-                    "GitHub opens with this report; you need an account there to send it. Reports are public. It is also copied, to send another way.\n\n") + body,
-            theme.t("فتح GitHub", "Open GitHub"), () -> {
-                ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Sidra report", body));
-                try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                catch (RuntimeException e) { Toast.makeText(c, theme.t("لا يوجد متصفح؛ نُسخ التقرير", "No browser; the report was copied"), Toast.LENGTH_LONG).show(); }
-            },
-            null, null, theme.t("إغلاق", "Close"));
+        Toast.makeText(c, theme.t("جارٍ فحص الاتصال لتجهيز التقرير...", "Checking the connection for the report..."), Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String report = text(c, problem, network(c));
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!(c instanceof Activity) || !((Activity) c).isFinishing()) sheet(c, theme, report);
+            });
+        }, "sidra-report").start();
+    }
+
+    private static void sheet(Context c, SidraTheme theme, String report) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        EditText said = new EditText(c);
+        said.setHint(theme.t("اكتب ماذا حدث (اختياري)", "What happened? (optional)"));
+        said.setTextColor(SidraTokens.INK);
+        said.setHintTextColor(SidraTokens.INK_2);
+        said.setTextSize(15f);
+        said.setTypeface(theme.regular());
+        int pad = SidraTokens.dp(c, 12);
+        said.setPadding(pad, pad, pad, pad);
+        said.setBackground(new SidraGlassDrawable(c, SidraGlassDrawable.Tier.SURFACE, theme.accent(), 14));
+        add(c, box, said);
+
+        button(c, theme, box, theme.t("إرسال للمطوّر على واتساب", "Send to the developer on WhatsApp"), true,
+            v -> open(c, theme, "https://wa.me/" + DeveloperAboutView.WHATSAPP + "?text=" + Uri.encode(whole(said, report)), whole(said, report)));
+        button(c, theme, box, theme.t("نسخ التقرير", "Copy the report"), false, v -> {
+            copy(c, whole(said, report));
+            Toast.makeText(c, theme.t("نُسخ التقرير", "Report copied"), Toast.LENGTH_SHORT).show();
+        });
+        // an issue is public, so addresses are masked there
+        button(c, theme, box, theme.t("فتح بلاغ على GitHub (يحتاج حسابًا)", "Open a GitHub issue (needs an account)"), false,
+            v -> open(c, theme, NEW_ISSUE + "?title=" + Uri.encode("Problem in " + BuildConfig.VERSION_NAME) + "&body=" + Uri.encode(mask(whole(said, report))), mask(whole(said, report))));
+
+        TextView preview = new TextView(c);
+        preview.setText(report);
+        preview.setTextColor(SidraTokens.INK_2);
+        preview.setTextSize(12f);
+        preview.setTextDirection(View.TEXT_DIRECTION_LTR);
+        preview.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        preview.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        add(c, box, preview);
+        SidraBottomSheet.show(c, theme, theme.t("الإبلاغ عن مشكلة", "Report a problem"), box);
+    }
+
+    private static String whole(EditText said, String report) {
+        String words = said.getText().toString().trim();
+        return (words.isEmpty() ? "" : words + "\n\n") + report;
+    }
+
+    private static void add(Context c, LinearLayout box, View v) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = SidraTokens.dp(c, 10);
+        box.addView(v, lp);
+    }
+
+    private static void button(Context c, SidraTheme theme, LinearLayout box, String label, boolean primary, View.OnClickListener on) {
+        SidraGlassButton b = new SidraGlassButton(c, theme, label, null, primary);
+        b.setOnClickListener(on);
+        add(c, box, b);
+    }
+
+    private static void copy(Context c, String text) {
+        ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Sidra report", text));
+    }
+
+    /** the report is copied too, in case the page opens without it */
+    private static void open(Context c, SidraTheme theme, String url, String text) {
+        copy(c, text);
+        try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (RuntimeException e) { Toast.makeText(c, theme.t("تعذّر الفتح؛ نُسخ التقرير", "Could not open; the report was copied"), Toast.LENGTH_LONG).show(); }
     }
 }

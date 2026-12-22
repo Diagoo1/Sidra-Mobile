@@ -307,6 +307,7 @@ public final class MaintenanceScreens {
             app.toast(theme.t("اتصل بالتلفزيون أولًا", "Connect to TV first"));
             return;
         }
+        com.sidra.mobile.core.Report.target(ctx, ip);
         app.toast(theme.t("جارٍ إصلاح واختبار زر الهوم عبر ADB — وافق على شاشة التلفزيون إن طُلب", "Repairing & verifying Home via ADB — approve TV prompt if shown"));
         new Thread(() -> {
             TvInstaller.ActivationResult res;

@@ -478,6 +478,7 @@ public final class OnboardingView extends LinearLayout {
 
     private void connectToIp(String ip) {
         pendingIp = ip;
+        com.sidra.mobile.core.Report.target(getContext(), ip);
         app.toast(theme.t("جارٍ الاتصال بـ ", "Connecting to ") + ip + "...");
         app.api().probe(ip, r -> {
             if (r == null || r.optBoolean("offline")) {
@@ -658,6 +659,7 @@ public final class OnboardingView extends LinearLayout {
                             showPinStep(ip);
                         }
                     } else {
+                        com.sidra.mobile.core.Report.target(ctx, ip);
                         com.sidra.mobile.core.Report.note(ctx, "install", finalErr);
                         showManualIpStep();
                         String why = com.sidra.mobile.core.Report.explain(finalErr, theme.isArabic());
@@ -679,6 +681,7 @@ public final class OnboardingView extends LinearLayout {
     }
 
     private void startRepairHome(String ip, String title, String stableId) {
+        com.sidra.mobile.core.Report.target(getContext(), ip);
         stopJobs();
         body.removeAllViews();
         Context ctx = getContext();

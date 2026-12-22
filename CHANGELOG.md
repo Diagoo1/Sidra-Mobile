@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.1.9
+- The report checks the network itself: phone and TV addresses, and whether the TV answers.
+- Send it to the developer on WhatsApp with no account, copy it, or open a GitHub issue.
+- An optional box to say what happened.
+
 ## 0.1.8
 - Plain messages when the phone cannot reach the TV, instead of technical text.
 - "Report a problem" when connecting, installing or repairing the Home button fails, and in Settings.
