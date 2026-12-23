@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.2.0
+- **A separate install.** The signing key changed, so 0.1.10 and older cannot update to it. Install it, pair the TV again, then remove the old one.
+- Comes with Sidra TV 0.18.0.
+
 ## 0.1.10
 - New icons across the app (Hugeicons).
 - Clearer glass, without the gleam line on buttons.

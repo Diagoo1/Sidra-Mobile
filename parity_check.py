@@ -1,7 +1,7 @@
 import json, sys, os, glob
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-TV_SRC = r"D:\TV\mobile-tv-preview\app\src\main\java\com\sidra\tv"
+TV_SRC = r"D:\TV\tv\app\src\main\java\com\sidra\tv"
 MOB_SRC = os.path.join(BASE, "app", "src", "main")
 
 def load_corpus(root, exts):

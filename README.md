@@ -52,8 +52,8 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 | Edition | Package ID | Size | Best for |
 |---|---|---|---|
-| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.17.12`) |
-| **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.lite` | < 1 MB | Ultra-light companion (downloads Sidra TV only if needed) |
+| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile.app` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.18.0`) |
+| **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.app.lite` | < 1 MB | Ultra-light companion (downloads Sidra TV only if needed) |
 
 - **In-app updates:** Settings → **Sidra Mobile Updates** checks `Diagoo1/Sidra-Mobile` and downloads the matching edition (`Sidra-Mobile.apk` or `Sidra-Mobile-Lite.apk`).
 - **Obtainium:** Click the Obtainium button above to track releases automatically.
@@ -70,7 +70,8 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.1.10
+## What's new up to 0.2.0
+- **A separate install:** 0.1.10 and older cannot update to it. Install it, pair again, then remove the old one.
 - **A fresh look:** new icons, clearer glass, and an update window with a progress bar.
 - **A complete report:** it checks the network itself, and can be sent on WhatsApp with no account.
 - **Report a problem:** plain connection errors and a ready GitHub report.

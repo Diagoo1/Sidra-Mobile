@@ -36,15 +36,15 @@ android {
  }
 
  defaultConfig {
-  applicationId "com.sidra.mobile"
+  applicationId "com.sidra.mobile.app"
   minSdk 28
   targetSdk 34
-  versionCode 31
-  versionName "0.1.10"
-  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.17.12/Sidra.apk\""
-  buildConfigField "String", "TV_EXPECTED_SHA256", "\"e7863c23ee59e2c2cfe89ed144bd54310b040da37e9ccfcd5c8de6005edf1fd0\""
-  buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"db11eec7b61c4cc4cf43c34f24416388a6f3f5297e246ec8bbdb8e2c69a71f70\""
-  buildConfigField "int", "TV_MIN_VERSION_CODE", "1712"
+  versionCode 32
+  versionName "0.2.0"
+  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.18.0/Sidra.apk\""
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"b8a52dfc08ecca7b03306b7c3fce03bc1101c2a31487b798b48ef4604500989d\""
+  buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"c23d2b546de97b28826e23d2736a0bc54e64208a1226439b8caec2a70c13cb45\""
+  buildConfigField "int", "TV_MIN_VERSION_CODE", "1800"
   buildConfigField "boolean", "IS_PRODUCTION_SIGNED", hasProdSigning ? "true" : "false"
  }
 
@@ -52,13 +52,13 @@ android {
  productFlavors {
   full {
    dimension "edition"
-   applicationId "com.sidra.mobile"
+   applicationId "com.sidra.mobile.app"
    buildConfigField "boolean", "IS_FULL_EDITION", "true"
    buildConfigField "String", "EDITION_BADGE", "\"\""
   }
   lite {
    dimension "edition"
-   applicationId "com.sidra.mobile.lite"
+   applicationId "com.sidra.mobile.app.lite"
    buildConfigField "boolean", "IS_FULL_EDITION", "false"
    buildConfigField "String", "EDITION_BADGE", "\"LITE\""
   }

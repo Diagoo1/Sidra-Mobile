@@ -7,8 +7,8 @@ JAVA_FULL = os.path.join(BASE, "app/src/full/java/com/sidra/mobile")
 ASSETS_MAIN = os.path.join(BASE, "app/src/main/assets")
 ASSETS_FULL = os.path.join(BASE, "app/src/full/assets")
 RES = os.path.join(BASE, "app/src/main/res")
-TV_DIR = r"D:\TV\mobile-tv-preview\app\src\main\java\com\sidra\tv"
-BUILD_TOOLS = r"D:\TV\android-sdk\build-tools\34.0.0"
+TV_DIR = r"D:\TV\tv\app\src\main\java\com\sidra\tv"
+BUILD_TOOLS = r"D:\TV\tools\android-sdk\build-tools\34.0.0"
 
 static_pass, static_fail = 0, []
 unit_pass, unit_fail = 0, []

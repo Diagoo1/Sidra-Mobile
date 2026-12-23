@@ -128,9 +128,9 @@ public final class TvInstaller implements Closeable {
         }
     }
 
-    private static final String PKG = "com.sidra.tv";
-    private static final String MAIN_ACT = "com.sidra.tv/.MainActivity";
-    private static final String SERVICE = "com.sidra.tv/com.sidra.tv.RemoteAccess";
+    private static final String PKG = "com.sidra.tv.app";
+    private static final String MAIN_ACT = PKG + "/com.sidra.tv.MainActivity";
+    private static final String SERVICE = PKG + "/com.sidra.tv.RemoteAccess";
     private static final String HOME_QUERY = " -a android.intent.action.MAIN -c android.intent.category.HOME";
     private static final Pattern KEEP_HOME = Pattern.compile(
         "^(android|com\\.sidra\\..*|com\\.cvte\\..*|.*settings.*|.*fallback.*|com\\.android\\.systemui|.*packageinstaller.*|.*permissioncontroller.*)$",
@@ -280,7 +280,7 @@ public final class TvInstaller implements Closeable {
             "pm grant " + PKG + " android.permission.POST_NOTIFICATIONS",
             "dumpsys deviceidle whitelist +" + PKG,
             "pm grant " + PKG + " android.permission.WRITE_SECURE_SETTINGS",
-            "cmd notification allow_listener " + PKG + "/" + PKG + ".Keeper"
+            "cmd notification allow_listener " + PKG + "/com.sidra.tv.Keeper"
         };
         for (String c : cmds) {
             try { shell(c); } catch (Exception ignored) {}
@@ -340,7 +340,7 @@ public final class TvInstaller implements Closeable {
     private String testHomeKey() throws Exception {
         // If already on Sidra MainActivity, step into Android Settings first so KEYCODE_HOME is a real test.
         String before = topComponent();
-        if (before.contains(PKG + "/.MainActivity") || before.contains(PKG + "/" + PKG + ".MainActivity")) {
+        if (before.contains(PKG + "/com.sidra.tv.MainActivity") || before.contains(PKG + "/" + PKG + ".MainActivity")) {
             try { shell("am start -a android.settings.SETTINGS"); Thread.sleep(600L); } catch (Exception ignored) {}
         }
         shell("input keyevent KEYCODE_HOME");
@@ -349,7 +349,7 @@ public final class TvInstaller implements Closeable {
             try { Thread.sleep(450L); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
             String act = topComponent();
             if (!act.isEmpty()) lastSeen = act;
-            if (act.contains(PKG + "/.MainActivity") || act.contains(PKG + "/" + PKG + ".MainActivity")) {
+            if (act.contains(PKG + "/com.sidra.tv.MainActivity") || act.contains(PKG + "/" + PKG + ".MainActivity")) {
                 return act;
             }
             if (i >= 2 && !act.isEmpty() && !act.contains(PKG + "/")) {
@@ -496,7 +496,7 @@ public final class TvInstaller implements Closeable {
         grantPermissionsAndService();
         ActivationResult homeRes = activateHomeAndVerify();
         // Always open Sidra TV with pairing prompt so the user can connect immediately.
-        String launched = shell("am start -W -n " + PKG + "/.MainActivity --ez sidra_pair true");
+        String launched = shell("am start -W -n " + PKG + "/com.sidra.tv.MainActivity --ez sidra_pair true");
         if (!launched.contains("Status: ok")) throw new IOException("launch failed");
         if (progress != null) progress.update(5, 100);
         return homeRes;

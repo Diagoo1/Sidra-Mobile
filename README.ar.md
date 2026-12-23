@@ -54,8 +54,8 @@
 
 | النسخة | معرّف الحزمة | الحجم | الأنسب لـ |
 |---|---|---|---|
-| **سِدرة** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile` | ~37 ميجابايت | تثبيت التلفزيون بدون إنترنت (يتضمن `Sidra TV 0.17.12` الموقّع) |
-| **سِدرة لايت** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.lite` | أقل من 1 ميجابايت | أخف نسخة للتحكم والإدارة (تنزّل التلفزيون عند الحاجة فقط) |
+| **سِدرة** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile.app` | ~37 ميجابايت | تثبيت التلفزيون بدون إنترنت (يتضمن `Sidra TV 0.18.0` الموقّع) |
+| **سِدرة لايت** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.app.lite` | أقل من 1 ميجابايت | أخف نسخة للتحكم والإدارة (تنزّل التلفزيون عند الحاجة فقط) |
 
 - **التحديث من داخل التطبيق:** الإعدادات ← **تحديثات سِدرة للموبايل** يفحص مستودع `Diagoo1/Sidra-Mobile` ويختار الحزمة المطابقة لنسختك تلقائيًا.
 - **Obtainium:** اضغط زر Obtainium أعلاه لمتابعة التحديثات تلقائيًا.
@@ -72,7 +72,8 @@
 
 <p align="center"><a href="docs/screenshots/ar/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-ar.png" alt="شاهد كل الصور" height="58"></a></p>
 
-## الجديد حتى 0.1.10
+## الجديد حتى 0.2.0
+- **تثبيت مستقل:** النسخة 0.1.10 وما قبلها لا تتحدّث إليه. ثبّته، واربط التلفزيون من جديد، ثم احذف القديمة.
 - **شكل أجمل:** أيقونات جديدة، وزجاج أوضح، ونافذة تحديث بشريط تقدّم.
 - **تقرير كامل:** يفحص الشبكة بنفسه، ويُرسل على واتساب دون حساب.
 - **الإبلاغ عن مشكلة:** رسائل مفهومة وتقرير جاهز على GitHub.

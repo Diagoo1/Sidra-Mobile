@@ -12,7 +12,7 @@ import java.security.MessageDigest;
 /**
  * Security-hardened APK verifier for SIDRA TV packages:
  * 1. File SHA-256 digest match (constant-time comparison).
- * 2. Package identity strictly equals "com.sidra.tv".
+ * 2. Package identity strictly equals "com.sidra.tv.app".
  * 3. Version compatibility >= minVersionCode AND prevents silent downgrade vs installedTvVersionCode.
  * 4. Signing certificate SHA-256 fingerprint pinned against trustedCertSha256 (constant-time).
  */
@@ -90,7 +90,7 @@ public final class TvPackageVerifier {
             // 2. Parse APK archive & inspect package ID + version + signing certificates
             PackageManager pm = ctx.getPackageManager();
             PackageInfo pi = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
-            if (pi == null || !"com.sidra.tv".equals(pi.packageName)) {
+            if (pi == null || !"com.sidra.tv.app".equals(pi.packageName)) {
                 return VerificationResult.fail("هوية الحزمة لا تطابق سِدرة TV", "Package ID does not match com.sidra.tv");
             }
 
