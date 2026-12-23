@@ -57,6 +57,7 @@
 | **سِدرة** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile.app` | ~37 ميجابايت | تثبيت التلفزيون بدون إنترنت (يتضمن `Sidra TV 0.18.0` الموقّع) |
 | **سِدرة لايت** ([تحميل APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.app.lite` | أقل من 1 ميجابايت | أخف نسخة للتحكم والإدارة (تنزّل التلفزيون عند الحاجة فقط) |
 
+- **كود Downloader للنسخة الكاملة:** **`4149828`**، أو افتح [aftv.news/4149828](https://aftv.news/4149828) في متصفح الهاتف.
 - **التحديث من داخل التطبيق:** الإعدادات ← **تحديثات سِدرة للموبايل** يفحص مستودع `Diagoo1/Sidra-Mobile` ويختار الحزمة المطابقة لنسختك تلقائيًا.
 - **Obtainium:** اضغط زر Obtainium أعلاه لمتابعة التحديثات تلقائيًا.
 - **تطبيق التلفزيون المرافق:** [سِدرة TV على GitHub](https://github.com/Diagoo1/Sidra-TV) · [الموقع الرسمي لسِدرة TV](https://diagoo1.github.io/Sidra-TV/)

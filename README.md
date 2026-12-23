@@ -55,6 +55,7 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 | **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile.app` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.18.0`) |
 | **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.app.lite` | < 1 MB | Ultra-light companion (downloads Sidra TV only if needed) |
 
+- **Downloader code, full edition:** **`4149828`**, or open [aftv.news/4149828](https://aftv.news/4149828) in the phone's browser.
 - **In-app updates:** Settings → **Sidra Mobile Updates** checks `Diagoo1/Sidra-Mobile` and downloads the matching edition (`Sidra-Mobile.apk` or `Sidra-Mobile-Lite.apk`).
 - **Obtainium:** Click the Obtainium button above to track releases automatically.
 - **Companion TV app:** [Sidra TV](https://github.com/Diagoo1/Sidra-TV) · [Sidra TV Website](https://diagoo1.github.io/Sidra-TV/)
