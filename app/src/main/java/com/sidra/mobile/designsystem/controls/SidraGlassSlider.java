@@ -13,6 +13,11 @@ public final class SidraGlassSlider extends LinearLayout {
     public interface OnChange { void onChange(int value); }
 
     public SidraGlassSlider(Context ctx, SidraTheme theme, String title, int val, int min, int max, int step, String unit, OnChange listener) {
+        this(ctx, theme, title, val, min, max, step, v -> fmt(v, min, unit), listener);
+    }
+
+    /** the value written the way the caller says, such as tenths of a degree */
+    public SidraGlassSlider(Context ctx, SidraTheme theme, String title, int val, int min, int max, int step, java.util.function.IntFunction<String> show, OnChange listener) {
         super(ctx);
         setOrientation(VERTICAL);
         int hPad = SidraTokens.dp(ctx, 16);
@@ -31,7 +36,7 @@ public final class SidraGlassSlider extends LinearLayout {
         head.addView(tvTitle, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tvVal = new TextView(ctx);
-        tvVal.setText(fmt(val, min, unit));
+        tvVal.setText(show.apply(val));
         tvVal.setTextColor(theme.accent());
         tvVal.setTextSize(13.5f);
         tvVal.setTypeface(theme.bold());
@@ -49,7 +54,7 @@ public final class SidraGlassSlider extends LinearLayout {
         sb.setProgressBackgroundTintList(ColorStateList.valueOf(0x28FFFFFF));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                tvVal.setText(fmt(min + p * step, min, unit));
+                tvVal.setText(show.apply(min + p * step));
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {

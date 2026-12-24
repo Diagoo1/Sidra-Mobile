@@ -85,6 +85,18 @@ public final class PrayerScreen {
                 labelFor(mOpts, curMethod), theme.t("تغيير", "Select"),
                 v -> openOptionSheet(ctx, app, theme.t("طريقة حساب المواقيت", "Calculation Method"), true, mOpts, curMethod, val -> saveKV(app, "method", val))), 10);
 
+            // the TV sends these only from the version that knows custom angles
+            if (curMethod.equals("custom") && d.has("angle_fajr")) {
+                boolean byMin = d.optString("isha_by", "angle").equals("min");
+                addSpaced(ctx, box, angleSlider(ctx, app, d, "angle_fajr", theme.t("زاوية الفجر", "Fajr angle")), 10);
+                addSpaced(ctx, box, new SidraSegmentedControl(ctx, theme, byMin ? "min" : "angle",
+                    new String[][]{{"angle", theme.t("العشاء بالزاوية", "Isha by angle")}, {"min", theme.t("العشاء بالدقائق", "Isha by minutes")}},
+                    val -> saveKV(app, "isha_by", val)), 10);
+                addSpaced(ctx, box, byMin
+                    ? new SidraGlassSlider(ctx, theme, theme.t("العشاء بعد المغرب", "Isha after Maghrib"), d.optInt("isha_min", 90), 30, 150, 5, theme.t(" د", " m"), val -> saveKV(app, "isha_min", val))
+                    : angleSlider(ctx, app, d, "angle_isha", theme.t("زاوية العشاء", "Isha angle")), 10);
+            }
+
             addSpaced(ctx, box, new SidraSegmentedControl(ctx, theme, d.optString("asr", "1"),
                 new String[][]{{"1", theme.t("العصر (الجمهور)", "Asr (Standard)")}, {"2", theme.t("العصر (الحنفي)", "Asr (Hanafi)")}},
                 val -> saveKV(app, "asr", val)), 10);
@@ -245,6 +257,12 @@ public final class PrayerScreen {
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, "mosque", pp[1], "", cur, v -> saveKV(app, pp[0], !cur)), 10);
         }
         SidraBottomSheet.show(ctx, theme, theme.t("الصلوات المفعّلة للتنبيه", "Enabled Prayers"), box);
+    }
+
+    /** an angle below the horizon; the TV keeps it in tenths of a degree */
+    private static SidraGlassSlider angleSlider(Context ctx, AppController app, JSONObject d, String key, String title) {
+        return new SidraGlassSlider(ctx, app.theme(), title, d.optInt(key, 180), 100, 220, 1,
+            v -> "\u2068" + v / 10 + "." + v % 10 + "°\u2069", val -> saveKV(app, key, val));
     }
 
     private static void openOffsetsSheet(Context ctx, AppController app, JSONObject d) {

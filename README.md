@@ -71,7 +71,8 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.2.0
+## What's new up to 0.3.0
+- **Custom prayer angles:** set the Fajr and Isha angles from the phone, with Sidra TV 0.19.0.
 - **A separate install:** 0.1.10 and older cannot update to it. Install it, pair again, then remove the old one.
 - **A fresh look:** new icons, clearer glass, and an update window with a progress bar.
 - **A complete report:** it checks the network itself, and can be sent on WhatsApp with no account.

@@ -12,16 +12,16 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with versionName */
-    static final String FOR = "0.2.0";
+    static final String FOR = "0.3.0";
 
     static void showOnce(Context c, SidraTheme theme) {
         SharedPreferences sp = c.getSharedPreferences("whats_new", Context.MODE_PRIVATE);
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
-            "• يأتي مع Sidra TV 0.18.0: أصوات الخلفية تتوقف عندما يبدأ تطبيق آخر.\n"
-          + "• هذه نسخة مستقلة عن القديمة: احذف القديمة، واربط التلفزيون من جديد.",
-            "• Comes with Sidra TV 0.18.0: background sounds stop when another app starts playing.\n"
-          + "• This copy is separate from the old one: remove the old one and pair the TV again.");
+            "• زوايا مخصصة: حدّد زاوية الفجر والعشاء من صفحة الصلاة، ثم «طريقة حساب المواقيت».\n"
+          + "• تحتاج إلى Sidra TV 0.19.0 على التلفزيون.",
+            "• Custom angles: set the Fajr and Isha angles on the prayer page, under Calculation Method.\n"
+          + "• Needs Sidra TV 0.19.0 on the television.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();
