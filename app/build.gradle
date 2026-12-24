@@ -39,12 +39,12 @@ android {
   applicationId "com.sidra.mobile.app"
   minSdk 28
   targetSdk 34
-  versionCode 33
-  versionName "0.3.0"
-  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.19.0/Sidra.apk\""
-  buildConfigField "String", "TV_EXPECTED_SHA256", "\"597960b9203c6aed20d9e53aec9354d2f8e1b77fcc8f91b640c7b64fe3126001\""
+  versionCode 34
+  versionName "0.4.0"
+  buildConfigField "String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.20.0/Sidra.apk\""
+  buildConfigField "String", "TV_EXPECTED_SHA256", "\"718ed0e0f50d8a9651aea952a36a00651fa9c6dd8e01d56618df648691050c49\""
   buildConfigField "String", "TV_TRUSTED_CERT_SHA256", "\"c23d2b546de97b28826e23d2736a0bc54e64208a1226439b8caec2a70c13cb45\""
-  buildConfigField "int", "TV_MIN_VERSION_CODE", "1900"
+  buildConfigField "int", "TV_MIN_VERSION_CODE", "2000"
   buildConfigField "boolean", "IS_PRODUCTION_SIGNED", hasProdSigning ? "true" : "false"
  }
 

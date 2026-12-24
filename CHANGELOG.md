@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.4.0
+- **A fixed Jumu'ah time (optional):** turn it on from the prayer page and set the winter and summer hours. Needs Sidra TV 0.20.0.
+- Comes with Sidra TV 0.20.0.
+
 ## 0.3.0
 - **Custom angles for prayer times:** set the Fajr and Isha angles, or the minutes from Maghrib to Isha, on the prayer page. Needs Sidra TV 0.19.0.
 - Comes with Sidra TV 0.19.0.

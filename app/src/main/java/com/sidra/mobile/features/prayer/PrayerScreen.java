@@ -107,7 +107,18 @@ public final class PrayerScreen {
             addSpaced(ctx, box, SidraSettingsRow.action(ctx, theme, "sliders_horizontal",
                 theme.t("تعديل فروق المواقيت (دقائق)", "Per-Prayer Minute Offsets"),
                 theme.t("الفجر · الظهر · العصر · المغرب · العشاء", "Fajr · Dhuhr · Asr · Maghrib · Isha"),
-                theme.t("ضبط", "Adjust"), v -> openOffsetsSheet(ctx, app, d)), 14);
+                theme.t("ضبط", "Adjust"), v -> openOffsetsSheet(ctx, app, d)), 10);
+
+            // the TV sends these only from the version that knows a fixed Jumu'ah
+            if (d.has("jumua_on")) {
+                boolean fixed = d.optBoolean("jumua_on"), two = d.optBoolean("jumua_two");
+                addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, "mosque", theme.t("وقت ثابت للجمعة", "Fixed Jumu'ah time"),
+                    theme.t("يحل محل الظهر يوم الجمعة", "Replaces Dhuhr on Fridays"), fixed, v -> saveKV(app, "jumua_on", !fixed)), 10);
+                if (fixed) {
+                    addSpaced(ctx, box, jumuaSlider(ctx, app, d, "jumua_winter", two ? theme.t("الجمعة شتاءً", "Jumu'ah in winter") : theme.t("وقت الجمعة", "Jumu'ah")), 10);
+                    if (two) addSpaced(ctx, box, jumuaSlider(ctx, app, d, "jumua_summer", theme.t("الجمعة صيفًا", "Jumu'ah in summer")), 10);
+                }
+            }
 
             // 3. Prayer Alerts & Adhan (Linked cleanly to master alert_on toggle)
             box.addView(SidraSectionHeader.create(ctx, theme, theme.t("التنبيهات والأذان", "Prayer Alerts & Adhan"), false));
@@ -257,6 +268,12 @@ public final class PrayerScreen {
             addSpaced(ctx, box, SidraSettingsRow.toggle(ctx, theme, "mosque", pp[1], "", cur, v -> saveKV(app, pp[0], !cur)), 10);
         }
         SidraBottomSheet.show(ctx, theme, theme.t("الصلوات المفعّلة للتنبيه", "Enabled Prayers"), box);
+    }
+
+    /** minutes of the day, shown as a clock */
+    private static SidraGlassSlider jumuaSlider(Context ctx, AppController app, JSONObject d, String key, String title) {
+        return new SidraGlassSlider(ctx, app.theme(), title, d.optInt(key, 780), 690, 930, 5,
+            v -> "\u2068" + ((v / 60 + 11) % 12 + 1) + ":" + (v % 60 < 10 ? "0" : "") + v % 60 + app.theme().t(v < 720 ? " ص" : " م", v < 720 ? " AM" : " PM") + "\u2069", val -> saveKV(app, key, val));
     }
 
     /** an angle below the horizon; the TV keeps it in tenths of a degree */
