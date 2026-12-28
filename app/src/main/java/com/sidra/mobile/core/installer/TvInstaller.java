@@ -144,6 +144,7 @@ public final class TvInstaller implements Closeable {
     private InputStream in;
     private OutputStream out;
     private int channel, limit;
+    private boolean keptNewer;
     private static final String ALIAS = "sidra.tv.install";
     private static final byte[] EMPTY = new byte[0];
 
@@ -484,14 +485,18 @@ public final class TvInstaller implements Closeable {
     }
 
     /** Installs Sidra TV, grants permissions, enables RemoteAccess, activates & verifies Home (with rollback), then launches pairing. */
-    public ActivationResult installAndActivate(String ip, InputStream apk, long size) throws Exception {
+    public ActivationResult installAndActivate(String ip, InputStream apk, long size, long version) throws Exception {
         connectAndAuthorize(ip);
         if (!shell("pm list features").contains("android.software.leanback")) {
             throw new IOException("Not Android TV");
         }
-        if (progress != null) progress.update(2, 0);
-        String response = execute("exec:cmd package install -r -S " + size, apk, size);
-        if (!response.equals("Success")) throw new IOException("install failed: " + compact(response));
+        // a TV that already has a later Sidra keeps it: Android refuses the older file, and everything after still helps
+        keptNewer = installedVersion() > version;
+        if (!keptNewer) {
+            if (progress != null) progress.update(2, 0);
+            String response = execute("exec:cmd package install -r -S " + size, apk, size);
+            if (!response.equals("Success")) throw new IOException("install failed: " + compact(response));
+        }
         if (progress != null) progress.update(4, 95);
         grantPermissionsAndService();
         ActivationResult homeRes = activateHomeAndVerify();
@@ -502,9 +507,13 @@ public final class TvInstaller implements Closeable {
         return homeRes;
     }
 
-    /** Backward-compatible entry point. */
-    public void install(String ip, InputStream apk, long size) throws Exception {
-        installAndActivate(ip, apk, size);
+    /** true when the last install left the TV's own, later Sidra in place */
+    public boolean keptNewer() { return keptNewer; }
+
+    /** the version code of Sidra on the TV, 0 if it is not installed */
+    private long installedVersion() throws Exception {
+        Matcher m = Pattern.compile("versionCode=(\\d+)").matcher(shell("dumpsys package " + PKG + " | grep versionCode"));
+        return m.find() ? Long.parseLong(m.group(1)) : 0;
     }
 
     /** Runs the full unified Home repair & verification directly over ADB without reinstalling the APK. */

@@ -633,7 +633,7 @@ public final class OnboardingView extends LinearLayout {
                 TvInstaller.ActivationResult homeRes = null;
                 String installErr = "";
                 try (TvInstaller tv = job; InputStream is = pkg.openStream()) {
-                    homeRes = tv.installAndActivate(ip, is, pkg.length());
+                    homeRes = tv.installAndActivate(ip, is, pkg.length(), pkg.versionCode());
                     ok = true;
                 } catch (Exception e) {
                     installErr = e.getMessage() == null ? "" : e.getMessage();
@@ -646,16 +646,17 @@ public final class OnboardingView extends LinearLayout {
                     activeInstaller = null;
                     if (done) {
                         app.prefs().setSavedTvIp(ip);
+                        String kept = job.keptNewer() ? theme.t("التلفزيون عليه نسخة أحدث من سِدرة، فأبقيناها.", "The TV already has a newer Sidra, so it was kept.") : "";
                         if (finalHome != null && !finalHome.success()) {
                             SidraGlassDialog.confirm(ctx, theme,
                                 theme.t("تم التثبيت لكن يحتاج زر الهوم لمراجعة", "Installed — Home Button Needs Attention"),
-                                finalHome.message(theme.isArabic()),
+                                (kept.isEmpty() ? "" : kept + "\n") + finalHome.message(theme.isArabic()),
                                 "house",
                                 theme.t("متابعة للاقتران", "Continue to Pairing"),
                                 () -> showPinStep(ip),
                                 null, null, null);
                         } else {
-                            if (finalHome != null) app.toast(finalHome.message(theme.isArabic()));
+                            if (finalHome != null) app.toast((kept.isEmpty() ? "" : kept + "\n") + finalHome.message(theme.isArabic()));
                             showPinStep(ip);
                         }
                     } else {
