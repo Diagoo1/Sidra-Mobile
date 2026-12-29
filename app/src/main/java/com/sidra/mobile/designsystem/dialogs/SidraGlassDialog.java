@@ -76,6 +76,8 @@ public final class SidraGlassDialog {
         if (message != null && !message.isEmpty()) {
             ScrollView sc = new ScrollView(ctx);
             sc.setVerticalScrollBarEnabled(false);
+            // with a keyboard or a remote the scrolling area takes the focus, and the system painted a grey box behind the words
+            if (android.os.Build.VERSION.SDK_INT >= 26) sc.setDefaultFocusHighlightEnabled(false);
             TextView tvMsg = new TextView(ctx);
             tvMsg.setText(message);
             tvMsg.setTextColor(SidraTokens.INK_2);
