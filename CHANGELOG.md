@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.4.3
+- **Installing from the phone brings the latest version:** Sidra TV 0.23.1.
+- **Fixed:** in the screen preview, ayah numbers sit inside their ornament.
+
 ## 0.4.2
 - **Installing from the phone brings the latest version:** Sidra TV 0.23.0, with a new Mushaf page.
 

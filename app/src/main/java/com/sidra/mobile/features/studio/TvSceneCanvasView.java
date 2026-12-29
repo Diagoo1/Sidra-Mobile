@@ -526,7 +526,8 @@ public final class TvSceneCanvasView extends View {
         if (cachedAdhkarLayout == null || cachedAdhkarW != textW || !state.liveAdhkarText.equals(cachedAdhkarKey)) {
             cachedAdhkarKey = state.liveAdhkarText;
             cachedAdhkarW = textW;
-            cachedAdhkarLayout = StaticLayout.Builder.obtain(state.liveAdhkarText, 0, state.liveAdhkarText.length(), tp, textW)
+            CharSequence words = numbered(state.liveAdhkarText);
+            cachedAdhkarLayout = StaticLayout.Builder.obtain(words, 0, words.length(), tp, textW)
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
                 .setMaxLines(2)
                 .setEllipsize(android.text.TextUtils.TruncateAt.END)
@@ -742,5 +743,22 @@ public final class TvSceneCanvasView extends View {
         Paint.FontMetrics fm = tp.getFontMetrics();
         float cy = y + h * 0.5f - (fm.ascent + fm.descent) * 0.5f;
         c.drawText(s, center ? (x + w * 0.5f) : x, cy, tp);
+    }
+
+    private android.graphics.Typeface ornaments;
+
+    /** an ayah's number inside its ornament, as in the Mushaf: the digits alone are set in the Hafs font, which draws it around them */
+    private CharSequence numbered(String text) {
+        if (text.indexOf('\u0671') < 0) return text;   // not from the Quran
+        String plain = text.replace("\u06dd", "");      // an older TV sends the sign too
+        if (ornaments == null) ornaments = android.graphics.Typeface.createFromAsset(getContext().getAssets(), "quran-font/MushafHafs.ttf");
+        final android.graphics.Typeface face = ornaments;
+        android.text.SpannableString out = new android.text.SpannableString(plain);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\\u0660-\\u0669]+").matcher(plain);
+        while (m.find()) out.setSpan(new android.text.style.MetricAffectingSpan() {
+            @Override public void updateDrawState(android.text.TextPaint p) { p.setTypeface(face); }
+            @Override public void updateMeasureState(android.text.TextPaint p) { p.setTypeface(face); }
+        }, m.start(), m.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return out;
     }
 }
