@@ -12,16 +12,14 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with versionName */
-    static final String FOR = "0.4.1";
+    static final String FOR = "0.4.2";
 
     static void showOnce(Context c, SidraTheme theme) {
         SharedPreferences sp = c.getSharedPreferences("whats_new", Context.MODE_PRIVATE);
         if (FOR.equals(sp.getString("seen", ""))) return;
         String text = theme.t(
-            "• التثبيت من الهاتف يأتي الآن بأحدث إصدار: Sidra TV 0.22.0.\n"
-          + "• إذا كان على التلفزيون إصدار أحدث فسيبقى كما هو، ولا يظهر خطأ.",
-            "• Installing from the phone now brings the latest Sidra TV, 0.22.0.\n"
-          + "• A TV with a newer version keeps it, with no error.");
+            "• التثبيت من الهاتف يأتي الآن بأحدث إصدار: Sidra TV 0.23.0، بشكل جديد للمصحف.",
+            "• Installing from the phone now brings Sidra TV 0.23.0, with a new Mushaf page.");
         SidraGlassDialog.alert(c, theme, "sparkle", theme.t("ما الجديد في ", "What is new in ") + FOR, text,
             theme.t("حسنًا", "OK"), null);
         sp.edit().putString("seen", FOR).apply();

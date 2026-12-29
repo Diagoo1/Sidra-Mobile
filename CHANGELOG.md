@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.4.2
+- **Installing from the phone brings the latest version:** Sidra TV 0.23.0, with a new Mushaf page.
+
 ## 0.4.1
 - **Installing from the phone brings the latest version:** Sidra TV 0.22.0 instead of 0.20.0.
 - Fixed: a TV with a newer version keeps it and setup goes on, instead of "Install failed".
