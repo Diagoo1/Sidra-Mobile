@@ -1,21 +1,21 @@
-.gradle/
-app/build/
-build/
-local.properties
-*.png
-!docs/**/*.png
-*.mp4
-screenshots_floating_glass/
-qa_refined/
-qa_native/
-qa_native_v2/
-qa_native_v3/
-dist/
+# Flutter and Gradle output
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+/build/
+/android/build/
+/android/.gradle/
+/android/local.properties
+/android/app/src/main/java/io/
+app.*.symbols
+app.*.map.json
+
+# editors
 .idea/
 *.iml
+
+# never the signing key
 signing.properties
 *.jks
 *.keystore
 *.p12
-screenshots_v*/
-videos_v*/

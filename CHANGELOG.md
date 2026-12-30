@@ -2,6 +2,14 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.5.0
+- **A completely new app:** rebuilt with Flutter, with a clearer design and smoother motion.
+- **Day and night modes:** switch from the button at the top of the pages, and choose the app's colour.
+- **It updates over 0.4.5:** your TVs, the pairing and the language stay as they are.
+- **The Mushaf editions in pictures,** and clearer playback and repeat modes.
+- **Installing from the phone** brings Sidra TV 0.23.3.
+- **Sizes:** Sidra is about 43 MB. Sidra Lite is now about 18 MB, larger than before because of the new design.
+
 ## 0.4.5
 - **Installing from the phone brings the latest version:** Sidra TV 0.23.3.
 - **On the TV:** choose whether the clock, the date and the cards show, and a new Supporters page.

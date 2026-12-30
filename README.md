@@ -4,8 +4,8 @@
 
 # Sidra Mobile · سِدرة
 
-**The native Android companion for [Sidra TV](https://github.com/Diagoo1/Sidra-TV).**
-Install Sidra on your TV straight from your phone, pair over Wi-Fi, control playback with a native remote, customize cards & Floating Cards live, and manage every TV setting in a calm glass interface.
+**The Android companion for [Sidra TV](https://github.com/Diagoo1/Sidra-TV).**
+Install Sidra on your TV straight from your phone, pair over Wi-Fi, control playback with a remote, customize cards & Floating Cards live, and manage every TV setting in a clear, calm app with day and night modes.
 
 <p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/lang-en-on.png" alt="English" height="32"></a><a href="README.ar.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/lang-ar-off.png" alt="العربية" height="32"></a></p>
 
@@ -32,14 +32,15 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 | | |
 |---|---|
 | 📡 **Install & Pair** | Discover Android TVs on your Wi-Fi, connect via ADB to install Sidra TV straight from your phone, or pair in seconds with a PIN. |
-| 🎮 **Native TV Remote** | Smooth D-pad & optional touchpad, volume sync, media transport, app launcher, custom shortcut buttons, and house messages. |
+| 🎮 **TV Remote** | Smooth D-pad & optional touchpad, volume sync, media transport, app launcher, custom shortcut buttons, and house messages. |
 | 🖼️ **Live 16:9 Card Studio** | Edit Sidra TV's Home cards, sizes, second row, Normal & Depth layouts, clock, and dock with an interactive 16:9 preview. |
 | 🪟 **Floating Cards Editor** | Position and configure lightweight TV overlay cards (next prayer, clock, adhkar, weather, composite) with OLED care and per-app rules. |
 | 📖 **Quran Library & Mushaf** | Browse reciters, play/stop recitations and Quran radio on the TV, manage playlists, Mushaf themes, tafsir, and household khatma. |
 | 🕌 **Prayer, Adhkar & Weather** | Configure city, calculation method, prayer time offsets, adhan voices, iqama, adhkar reminders, and weather units. |
 | 🌄 **Backgrounds, Scenes & Saver** | Manage TV photo library, depth scenes, sound mixer levels, screensaver elements, and upload photos from your phone. |
+| 🌗 **Day & Night** | A light look by default, a night look in one tap, several colours, and a switch that calms all motion. |
 | 🧩 **Add-ons & Device Care** | Toggle Sidra add-ons, inspect TV storage, run backups/restores, adjust accessibility, and switch Arabic RTL / English LTR. |
-| 🪶 **Two Editions: Sidra & Sidra Lite** | **Sidra** (`Sidra-Mobile.apk`) bundles the verified Sidra TV installer for offline setup; **Sidra Lite** (`Sidra-Mobile-Lite.apk`, under 1 MB) downloads Sidra TV on demand with SHA-256 & signing certificate verification. |
+| 🪶 **Two Editions: Sidra & Sidra Lite** | **Sidra** (`Sidra-Mobile.apk`) bundles the verified Sidra TV installer for offline setup; **Sidra Lite** (`Sidra-Mobile-Lite.apk`, about 18 MB) downloads Sidra TV on demand with SHA-256 & signing certificate verification. |
 
 ## Connecting to Sidra TV
 
@@ -52,8 +53,8 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 | Edition | Package ID | Size | Best for |
 |---|---|---|---|
-| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile.app` | ~37 MB | Offline TV installation (bundles signed `Sidra TV 0.18.0`) |
-| **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.app.lite` | < 1 MB | Ultra-light companion (downloads Sidra TV only if needed) |
+| **Sidra** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk)) | `com.sidra.mobile.app` | ~43 MB | Offline TV installation (bundles signed `Sidra TV 0.23.3`) |
+| **Sidra Lite** ([Download APK](https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile-Lite.apk)) | `com.sidra.mobile.app.lite` | ~18 MB | Light companion (downloads Sidra TV only if needed) |
 
 - **Downloader code, full edition:** **`4149828`**, or open [aftv.news/4149828](https://aftv.news/4149828) in the phone's browser.
 - **In-app updates:** Settings → **Sidra Mobile Updates** checks `Diagoo1/Sidra-Mobile` and downloads the matching edition (`Sidra-Mobile.apk` or `Sidra-Mobile-Lite.apk`).
@@ -71,12 +72,17 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.4.1
-- **The latest TV version:** installing from the phone now brings Sidra TV 0.22.0.
+## What's new in 0.5.0
+- **A completely new app:** rebuilt from the ground up, with a clearer design and smoother motion.
+- **Day and night:** a light look, and a night look from the button at the top of the pages.
+- **Your settings stay:** it updates over 0.4.5, keeping your TVs, pairing and language.
+- **The Mushaf editions in pictures:** see the difference before you choose.
+- **The TV app inside:** installing from the phone brings Sidra TV 0.23.3.
+
+### Earlier
 - **A fixed Jumu'ah time:** winter and summer hours from the phone, with Sidra TV 0.20.0.
 - **Custom prayer angles:** set the Fajr and Isha angles from the phone, with Sidra TV 0.19.0.
 - **A separate install:** 0.1.10 and older cannot update to it. Install it, pair again, then remove the old one.
-- **A fresh look:** new icons, clearer glass, and an update window with a progress bar.
 - **A complete report:** it checks the network itself, and can be sent on WhatsApp with no account.
 - **Report a problem:** plain connection errors and a ready GitHub report.
 - **Every TV feature:** Apps, night mode, profiles, routines and more from the phone.
@@ -87,20 +93,27 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 **[Every release's notes →](CHANGELOG.md)**
 
 ## Build & Project layout
+Built with Flutter 3.50 and JDK 17.
 ```bash
-./gradlew assembleFullRelease   # builds Sidra (bundles assets/tv.bin)
-./gradlew assembleLiteRelease   # builds Sidra Lite (< 1 MB, no tv.bin)
+flutter pub get
+flutter test
+flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=SIDRA_LITE=false   # Sidra, with the TV app inside
+flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=SIDRA_LITE=true    # Sidra Lite
 ```
+Without the release key the build is a separate trial app (`.preview`) that installs beside the real one.
 
 | Path | What it is |
 |---|---|
-| `app/src/main/` | Shared Java Native Android source, Liquid Glass engine, Phosphor vectors, and Sidra Pro font |
-| `app/src/full/` | Full edition resources & bundled verified `Sidra TV` APK (`assets/tv.bin`) |
-| `app/src/lite/` | Lite edition resources & on-demand verified TV package downloader |
-| `docs/` | Official GitHub Pages website and framed bilingual screenshots |
+| `lib/` | The app: screens, widgets and motion, in Dart |
+| `android/app/src/main/java/` | The engine, in Java: finding the TV, pairing, commands, installing over ADB |
+| `android/app/src/full/` | Full edition: the verified `Sidra TV` package (`assets/tv.bin`) |
+| `android/app/src/lite/` | Lite edition: downloads and checks the TV package when needed |
+| `test/` | Tests, and `shots.dart`, which draws a picture of every page |
+| `docs/` | The website and the bilingual screenshots |
+| `archive/Old-Project.zip` | The old app and its full source (0.4.5) |
 
 ## Sources and credits
-Built with open-source components including **Phosphor Icons** (MIT) and **Sidra Pro** (SIL OFL 1.1). [View full attributions](NOTICE.md).
+Built with open-source components including **Flutter** (BSD), **Phosphor Icons** and **Hugeicons** (MIT), and **Sidra Pro** (SIL OFL 1.1). [View full attributions](NOTICE.md).
 
 ---
 <p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/signature-en.png" alt="Made with love by Tarek Sadek" height="58"></a></p>
