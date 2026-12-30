@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.4.5
+- **Installing from the phone brings the latest version:** Sidra TV 0.23.3.
+- **On the TV:** choose whether the clock, the date and the cards show, and a new Supporters page.
+
 ## 0.4.4
 - **Installing from the phone brings the latest version:** Sidra TV 0.23.2.
 - **Fixed:** a grey box could appear behind the text of a window when moving with a keyboard or a remote.
