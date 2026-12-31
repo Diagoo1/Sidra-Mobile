@@ -347,6 +347,7 @@ class AppColors {
   }
 
   /// [color], only as deep as white words on it need.
+  static Color get mainButton => deep(_activePalette.primary);
   static Color deep(Color color) => _under(color, 4.7);
 
   /// Gold for stars: deeper on white, where the bright one gets lost.
@@ -629,13 +630,17 @@ class AppTheme {
               isDark ? AppColors._dark.accent : AppColors._lightInk,
         ),
       ),
-      // Soft filled, without a frame.
+      // The second button: a white one lifted off the page, so its edges are seen without a frame.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           backgroundColor:
-              isDark ? AppColors.darkRaised : AppColors.primarySoft,
+              isDark ? AppColors.darkRaised : AppColors.surface,
+          disabledBackgroundColor:
+              isDark ? AppColors.darkRaised : AppColors.surface,
           foregroundColor:
               isDark ? AppColors._dark.accent : AppColors._lightInk,
+          elevation: 3,
+          shadowColor: isDark ? Colors.black : AppColors.primaryDeep.withValues(alpha: .55),
           side: BorderSide.none,
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -669,9 +674,11 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: isDark ? AppColors._dark.action : AppColors._lightAction,
-          foregroundColor:
-              isDark ? AppColors._dark.onAction : AppColors._onLightAction,
+          // the page's main step: the full colour, not a tint that melts into the page
+          backgroundColor: isDark ? AppColors._dark.action : AppColors.mainButton,
+          foregroundColor: isDark ? AppColors._dark.onAction : Colors.white,
+          disabledBackgroundColor: isDark ? AppColors.darkRaised : AppColors._lightAction,
+          disabledForegroundColor: (isDark ? AppColors._dark.onAction : AppColors._onLightAction).withValues(alpha: .6),
           elevation: 0,
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),

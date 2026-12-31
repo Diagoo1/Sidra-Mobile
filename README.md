@@ -72,14 +72,14 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new in 0.5.0
-- **A completely new app:** rebuilt from the ground up, with a clearer design and smoother motion.
-- **Day and night:** a light look, and a night look from the button at the top of the pages.
-- **Your settings stay:** it updates over 0.4.5, keeping your TVs, pairing and language.
-- **The Mushaf editions in pictures:** see the difference before you choose.
-- **The TV app inside:** installing from the phone brings Sidra TV 0.23.3.
+## What's new in 0.6.0
+- **Send an app to the TV:** choose an APK on your phone, then approve it on the TV or install it directly.
+- **Clearer buttons** on every page.
+- **A steadier install:** putting Sidra on the TV from the phone no longer stops midway.
+- **The TV app inside:** installing from the phone brings Sidra TV 0.24.0.
 
 ### Earlier
+- **A completely new app (0.5.0):** rebuilt with a clearer design, day and night looks, and the Mushaf editions in pictures.
 - **A fixed Jumu'ah time:** winter and summer hours from the phone, with Sidra TV 0.20.0.
 - **Custom prayer angles:** set the Fajr and Isha angles from the phone, with Sidra TV 0.19.0.
 - **A separate install:** 0.1.10 and older cannot update to it. Install it, pair again, then remove the old one.

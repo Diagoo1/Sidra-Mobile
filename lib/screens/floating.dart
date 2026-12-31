@@ -515,9 +515,9 @@ class _FloatingPageState extends State<FloatingPage> {
             ),
         ]),
         Row(children: [
-          Expanded(child: FilledButton.tonalIcon(onPressed: () => _action('show_now'), icon: const Icon(Icons.visibility_rounded), label: Text(t('إظهار مؤقت الآن', 'Show Now (25s)')))),
+          Expanded(child: OutlinedButton.icon(onPressed: () => _action('show_now'), icon: const Icon(Icons.visibility_rounded), label: Text(t('إظهار مؤقت الآن', 'Show Now (25s)')))),
           const SizedBox(width: 10),
-          Expanded(child: FilledButton.tonalIcon(onPressed: () => _action('hide_now'), icon: const Icon(Icons.visibility_off_rounded), label: Text(t('إخفاء الآن', 'Hide Now')))),
+          Expanded(child: OutlinedButton.icon(onPressed: () => _action('hide_now'), icon: const Icon(Icons.visibility_off_rounded), label: Text(t('إخفاء الآن', 'Hide Now')))),
         ]),
         Heading(t('الكروت النشطة (${cards.length} / $_maxCards)', 'Active Cards (${cards.length} / $_maxCards)')),
         Pills<int>(

@@ -48,6 +48,16 @@ abstract final class Engine {
 
   /// Opens the phone's picker; an empty map when the person backed out.
   static Future<Json> pickPhoto(String ip) => _json('pickPhoto', ip);
+  /// {ok, name, version, size} of the APK chosen on the phone, kept until it is sent.
+  static Future<Json> pickApp() => _json('pickApp', '');
+
+  /// [direct]: over debugging, without asking. Otherwise Sidra on the television takes it and Android asks there.
+  static Future<Json> sendApp(String ip, {required bool direct}) {
+    progress.value = (percent: 0, text: '');
+    _listen();
+    return _json('sendApp', ip, direct ? 'direct' : 'ask');
+  }
+
   static Future<Json> saveBackup(String ip) => _json('saveBackup', ip);
   static Future<Json> restoreBackup(String ip) => _json('restoreBackup', ip);
 

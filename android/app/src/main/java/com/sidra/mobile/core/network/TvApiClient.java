@@ -144,6 +144,55 @@ public final class TvApiClient {
         callAsync(ip, "restore", "", bytes, cb);
     }
 
+    public interface Sent { void at(int percent); }
+
+    /** Sends one APK and waits for the answer given on the television. Blocks: not for the main thread. */
+    public JSONObject sendApp(String ip, java.io.File apk, java.util.function.BooleanSupplier stopped, Sent sent) throws Exception {
+        long size = apk.length();
+        JSONObject r = app(ip, "size=" + size, null, stopped, sent);
+        // a Sidra from before this knows no such request
+        if (!r.optBoolean("ok")) return r.has("why") || r.has("reason") || r.has("auth") ? r : r.put("why", "old");
+        r = app(ip, "mobile=1", apk, stopped, sent);
+        for (int i = 0; r.optBoolean("ok") && i < 120; i++) {
+            r = app(ip, "mobile=1", null, stopped, sent);
+            if (!r.optBoolean("wait")) return r;
+            Thread.sleep(1500);
+            if (stopped.getAsBoolean()) throw new IOException("stopped");   // not done: the file is kept for another try
+        }
+        return r.optBoolean("ok") ? new JSONObject().put("ok", false).put("why", "waiting") : r;
+    }
+
+    private JSONObject app(String ip, String query, java.io.File apk, java.util.function.BooleanSupplier stopped, Sent sent) throws Exception {
+        if (!validIp(ip)) throw new IOException("Invalid LAN IP");
+        HttpURLConnection c = (HttpURLConnection) new URL("http://" + ip + ":8765/api/app?" + query + "&t=" + Uri.encode(prefs.getAuthToken(ip))).openConnection(Proxy.NO_PROXY);
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(3500);
+        c.setReadTimeout(apk == null ? 15000 : 60000);   // the television writes the last of it down before answering
+        try {
+            if (apk != null) {
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(apk.length());
+                try (InputStream in = new java.io.FileInputStream(apk); OutputStream out = c.getOutputStream()) {
+                    byte[] b = new byte[65536];
+                    long done = 0;
+                    for (int n, at = -1; (n = in.read(b)) > 0; ) {
+                        if (stopped.getAsBoolean()) throw new IOException("stopped");
+                        out.write(b, 0, n);
+                        done += n;
+                        int now = (int) (done * 100 / apk.length());
+                        if (now != at) sent.at(at = now);
+                    }
+                }
+            }
+            try (InputStream in = c.getInputStream(); java.util.Scanner all = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A")) {
+                return new JSONObject(all.hasNext() ? all.next() : "{}");
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
     public void downloadBackup(String ip, android.content.ContentResolver files, android.net.Uri to, Callback cb) {
         if (closed || executor.isShutdown()) return;
         executor.execute(() -> {

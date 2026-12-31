@@ -52,6 +52,7 @@ void main() {
     'device': DevicePage(ip: ip),
     'access': AccessibilityPage(ip: ip),
     'install': InstallPage(ip: ip),
+    'sendapp': SendAppPage(ip: ip),
     'about': const AboutPage(),
   };
 

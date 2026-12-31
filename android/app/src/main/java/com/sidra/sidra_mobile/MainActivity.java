@@ -35,7 +35,7 @@ import org.json.JSONObject;
 
 /** The Flutter face over the phone app's existing engine: every call here is one the Java app already makes. */
 public class MainActivity extends FlutterActivity {
-    private static final int PICK_PHOTO = 7310, SAVE_BACKUP = 7311, OPEN_BACKUP = 7312;
+    private static final int PICK_PHOTO = 7310, SAVE_BACKUP = 7311, OPEN_BACKUP = 7312, PICK_APP = 7313;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final TvPackageProvider packages = new EditionPackageProvider();
@@ -44,6 +44,7 @@ public class MainActivity extends FlutterActivity {
     private TvApiClient api;
     private MethodChannel channel;
     private volatile TvInstaller installing;
+    private volatile boolean stopped;
     // the one call waiting for the phone's file or photo picker
     private MethodChannel.Result picking;
     private String pickingIp = "";
@@ -136,6 +137,11 @@ public class MainActivity extends FlutterActivity {
                 case "cancelInstall": cancelInstall(); result.success(null); break;
                 case "repairHome": repairHome(ip, result); break;
                 case "pickPhoto": pick(PICK_PHOTO, ip, new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), result); break;
+                case "pickApp":
+                    // many file apps do not know the APK type, so every file is offered and the chosen one is checked
+                    pick(PICK_APP, ip, new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), result);
+                    break;
+                case "sendApp": sendApp(ip, "direct".equals(arg), result); break;
                 case "saveBackup":
                     pick(SAVE_BACKUP, ip, new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/zip").putExtra(Intent.EXTRA_TITLE, "Sidra-backup.zip"), result);
@@ -241,7 +247,66 @@ public class MainActivity extends FlutterActivity {
         }));
     }
 
+    private java.io.File apk() { return new java.io.File(getCacheDir(), "to-tv.apk"); }
+
+    /** keeps a copy of the chosen file and answers with what it is; it is read as an app before anything is sent */
+    private String chosenApp(Uri file) throws Exception {
+        java.io.File to = apk();
+        try (InputStream in = getContentResolver().openInputStream(file); java.io.OutputStream out = new java.io.FileOutputStream(to)) {
+            byte[] b = new byte[65536];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+        } catch (Exception e) {
+            to.delete();
+            throw e;
+        }
+        android.content.pm.PackageInfo p = getPackageManager().getPackageArchiveInfo(to.getPath(), 0);
+        if (p == null || p.applicationInfo == null) {
+            to.delete();
+            JSONObject no = new JSONObject().put("ok", false).put("why", "notapk");
+            return no.put("problem", Reply.problem(arabic, no)).toString();
+        }
+        p.applicationInfo.sourceDir = p.applicationInfo.publicSourceDir = to.getPath();   // where its name is read from
+        return new JSONObject().put("ok", true).put("name", String.valueOf(p.applicationInfo.loadLabel(getPackageManager())))
+            .put("version", p.versionName == null ? "" : p.versionName).put("size", to.length()).toString();
+    }
+
+    /** direct: over debugging, nothing to approve. Otherwise through Sidra there, and Android asks on the television */
+    private void sendApp(String ip, boolean direct, MethodChannel.Result result) {
+        final String sending = arabic ? "جارٍ إرسال التطبيق إلى التلفزيون…" : "Sending the app to the TV…";
+        final String accept = arabic ? "وافق على الرسالة على شاشة التلفزيون" : "Accept the prompt on the TV screen";
+        work.execute(() -> {
+            stopped = false;   // here, so a cancelled one still finishing is not woken up
+            JSONObject r = new JSONObject();
+            try {
+                if (direct) {
+                    final boolean[] in = {false};
+                    TvInstaller job = new TvInstaller((phase, pct) -> {
+                        in[0] |= phase > 1;
+                        progress(phase <= 1 ? 0 : pct, phase <= 1 ? accept : phase == 2 ? sending : arabic ? "جارٍ التثبيت على التلفزيون…" : "Installing on the TV…");
+                    });
+                    installing = job;
+                    try (TvInstaller tv = job; InputStream file = new java.io.FileInputStream(apk())) {
+                        tv.installApp(ip, file, apk().length());
+                        r.put("ok", true);
+                    } catch (Exception e) {
+                        r.put("ok", false).put("why", in[0] && !String.valueOf(e.getMessage()).startsWith("install failed") ? "cut" : Reply.installReason(e.getMessage())).put("detail", String.valueOf(e.getMessage()));
+                    }
+                    installing = null;
+                } else {
+                    try { r = api.sendApp(ip, apk(), () -> stopped, pct -> progress(pct, pct < 100 ? sending : accept)); }
+                    catch (java.net.ConnectException | java.net.SocketTimeoutException | java.net.NoRouteToHostException e) { r.put("offline", true); }
+                    catch (Exception e) { r.put("ok", false).put("why", "cut").put("detail", String.valueOf(e.getMessage())); }
+                }
+                r.put("problem", Reply.problem(arabic, r));
+            } catch (JSONException ignored) { }
+            if (r.optBoolean("ok")) apk().delete();
+            final String done = r.toString();
+            main.post(() -> result.success(done));
+        });
+    }
+
     private void cancelInstall() {
+        stopped = true;
         packages.cancel();
         TvInstaller job = installing;
         if (job != null) job.close();
@@ -390,7 +455,7 @@ public class MainActivity extends FlutterActivity {
 
     @Override protected void onActivityResult(int code, int res, Intent data) {
         super.onActivityResult(code, res, data);
-        if (code != PICK_PHOTO && code != SAVE_BACKUP && code != OPEN_BACKUP) return;
+        if (code != PICK_PHOTO && code != SAVE_BACKUP && code != OPEN_BACKUP && code != PICK_APP) return;
         MethodChannel.Result result = picking;
         picking = null;
         if (result == null) return;
@@ -398,6 +463,19 @@ public class MainActivity extends FlutterActivity {
         if (file == null) { result.success(null); return; }
         final String ip = pickingIp;
         if (code == SAVE_BACKUP) { api.downloadBackup(ip, getContentResolver(), file, answer(result)); return; }
+        if (code == PICK_APP) {
+            work.execute(() -> {
+                String got;
+                try { got = chosenApp(file); }
+                catch (Exception e) {
+                    try { got = new JSONObject().put("ok", false).put("problem", arabic ? "تعذّر قراءة الملف" : "Could not read the file").toString(); }
+                    catch (JSONException never) { got = "{}"; }
+                }
+                final String done = got;
+                main.post(() -> result.success(done));
+            });
+            return;
+        }
         work.execute(() -> {
             try (InputStream in = getContentResolver().openInputStream(file)) {
                 final byte[] bytes;

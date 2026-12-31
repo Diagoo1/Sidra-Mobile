@@ -16,11 +16,12 @@ import '../widgets/staggered_item.dart';
 import '../widgets/toast.dart';
 
 /// The version these lines were written for; rewrite both with every release.
-const _whatsNewFor = '0.5.0';
+const _whatsNewFor = '0.6.0';
 List<(IconData, String)> get _whatsNew => [
-      (Icons.auto_awesome_rounded, t('تطبيق جديد بالكامل: تصميم أوضح وحركة أنعم.', 'A completely new app: a clearer design and smoother motion.')),
-      (Icons.dark_mode_rounded, t('وضع نهاري وليلي، وزر التبديل في أعلى الصفحات.', 'Day and night modes, with the switch at the top of the pages.')),
-      (Icons.menu_book_rounded, t('صور تبيّن الفرق بين المصحف العادي والاحترافي، وأوضاع تكرار أوضح.', 'Pictures that show the two Mushaf editions, and clearer repeat modes.')),
+      (Icons.send_to_mobile_rounded, t('أرسل تطبيقًا من هاتفك وثبّته على التلفزيون، من الإعدادات.', 'Send an app from your phone and install it on the TV, from Settings.')),
+      (Icons.verified_user_rounded, t('اختر الطريقة: بموافقة على التلفزيون، أو مباشرة بلا سؤال.', 'Choose how: approve on the TV, or direct without asking.')),
+      (Icons.smart_button_rounded, t('أزرار أوضح في كل الصفحات.', 'Clearer buttons on every page.')),
+      (Icons.install_mobile_rounded, t('تثبيت سِدرة على التلفزيون أصبح أثبت.', 'Installing Sidra on the TV is more reliable.')),
     ];
 
 Future<void> showWhatsNew(BuildContext context) => showModalBottomSheet<void>(

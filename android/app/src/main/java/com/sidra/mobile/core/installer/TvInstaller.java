@@ -174,7 +174,7 @@ public final class TvInstaller implements Closeable {
         ByteBuffer b = ByteBuffer.wrap(h).order(ByteOrder.LITTLE_ENDIAN);
         command = b.getInt(); arg = b.getInt(); local = b.getInt();
         int n = b.getInt(), check = b.getInt();
-        if (b.getInt() != ~command || n < 0 || n > 262144) throw new IOException("bad header");
+        if (b.getInt() != ~command || n < 0 || n > 1 << 20) throw new IOException("bad header");
         data = new byte[n];
         d.readFully(data);
         if (check != sum(data)) throw new IOException("checksum mismatch");
@@ -201,7 +201,7 @@ public final class TvInstaller implements Closeable {
     }
 
     private void authorize() throws Exception {
-        write("CNXN", 0x01000000, 262144, "host::\0".getBytes(StandardCharsets.UTF_8));
+        write("CNXN", 0x01000000, 1 << 20, "host::\0".getBytes(StandardCharsets.UTF_8));
         read();
         if (command == tag("AUTH")) {
             if (arg != 1 || data.length != 20) throw new IOException("bad auth");
@@ -228,7 +228,7 @@ public final class TvInstaller implements Closeable {
             }
         }
         if (command != tag("CNXN") || local < 4096) throw new IOException("auth refused");
-        limit = Math.min(65536, local);
+        limit = Math.min(1 << 20, local);   // large pieces, as adb itself sends: with thousands of small ones Android's side at times stops answering
         socket.setSoTimeout(60000);
     }
 
@@ -505,6 +505,14 @@ public final class TvInstaller implements Closeable {
         if (!launched.contains("Status: ok")) throw new IOException("launch failed");
         if (progress != null) progress.update(5, 100);
         return homeRes;
+    }
+
+    /** Puts any single APK on the television over debugging; it needs neither Sidra there nor an answer on the screen. */
+    public void installApp(String ip, InputStream apk, long size) throws Exception {
+        connectAndAuthorize(ip);
+        if (progress != null) progress.update(2, 0);
+        String response = execute("exec:cmd package install -r -S " + size, apk, size);
+        if (!response.equals("Success")) throw new IOException("install failed: " + compact(response));
     }
 
     /** true when the last install left the TV's own, later Sidra in place */

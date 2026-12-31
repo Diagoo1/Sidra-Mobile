@@ -267,9 +267,9 @@ class _LibraryTabState extends State<LibraryTab> {
           FilledButton(onPressed: () => _save({'action': 'open_mushaf', 'surah': surah, 'from': ayah}, t('فُتح المصحف على التلفزيون', 'Mushaf opened on TV')), child: Text(t('متابعة القراءة', 'Resume Reading'))),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: FilledButton.tonalIcon(onPressed: () => _pickSurah(false), icon: const Icon(Icons.list_rounded), label: FittedBox(child: Text(t('السور (114)', 'Surahs (114)'))))),
+            Expanded(child: OutlinedButton.icon(onPressed: () => _pickSurah(false), icon: const Icon(Icons.list_rounded), label: FittedBox(child: Text(t('السور (114)', 'Surahs (114)'))))),
             const SizedBox(width: 10),
-            Expanded(child: FilledButton.tonalIcon(onPressed: _pickJuz, icon: const Icon(Icons.auto_stories_rounded), label: FittedBox(child: Text(t('الأجزاء (30)', 'Juz (30)'))))),
+            Expanded(child: OutlinedButton.icon(onPressed: _pickJuz, icon: const Icon(Icons.auto_stories_rounded), label: FittedBox(child: Text(t('الأجزاء (30)', 'Juz (30)'))))),
           ]),
         ]),
       ),

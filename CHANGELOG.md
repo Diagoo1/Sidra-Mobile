@@ -2,6 +2,14 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.6.0
+- **Send an app to the TV:** choose an APK on your phone and install it on the TV, from Settings.
+- **Two ways:** approve it on the TV with the remote (needs Sidra TV 0.24.0), or directly over network debugging.
+- **Fixed:** installing over network debugging could stop midway, most often with large files.
+- **Clearer buttons** on every page.
+- **Installing from the phone** brings Sidra TV 0.24.0.
+- One APK at a time; XAPK and APKS files are not supported.
+
 ## 0.5.0
 - **A completely new app:** rebuilt with Flutter, with a clearer design and smoother motion.
 - **Day and night modes:** switch from the button at the top of the pages, and choose the app's colour.

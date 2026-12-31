@@ -145,6 +145,7 @@ class _SettingsTabState extends State<SettingsTab> {
       OptionGroup(title: t('إدارة التلفزيون', 'TV Management'), rows: [
         _row(Icons.tv_rounded, t('كل خواص التلفزيون', 'All TV features'), () => _go(TvFeaturesPage(ip: ip)), t('التطبيقات والوضع الليلي والملفات والروتين والتحديثات', 'Apps, night mode, profiles, routines, updates')),
         _row(Icons.extension_rounded, t('إضافات سِدرة', 'Sidra Add-ons'), () => _go(AddonsPage(ip: ip, onLibrary: _fromTab(widget.onLibrary), onPrayer: _fromTab(widget.onPrayer))), t('القرآن والذكر، العائلة، والمظهر والأدوات', 'Quran & Dhikr, Family, Look & Tools')),
+        _row(Icons.send_to_mobile_rounded, t('إرسال تطبيق إلى التلفزيون', 'Send an app to the TV'), () => _go(SendAppPage(ip: ip)), t('ثبّت ملف APK من هاتفك', 'Install an APK from your phone')),
         _row(Icons.cleaning_services_rounded, t('المساحة والتنظيف', 'Storage & Cleanup'), () => _go(DevicePage(ip: ip)), t('إدارة ملفات الجهاز والنسخ و \u2068HDMI\u2069', 'Device storage, backup & \u2068HDMI\u2069')),
         _row(Icons.accessibility_new_rounded, t('لغة التلفزيون', 'TV Language'), () => _go(AccessibilityPage(ip: ip)), t('اللغة وإمكانية الوصول', 'Language & accessibility')),
       ]),

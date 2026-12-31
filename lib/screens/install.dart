@@ -175,6 +175,118 @@ class _InstallPageState extends State<InstallPage> {
       );
 }
 
+/// Sends an app's APK from the phone to the television, by whichever way the person picks.
+class SendAppPage extends StatefulWidget {
+  final String ip;
+  const SendAppPage({super.key, required this.ip});
+  @override
+  State<SendAppPage> createState() => _SendAppPageState();
+}
+
+class _SendAppPageState extends State<SendAppPage> {
+  Json? _app;
+  var _direct = false, _busy = false;
+  // a cancelled run's answer is ignored
+  var _run = 0;
+  String? _why;
+
+  @override
+  void dispose() {
+    if (_busy) Engine.cancelInstall();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final r = await Engine.pickApp();
+    // empty: the person backed out of the picker
+    if (!mounted || r.isEmpty) return;
+    setState(() {
+      _app = r['ok'] == true ? r : null;
+      _why = r['problem'] as String?;
+    });
+  }
+
+  Future<void> _send() async {
+    if (widget.ip.isEmpty) return showTopToast(context, t('وضع المعاينة', 'Preview mode'));
+    final run = ++_run;
+    setState(() {
+      _busy = true;
+      _why = null;
+    });
+    final r = await Engine.sendApp(widget.ip, direct: _direct);
+    if (!mounted || run != _run) return;
+    final done = r['ok'] == true;
+    setState(() {
+      _busy = false;
+      _why = r['problem'] as String?;
+      if (done) _app = null;
+    });
+    if (done) {
+      await showSuccessMoment(context, t('تم تثبيت التطبيق على التلفزيون', 'The app is installed on the TV'));
+    } else {
+      HapticFeedback.heavyImpact();
+      await noteError('send app', '${r['why'] ?? ''} ${r['detail'] ?? ''}'.trim(), ip: widget.ip);
+    }
+  }
+
+  void _cancel() {
+    _run++;
+    Engine.cancelInstall();
+    setState(() => _busy = false);
+  }
+
+  OptionRow _way(bool direct, IconData icon, String label, String note) => OptionRow(
+        icon: icon,
+        label: label,
+        note: note,
+        onTap: () => setState(() => _direct = direct),
+        trailing: Icon(_direct == direct ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+            color: AppColors.accentOf(context), semanticLabel: _direct == direct ? t('محدد', 'Selected') : null),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final app = _app;
+    return SubPage(
+      icon: Icons.install_mobile_rounded,
+      title: t('إرسال تطبيق إلى التلفزيون', 'Send an app to the TV'),
+      subtitle: t('ملف APK من هاتفك', 'An APK file from your phone'),
+      children: _busy
+          ? [
+              ValueListenableBuilder(valueListenable: Engine.progress, builder: (_, p, _) => _Water(p.percent, p.text.isEmpty ? t('جارٍ الاتصال بالتلفزيون…', 'Connecting to the TV…') : p.text)),
+              OutlinedButton.icon(onPressed: _cancel, icon: const Icon(Icons.close_rounded), label: Text(t('إلغاء', 'Cancel'))),
+            ]
+          : [
+              if (_why != null)
+                SoftCard(
+                  child: Row(children: [
+                    const Icon(Icons.error_outline_rounded, color: AppColors.accentRed),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(_why!)),
+                  ]),
+                ),
+              OptionGroup(title: t('التطبيق', 'The app'), rows: [
+                OptionRow(
+                  icon: app == null ? Icons.folder_open_rounded : Icons.android_rounded,
+                  label: app == null ? t('اختر ملف التطبيق', 'Choose the app file') : '${app['name']}',
+                  note: app == null
+                      ? t('من جهات تثق بها فقط', 'Only from sources you trust')
+                      : '\u2068${app['version']}\u2069 · \u2068${((app['size'] as int) / 1048576).toStringAsFixed(1)} MB\u2069',
+                  onTap: _pick,
+                ),
+              ]),
+              OptionGroup(title: t('طريقة التثبيت', 'How to install'), rows: [
+                _way(false, Icons.verified_user_rounded, t('بموافقة على التلفزيون', 'Approve on the TV'),
+                    t('الأسهل: تظهر رسالة على الشاشة وتوافق عليها بالريموت', 'The easy way: a prompt appears on the screen and you accept it with the remote')),
+                _way(true, Icons.bolt_rounded, t('مباشرة بلا سؤال', 'Direct, without asking'),
+                    t('تحتاج «تصحيح الأخطاء» من خيارات المطوّر. أوقفه بعد التثبيت', 'Needs debugging from the developer options. Turn it off afterwards')),
+              ]),
+              FilledButton.icon(onPressed: app == null ? null : _send, icon: const Icon(Icons.send_rounded), label: Text(t('إرسال وتثبيت', 'Send and install'))),
+            ],
+    );
+  }
+}
+
 /// The install's progress as water rising in a round glass.
 class _Water extends StatefulWidget {
   final int percent;

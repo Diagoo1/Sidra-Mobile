@@ -228,7 +228,7 @@ class _MessageState extends State<_Message> {
           const SizedBox(height: 22),
           TextField(controller: _link, decoration: InputDecoration(hintText: t('رابط أو كلمة بحث', 'A link or something to search'))),
           const SizedBox(height: 12),
-          FilledButton.tonalIcon(
+          OutlinedButton.icon(
             onPressed: () {
               final link = _link.text.trim();
               if (link.isNotEmpty) sent(context, widget.ip, () => Engine.ask('send', widget.ip, link), t('أُرسل إلى التلفزيون', 'Sent to TV'));
