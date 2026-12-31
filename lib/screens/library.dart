@@ -273,6 +273,11 @@ class _LibraryTabState extends State<LibraryTab> {
           ]),
         ]),
       ),
+      // a television older than 0.26 does not know the scrolling page's commands
+      if (d['reader'] is Map) ...[
+        Heading(t('القراءة بنزول تلقائي', 'Automatic Scrolling')),
+        ScrollingReader(d['reader'] as Json, _save),
+      ],
       Heading(t('القراء والتلاوات', 'Reciters & Recitations')),
       if (reciters.isNotEmpty)
         SizedBox(
@@ -922,6 +927,54 @@ class _PlaylistsState extends State<_Playlists> {
       height: MediaQuery.sizeOf(context).height * .72,
       // a new page starts at its top
       child: ListView.builder(key: ValueKey((_at, _adding, _who?.name)), padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), itemCount: rows.length, itemBuilder: (_, i) => rows[i]),
+    );
+  }
+}
+
+/// The Mushaf that scrolls by itself: start, listen, stop, its speed and the size of its letters.
+class ScrollingReader extends StatelessWidget {
+  final Json reader;
+  final Future<bool> Function(Json body, [String? ok]) save;
+  const ScrollingReader(this.reader, this.save, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = reader['state'];
+    Widget button(String does, String name, IconData icon) {
+      final on = state == does;
+      final style = on ? FilledButton.styleFrom(backgroundColor: AppColors.accentRed, foregroundColor: Colors.white) : null;
+      void tap() => save({'reader': on ? 'stop' : does});
+      final label = FittedBox(child: Text(on ? t('إيقاف', 'Stop') : name));
+      return Expanded(
+        child: on || does == 'run'
+            ? FilledButton.icon(style: style, onPressed: tap, icon: Icon(on ? Icons.stop_rounded : icon), label: label)
+            : OutlinedButton.icon(onPressed: tap, icon: Icon(icon), label: label),
+      );
+    }
+
+    Widget steps(String key, String name, String less, String more) {
+      final at = intOf(reader[key], 0), last = intOf(reader['${key}s'], 1) - 1;
+      return Row(children: [
+        Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700))),
+        IconButton(tooltip: less, onPressed: at > 0 ? () => save({'reader_$key': at - 1}) : null, icon: const Icon(Icons.remove_rounded)),
+        SizedBox(width: 34, child: Text('${at + 1}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+        IconButton(tooltip: more, onPressed: at < last ? () => save({'reader_$key': at + 1}) : null, icon: const Icon(Icons.add_rounded)),
+      ]);
+    }
+
+    return SoftCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t('ينزل المصحف وحده على التلفزيون، أو يتبع القارئ آية بآية.', 'The Mushaf scrolls by itself on the TV, or follows the reciter ayah by ayah.'), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondaryOf(context))),
+        const SizedBox(height: 12),
+        Row(children: [
+          button('run', t('ابدأ النزول', 'Start'), Icons.keyboard_double_arrow_down_rounded),
+          const SizedBox(width: 10),
+          button('listen', t('مع القارئ', 'With reciter'), Icons.graphic_eq_rounded),
+        ]),
+        const SizedBox(height: 10),
+        steps('speed', t('سرعة النزول', 'Speed'), t('أبطأ', 'Slower'), t('أسرع', 'Faster')),
+        steps('size', t('حجم الخط', 'Letter size'), t('أصغر', 'Smaller'), t('أكبر', 'Larger')),
+      ]),
     );
   }
 }

@@ -16,11 +16,11 @@ import '../widgets/staggered_item.dart';
 import '../widgets/toast.dart';
 
 /// The version these lines were written for; rewrite both with every release.
-const _whatsNewFor = '0.6.1';
+const _whatsNewFor = '0.7.0';
 List<(IconData, String)> get _whatsNew => [
-      (Icons.install_mobile_rounded, t('تثبيت سِدرة من الهاتف يأتي بنسخة التلفزيون 0.25.0.', 'Installing Sidra from the phone brings the TV app 0.25.0.')),
-      (Icons.menu_book_rounded, t('جديدها: المصحف بنزول تلقائي، تفتحه بالريموت من قائمة المصحف على التلفزيون.', 'New in it: the Mushaf with automatic scrolling, opened with the remote from the Mushaf menu on the TV.')),
-      (Icons.system_update_rounded, t('إذا كانت سِدرة على تلفزيونك، فحدّثها من إعدادات التلفزيون.', 'If Sidra is already on your TV, update it from the TV settings.')),
+      (Icons.keyboard_double_arrow_down_rounded, t('المصحف بنزول تلقائي من هاتفك: ابدأه وأوقفه، وغيّر السرعة وحجم الخط.', 'The scrolling Mushaf from your phone: start it, stop it, and change its speed and letter size.')),
+      (Icons.graphic_eq_rounded, t('«مع القارئ»: ينزل النص على التلفزيون مع التلاوة، آية بآية.', '“With reciter”: the text on the TV moves with the recitation, ayah by ayah.')),
+      (Icons.system_update_rounded, t('تجدهما في المكتبة، ويحتاجان إلى سِدرة 0.26.0 على التلفزيون.', 'Both are in the Library, and need Sidra 0.26.0 on the TV.')),
     ];
 
 Future<void> showWhatsNew(BuildContext context) => showModalBottomSheet<void>(

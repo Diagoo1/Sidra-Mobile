@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.7.0
+- **The scrolling Mushaf from your phone:** in the Library, start it and stop it, and change its speed and letter size. Needs Sidra TV 0.26.0.
+- **With reciter:** the text on the TV moves with the recitation, ayah by ayah.
+- **Installing from the phone** brings Sidra TV 0.26.0.
+
 ## 0.6.1
 - **Installing from the phone** brings Sidra TV 0.25.0, with automatic scrolling in the Mushaf. It is opened with the remote, from the Mushaf's menu on the TV.
 - If Sidra is already on your TV, update it from the TV's own settings. Nothing else changed in the phone app.
