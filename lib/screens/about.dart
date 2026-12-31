@@ -16,12 +16,11 @@ import '../widgets/staggered_item.dart';
 import '../widgets/toast.dart';
 
 /// The version these lines were written for; rewrite both with every release.
-const _whatsNewFor = '0.6.0';
+const _whatsNewFor = '0.6.1';
 List<(IconData, String)> get _whatsNew => [
-      (Icons.send_to_mobile_rounded, t('أرسل تطبيقًا من هاتفك وثبّته على التلفزيون، من الإعدادات.', 'Send an app from your phone and install it on the TV, from Settings.')),
-      (Icons.verified_user_rounded, t('اختر الطريقة: بموافقة على التلفزيون، أو مباشرة بلا سؤال.', 'Choose how: approve on the TV, or direct without asking.')),
-      (Icons.smart_button_rounded, t('أزرار أوضح في كل الصفحات.', 'Clearer buttons on every page.')),
-      (Icons.install_mobile_rounded, t('تثبيت سِدرة على التلفزيون أصبح أثبت.', 'Installing Sidra on the TV is more reliable.')),
+      (Icons.install_mobile_rounded, t('تثبيت سِدرة من الهاتف يأتي بنسخة التلفزيون 0.25.0.', 'Installing Sidra from the phone brings the TV app 0.25.0.')),
+      (Icons.menu_book_rounded, t('جديدها: المصحف بنزول تلقائي، تفتحه بالريموت من قائمة المصحف على التلفزيون.', 'New in it: the Mushaf with automatic scrolling, opened with the remote from the Mushaf menu on the TV.')),
+      (Icons.system_update_rounded, t('إذا كانت سِدرة على تلفزيونك، فحدّثها من إعدادات التلفزيون.', 'If Sidra is already on your TV, update it from the TV settings.')),
     ];
 
 Future<void> showWhatsNew(BuildContext context) => showModalBottomSheet<void>(

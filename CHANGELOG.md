@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.6.1
+- **Installing from the phone** brings Sidra TV 0.25.0, with automatic scrolling in the Mushaf. It is opened with the remote, from the Mushaf's menu on the TV.
+- If Sidra is already on your TV, update it from the TV's own settings. Nothing else changed in the phone app.
+
 ## 0.6.0
 - **Send an app to the TV:** choose an APK on your phone and install it on the TV, from Settings.
 - **Two ways:** approve it on the TV with the remote (needs Sidra TV 0.24.0), or directly over network debugging.

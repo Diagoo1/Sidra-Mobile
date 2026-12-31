@@ -72,11 +72,11 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new in 0.6.0
+## What's new in 0.6.1
 - **Send an app to the TV:** choose an APK on your phone, then approve it on the TV or install it directly.
 - **Clearer buttons** on every page.
 - **A steadier install:** putting Sidra on the TV from the phone no longer stops midway.
-- **The TV app inside:** installing from the phone brings Sidra TV 0.24.0.
+- **The TV app inside:** installing from the phone brings Sidra TV 0.25.0, with automatic scrolling in the Mushaf.
 
 ### Earlier
 - **A completely new app (0.5.0):** rebuilt with a clearer design, day and night looks, and the Mushaf editions in pictures.
