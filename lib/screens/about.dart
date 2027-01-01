@@ -16,11 +16,11 @@ import '../widgets/staggered_item.dart';
 import '../widgets/toast.dart';
 
 /// The version these lines were written for; rewrite both with every release.
-const _whatsNewFor = '0.8.0';
+const _whatsNewFor = '0.8.1';
 List<(IconData, String)> get _whatsNew => [
       (Icons.bar_chart_rounded, t('إحصائيات القراءة: كم آية قرأت وكم استمعت في مصحف التلفزيون، في اليوم والأسبوع والشهر.', 'Reading statistics: the ayat you read and heard in the TV\'s Mushaf, in the day, the week and the month.')),
       (Icons.touch_app_rounded, t('اضغط على أي عمود لترى عدده، وتابع أيام القراءة المتتالية.', 'Tap any bar to see its number, and follow your reading days in a row.')),
-      (Icons.system_update_rounded, t('تجدها في المكتبة، وتحتاج إلى سِدرة 0.27.0 على التلفزيون.', 'They are in the Library, and need Sidra 0.27.0 on the TV.')),
+      (Icons.system_update_rounded, t('تجدها في المكتبة، وتحتاج إلى سِدرة 0.27.1 على التلفزيون.', 'They are in the Library, and need Sidra 0.27.1 on the TV.')),
     ];
 
 Future<void> showWhatsNew(BuildContext context) => showModalBottomSheet<void>(

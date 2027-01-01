@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.8.1
+- **Installing from the phone** brings Sidra TV 0.27.1, with an urgent fix for ayah numbers on Android 11 and older.
+
 ## 0.8.0
 - **Reading statistics:** in the Library, the ayat you read and heard in the TV's Mushaf, as bars for the day, the week and the month, with your days in a row. Needs Sidra TV 0.27.0.
 - **Installing from the phone** brings Sidra TV 0.27.0.

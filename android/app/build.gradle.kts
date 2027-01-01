@@ -49,10 +49,10 @@ android {
         val abis = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
         (project.findProperty("target-platform") as String?)?.split(",")?.mapNotNull { abis[it] }?.let { ndk { abiFilters.clear(); abiFilters.addAll(it) } }
         // what the installer checks the television's package against; tools\build-release.ps1 rewrites these
-        buildConfigField("String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.27.0/Sidra.apk\"")
-        buildConfigField("String", "TV_EXPECTED_SHA256", "\"31dcc65a4e81b8bb09c11fe84911bcc8f69ece7932e68572cce9854e54d550cf\"")
+        buildConfigField("String", "TV_RELEASE_URL", "\"https://github.com/Diagoo1/Sidra-TV/releases/download/v0.27.1/Sidra.apk\"")
+        buildConfigField("String", "TV_EXPECTED_SHA256", "\"d944fbbdce79bb54ff2ebd7cb0c62a9f77840533e93f7f541ca2affd4efdd56f\"")
         buildConfigField("String", "TV_TRUSTED_CERT_SHA256", "\"c23d2b546de97b28826e23d2736a0bc54e64208a1226439b8caec2a70c13cb45\"")
-        buildConfigField("int", "TV_MIN_VERSION_CODE", "2700")
+        buildConfigField("int", "TV_MIN_VERSION_CODE", "2701")
     }
 
     // each edition's own way to the television's package; Full carries it in its assets (tv.bin)
