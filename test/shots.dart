@@ -1,4 +1,4 @@
-// Pictures of every page, for looking at them: flutter test test/shots.dart (SHOTS=folder, NIGHT=1, TV=1 for the television's answers).
+// Pictures of every page, for looking at them: flutter test test/shots.dart (SHOTS=folder, NIGHT=1, EN=1, TV=1 for the television's answers).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sidra_mobile/app/theme.dart';
+import 'package:sidra_mobile/i18n.dart';
 import 'package:sidra_mobile/look.dart';
 import 'package:sidra_mobile/screens/about.dart';
 import 'package:sidra_mobile/screens/addons.dart';
@@ -59,6 +60,7 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await Look.load();
+    english = env['EN'] == '1';
     for (final (family, files) in [
       ('SidraPro', ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'].map((w) => 'assets/fonts/SidraPro-$w.ttf')),
       ('MaterialIcons', ['D:/TV/tools/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']),
@@ -98,8 +100,8 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: night ? AppTheme.dark : AppTheme.light,
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
+          locale: Locale(english ? 'en' : 'ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: AppBackdrop(child: page.value),
         ),

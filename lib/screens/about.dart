@@ -16,11 +16,11 @@ import '../widgets/staggered_item.dart';
 import '../widgets/toast.dart';
 
 /// The version these lines were written for; rewrite both with every release.
-const _whatsNewFor = '0.7.0';
+const _whatsNewFor = '0.8.0';
 List<(IconData, String)> get _whatsNew => [
-      (Icons.keyboard_double_arrow_down_rounded, t('المصحف بنزول تلقائي من هاتفك: ابدأه وأوقفه، وغيّر السرعة وحجم الخط.', 'The scrolling Mushaf from your phone: start it, stop it, and change its speed and letter size.')),
-      (Icons.graphic_eq_rounded, t('«مع القارئ»: ينزل النص على التلفزيون مع التلاوة، آية بآية.', '“With reciter”: the text on the TV moves with the recitation, ayah by ayah.')),
-      (Icons.system_update_rounded, t('تجدهما في المكتبة، ويحتاجان إلى سِدرة 0.26.0 على التلفزيون.', 'Both are in the Library, and need Sidra 0.26.0 on the TV.')),
+      (Icons.bar_chart_rounded, t('إحصائيات القراءة: كم آية قرأت وكم استمعت في مصحف التلفزيون، في اليوم والأسبوع والشهر.', 'Reading statistics: the ayat you read and heard in the TV\'s Mushaf, in the day, the week and the month.')),
+      (Icons.touch_app_rounded, t('اضغط على أي عمود لترى عدده، وتابع أيام القراءة المتتالية.', 'Tap any bar to see its number, and follow your reading days in a row.')),
+      (Icons.system_update_rounded, t('تجدها في المكتبة، وتحتاج إلى سِدرة 0.27.0 على التلفزيون.', 'They are in the Library, and need Sidra 0.27.0 on the TV.')),
     ];
 
 Future<void> showWhatsNew(BuildContext context) => showModalBottomSheet<void>(

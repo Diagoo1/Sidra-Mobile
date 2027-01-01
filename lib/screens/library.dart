@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -277,6 +278,11 @@ class _LibraryTabState extends State<LibraryTab> {
       if (d['reader'] is Map) ...[
         Heading(t('القراءة بنزول تلقائي', 'Automatic Scrolling')),
         ScrollingReader(d['reader'] as Json, _save),
+      ],
+      // nor one older than 0.27 the ayat it has counted
+      if (d['stats'] is Map) ...[
+        Heading(t('إحصائيات القراءة', 'Reading Statistics')),
+        ReadingStats(d['stats'] as Json),
       ],
       Heading(t('القراء والتلاوات', 'Reciters & Recitations')),
       if (reciters.isNotEmpty)
@@ -974,6 +980,132 @@ class ScrollingReader extends StatelessWidget {
         const SizedBox(height: 10),
         steps('speed', t('سرعة النزول', 'Speed'), t('أبطأ', 'Slower'), t('أسرع', 'Faster')),
         steps('size', t('حجم الخط', 'Letter size'), t('أصغر', 'Smaller'), t('أكبر', 'Larger')),
+      ]),
+    );
+  }
+}
+
+/// The ayat read and heard in the television's Mushaf: a bar for each hour of today, or each of the last 7 or 30 days.
+class ReadingStats extends StatefulWidget {
+  final Json stats;
+  const ReadingStats(this.stats, {super.key});
+  @override
+  State<ReadingStats> createState() => _ReadingStatsState();
+}
+
+class _ReadingStatsState extends State<ReadingStats> {
+  int _span = 1;
+  int? _picked;
+
+  static List<(int, int)> _bars(Object? v) => [for (final b in v as List? ?? const []) if (b is List && b.length == 2) (intOf(b[0]), intOf(b[1]))];
+
+  @override
+  Widget build(BuildContext context) {
+    final days = _bars(widget.stats['days']), today = DateTime.tryParse('${widget.stats['today']}') ?? DateTime.now();
+    final week = days.length > 7 ? days.sublist(days.length - 7) : days;
+    final bars = switch (_span) { 0 => _bars(widget.stats['hours']), 1 => week, _ => days };
+    final now = _span == 0 ? intOf(widget.stats['hour']) : bars.length - 1;
+    int read(List<(int, int)> b) => b.fold(0, (n, x) => n + x.$1);
+    final most = bars.fold(1, (n, x) => math.max(n, x.$1 + x.$2));
+    final dark = AppColors.dark(context);
+    final colours = dark ? const [Color(0xFF2FA583), Color(0xFFC48A2C)] : const [Color(0xFF0F7A5A), Color(0xFFAB7419)];
+    final quiet = TextStyle(fontSize: 11.5, color: AppColors.textSecondaryOf(context));
+
+    String name(int i, {bool full = false}) {
+      if (_span == 0) return '${i % 12 == 0 ? 12 : i % 12} ${i < 12 ? t('ص', 'am') : t('م', 'pm')}';
+      final d = DateTime(today.year, today.month, today.day - (bars.length - 1 - i));
+      final weekday = [t('الإثنين', 'Mon'), t('الثلاثاء', 'Tue'), t('الأربعاء', 'Wed'), t('الخميس', 'Thu'), t('الجمعة', 'Fri'), t('السبت', 'Sat'), t('الأحد', 'Sun')][d.weekday - 1];
+      return full ? '$weekday ${d.day}/${d.month}' : _span == 1 ? weekday : '${d.day}/${d.month}';
+    }
+
+    bool named(int i) => _span == 1 || (_span == 0 ? i % 6 == 0 : (bars.length - 1 - i) % 7 == 0);
+    Widget number(int value, String label) => Expanded(
+          child: Column(children: [
+            FittedBox(child: Text('$value', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+            Text(label, textAlign: TextAlign.center, style: quiet),
+          ]),
+        );
+    Widget key(int which, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: colours[which], shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Text('$label ${bars.fold(0, (n, x) => n + (which == 0 ? x.$1 : x.$2))}', style: quiet),
+        ]);
+    Widget part(int which, int value, double high, bool top) => value == 0
+        ? const SizedBox.shrink()
+        : Container(
+            height: math.max(3, high * value / most),
+            margin: EdgeInsets.only(top: which == 0 && !top ? 2 : 0),
+            decoration: BoxDecoration(color: colours[which], borderRadius: BorderRadius.vertical(top: Radius.circular(top ? 4 : 0))),
+          );
+
+    final at = _picked != null && _picked! < bars.length ? _picked : null;
+    return SoftCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          number(days.isEmpty ? 0 : days.last.$1, t('آيات اليوم', 'Ayat today')),
+          number(read(week), t('آخر 7 أيام', 'Last 7 days')),
+          number(read(days), t('آخر 30 يومًا', 'Last 30 days')),
+          number(intOf(widget.stats['streak']), t('أيام متتالية', 'Days in a row')),
+        ]),
+        const SizedBox(height: 14),
+        Segments<int>(
+          options: [(0, t('اليوم', 'Day')), (1, t('الأسبوع', 'Week')), (2, t('الشهر', 'Month'))],
+          value: _span,
+          onChanged: (v) => setState(() {
+            _span = v;
+            _picked = null;
+          }),
+        ),
+        const SizedBox(height: 14),
+        if (bars.every((b) => b.$1 + b.$2 == 0))
+          SizedBox(height: 120, child: Center(child: Text(t('لا توجد قراءة مسجّلة في هذه المدة', 'Nothing was recorded in this time'), textAlign: TextAlign.center, style: quiet)))
+        else ...[
+          Wrap(spacing: 18, runSpacing: 6, children: [key(0, t('قراءة', 'Read')), key(1, t('استماع', 'Heard'))]),
+          const SizedBox(height: 8),
+          Text(
+            at == null ? t('اضغط على عمود لترى عدده', 'Tap a bar to see its number') : '${name(at, full: true)} · ${t('قراءة', 'Read')} ${bars[at].$1} · ${t('استماع', 'Heard')} ${bars[at].$2}',
+            style: quiet,
+          ),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final (i, b) in bars.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: '${name(i, full: true)}: ${t('قراءة', 'Read')} ${b.$1}، ${t('استماع', 'Heard')} ${b.$2}',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _picked = i);
+                    },
+                    child: Container(
+                      height: 150,
+                      padding: EdgeInsets.symmetric(horizontal: _span == 1 ? 9 : 1.5),
+                      decoration: BoxDecoration(color: i == (at ?? now) ? AppColors.fillOf(context) : null, borderRadius: BorderRadius.circular(8)),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [part(1, b.$2, 138, true), part(0, b.$1, 138, b.$2 == 0)]),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+          Divider(height: 1, thickness: 1, color: AppColors.borderOf(context)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 18 * MediaQuery.textScalerOf(context).scale(1),
+            child: Row(children: [
+              for (var i = 0; i < bars.length; i++)
+                Expanded(
+                  child: !named(i)
+                      ? const SizedBox.shrink()
+                      : _span == 1
+                          ? FittedBox(fit: BoxFit.scaleDown, child: Text(name(i), style: quiet))
+                          : OverflowBox(maxWidth: 60, child: Text(name(i), textAlign: TextAlign.center, style: quiet)),
+                ),
+            ]),
+          ),
+        ],
       ]),
     );
   }

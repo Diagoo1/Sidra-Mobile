@@ -72,12 +72,13 @@ Install Sidra on your TV straight from your phone, pair over Wi-Fi, control play
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new in 0.7.0
+## What's new in 0.8.0
+- **Reading statistics:** the ayat you read and heard in the TV's Mushaf, in the day, the week and the month.
 - **The scrolling Mushaf from your phone:** start it, stop it, let it follow the reciter, and change its speed and letter size.
 - **Send an app to the TV:** choose an APK on your phone, then approve it on the TV or install it directly.
 - **Clearer buttons** on every page.
 - **A steadier install:** putting Sidra on the TV from the phone no longer stops midway.
-- **The TV app inside:** installing from the phone brings Sidra TV 0.26.0, with automatic scrolling in the Mushaf.
+- **The TV app inside:** installing from the phone brings Sidra TV 0.27.0, with reading statistics.
 
 ### Earlier
 - **A completely new app (0.5.0):** rebuilt with a clearer design, day and night looks, and the Mushaf editions in pictures.

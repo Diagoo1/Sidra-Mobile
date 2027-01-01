@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.8.0
+- **Reading statistics:** in the Library, the ayat you read and heard in the TV's Mushaf, as bars for the day, the week and the month, with your days in a row. Needs Sidra TV 0.27.0.
+- **Installing from the phone** brings Sidra TV 0.27.0.
+
 ## 0.7.0
 - **The scrolling Mushaf from your phone:** in the Library, start it and stop it, and change its speed and letter size. Needs Sidra TV 0.26.0.
 - **With reciter:** the text on the TV moves with the recitation, ayah by ayah.
