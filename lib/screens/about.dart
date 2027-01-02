@@ -16,7 +16,7 @@ import '../widgets/staggered_item.dart';
 import '../widgets/toast.dart';
 
 /// The version these lines were written for; rewrite both with every release.
-const _whatsNewFor = '0.8.1';
+const _whatsNewFor = '0.8.2';
 List<(IconData, String)> get _whatsNew => [
       (Icons.bar_chart_rounded, t('إحصائيات القراءة: كم آية قرأت وكم استمعت في مصحف التلفزيون، في اليوم والأسبوع والشهر.', 'Reading statistics: the ayat you read and heard in the TV\'s Mushaf, in the day, the week and the month.')),
       (Icons.touch_app_rounded, t('اضغط على أي عمود لترى عدده، وتابع أيام القراءة المتتالية.', 'Tap any bar to see its number, and follow your reading days in a row.')),

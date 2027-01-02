@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.8.2
+- **Installing from the phone** brings Sidra TV 0.27.2, where the PIN can cover the locked apps only.
+
 ## 0.8.1
 - **Installing from the phone** brings Sidra TV 0.27.1, with an urgent fix for ayah numbers on Android 11 and older.
 
